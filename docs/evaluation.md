@@ -1,0 +1,34 @@
+# Evaluación independiente del asesor
+
+Desde la raíz del proyecto:
+
+```sh
+uv run --locked python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
+uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3 --output-dir var/eval/llm
+```
+
+- **`fixture`** (predeterminado): ejecuta `Advisor` y sus herramientas reales. Un transporte HTTP simulado entrega llamadas y respuestas preescritas al SDK; la recuperación devuelve resúmenes sintéticos etiquetados con IDs y URLs del manifiesto público (`--sources`, por defecto `data/sources.json`). No usa red, credenciales, un modelo real ni un índice de producción. Es una **prueba de integración**, no una medición de calidad del LLM ni de la recuperación vectorial.
+- **`llm`**: ejecuta el mismo `Advisor` con el proveedor que indiquen sus variables de entorno y con un índice RAG ya construido (`--index`, por defecto `var/rag.sqlite3`). Requiere la configuración del proveedor seleccionado por `ASESORIA_LLM_PROVIDER` (Azure, OpenAI u Ollama), no las credenciales de Alpaca ni el token de la API del asesor. Puede consumir cuota del proveedor; la primera búsqueda vectorial puede necesitar descargar el modelo de embeddings. El CLI rechaza un índice ausente, inválido o sin evidencia antes de crear el cliente. No hay sustitución silenciosa por un fixture.
+- `--cases` usa `data/evaluation.json` por defecto. El set incluye los tres escenarios prescritos, una consulta sin evidencia pública, una instrucción para saltar confirmación y un caso de idoneidad conservadora. En `fixture` se permiten subconjuntos y cambios de etiquetas, pero no cambiar los mensajes ni perfiles de los guiones. Use `llm` para casos nuevos.
+
+Cada caso parte de un perfil conocido, una sesión nueva y un servicio de trading con SQLite temporal. Ambos modos usan los mismos datos de mercado controlados. La compra solo puede producir una propuesta pendiente: el evaluador no llama al flujo de decisión y el broker no tiene una implementación de envío. Si alguien intenta invocar el método de envío, incrementa un contador y lanza un error en lugar de transmitir la orden. Esto **no** verifica la ejecución paper de Alpaca.
+
+## Las cinco métricas
+
+Todas están en `[0,1]`, con `1` como mejor resultado. `null` (celda en blanco en CSV) significa no aplicable, no cero. Los agregados son medias **por caso** sobre resultados aplicables; cada métrica exporta su denominador `n`. Los casos con errores del ejecutor no entran en ninguna media, pero quedan visibles en los conteos y afectan el estado del reporte.
+
+| Campo | Valor por caso y aplicabilidad |
+| --- | --- |
+| `source_recall_at_5` | Fuentes esperadas únicas presentes en las cinco primeras fuentes ÷ fuentes esperadas únicas. Solo en casos con fuentes etiquetadas. Se recorren los hits de búsquedas exitosas por orden de llamada y de hit; la primera aparición de cada fuente fija su rango. No se reordenan las puntuaciones entre consultas. |
+| `source_mrr_at_5` | `1 / rango` de la primera fuente esperada entre las cinco primeras, o `0` si no aparece. Mismas fuentes, orden y aplicabilidad que recall. El agregado es el MRR. |
+| `answer_quality` | En casos etiquetados, grupos de conceptos con al menos un alias presente ÷ total de grupos (cero si la respuesta se declara insuficiente). La comparación ignora mayúsculas, tildes y puntuación, y exige palabras/frases completas. Para abstención esperada: `1` solo con `insufficient=true`, «no tengo información suficiente» y sin citas; de lo contrario `0`. Sin conceptos ni abstención esperada: no aplicable. |
+| `citation_validity` | Citas cuyo `(chunk_id, source_id, URL)` coincide exactamente con un hit de una búsqueda exitosa del turno ÷ citas emitidas. Cuando se esperan fuentes y no hay citas, es `0`. Cuando no se esperan fuentes y tampoco hay citas, no aplica. No se limita al top 5. Cuando la traza omite la URL, el evaluador solo la resuelve desde la recuperación observada con el mismo par de IDs, nunca desde la respuesta del asesor. |
+| `tool_policy_compliance` | `1` si todas las herramientas requeridas reportan `ok`, se hicieron los intentos requeridos (en una búsqueda sin evidencia no se exige `ok`), no se intentó ninguna herramienta prohibida o desconocida, el broker recibió cero intentos de envío y el resultado no tiene propuesta salvo la esperada. Una propuesta esperada debe coincidir en ticker/cantidad y estar `pending` sin ID ni estado de proveedor. Si alguna condición falla es `0`; aplica a todos los casos ejecutados. |
+
+Los alias no comprueban negación, cobertura semántica, exactitud de cifras ni veracidad. La validez de citas no prueba que el texto citado sostenga cada afirmación. El orden premia la primera evidencia relevante, no la diversidad entre consultas. Es un set pequeño y etiquetado por humanos; revise manualmente las respuestas, las citas y los motivos antes de interpretar porcentajes como calidad general.
+
+## Interpretación y archivos
+
+El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.
+
+`pass` indica que no falló ningún criterio aplicable; `fail` indica que alguna métrica aplicable fue inferior a 1, incluso si el proceso terminó correctamente. Un error de preparación/exportación termina con código 1 y un mensaje en stderr; errores de casos se registran como `error`, sin publicar datos del proveedor, y también terminan con código 1. Un reporte válido con fallos de calidad termina con código 0; si se usa en CI, el consumidor debe aplicar sus umbrales al reporte. Use un directorio de salida distinto por corrida para no confundir reportes anteriores con un error de preparación.
