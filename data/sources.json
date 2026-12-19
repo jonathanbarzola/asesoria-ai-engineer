@@ -1,0 +1,22 @@
+[
+  {"source_id":"aapl-10k-2026","title":"Apple FY2026 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm","ticker":"AAPL","form":"10-K","report_date":"2026-09-26"},
+  {"source_id":"aapl-10k-2025","title":"Apple FY2025 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm","ticker":"AAPL","form":"10-K","report_date":"2025-09-27"},
+  {"source_id":"aapl-10k-2024","title":"Apple FY2024 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm","ticker":"AAPL","form":"10-K","report_date":"2024-09-28"},
+  {"source_id":"aapl-10k-2023","title":"Apple FY2023 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019323000106/aapl-20230930.htm","ticker":"AAPL","form":"10-K","report_date":"2023-09-30"},
+  {"source_id":"aapl-10q-2025q3","title":"Apple FY2025 Q3 Quarterly Report (Form 10-Q)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/aapl-20250628.htm","ticker":"AAPL","form":"10-Q","report_date":"2025-06-28"},
+  {"source_id":"aapl-10q-2025q2","title":"Apple FY2025 Q2 Quarterly Report (Form 10-Q)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019325000057/aapl-20250329.htm","ticker":"AAPL","form":"10-Q","report_date":"2025-03-29"},
+  {"source_id":"aapl-10q-2025q1","title":"Apple FY2025 Q1 Quarterly Report (Form 10-Q)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019325000008/aapl-20241228.htm","ticker":"AAPL","form":"10-Q","report_date":"2024-12-28"},
+  {"source_id":"aapl-10q-2024q3","title":"Apple FY2024 Q3 Quarterly Report (Form 10-Q)","url":"https://www.sec.gov/Archives/edgar/data/320193/000032019324000081/aapl-20240629.htm","ticker":"AAPL","form":"10-Q","report_date":"2024-06-29"},
+  {"source_id":"msft-10k-2026","title":"Microsoft FY2026 Annual Report","url":"https://www.microsoft.com/investor/reports/ar26/","ticker":"MSFT","form":"10-K","report_date":"2026-06-30"},
+  {"source_id":"msft-10k-2025","title":"Microsoft FY2025 Annual Report","url":"https://www.microsoft.com/investor/reports/ar25/index.html","ticker":"MSFT","form":"10-K","report_date":"2025-06-30"},
+  {"source_id":"msft-10k-2024","title":"Microsoft FY2024 Annual Report","url":"https://www.microsoft.com/investor/reports/ar24/index.html","ticker":"MSFT","form":"10-K","report_date":"2024-06-30"},
+  {"source_id":"msft-10k-2023","title":"Microsoft FY2023 Annual Report","url":"https://www.microsoft.com/investor/reports/ar23/index.html","ticker":"MSFT","form":"10-K","report_date":"2023-06-30"},
+  {"source_id":"msft-10k-2022","title":"Microsoft FY2022 Annual Report","url":"https://www.microsoft.com/investor/reports/ar22/index.html","ticker":"MSFT","form":"10-K","report_date":"2022-06-30"},
+  {"source_id":"msft-10k-2021","title":"Microsoft FY2021 Annual Report","url":"https://www.microsoft.com/investor/reports/ar21/index.html","ticker":"MSFT","form":"10-K","report_date":"2021-06-30"},
+  {"source_id":"msft-10k-2020","title":"Microsoft FY2020 Annual Report","url":"https://www.microsoft.com/investor/reports/ar20/index.html","ticker":"MSFT","form":"10-K","report_date":"2020-06-30"},
+  {"source_id":"nvda-10k-2026","title":"NVIDIA FY2026 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm","ticker":"NVDA","form":"10-K","report_date":"2026-01-25"},
+  {"source_id":"nvda-10k-2025","title":"NVIDIA FY2025 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm","ticker":"NVDA","form":"10-K","report_date":"2025-01-26"},
+  {"source_id":"nvda-10k-2024","title":"NVIDIA FY2024 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581024000029/nvda-20240128.htm","ticker":"NVDA","form":"10-K","report_date":"2024-01-28"},
+  {"source_id":"nvda-10k-2023","title":"NVIDIA FY2023 Annual Report (Form 10-K)","url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581023000017/nvda-20230129.htm","ticker":"NVDA","form":"10-K","report_date":"2023-01-29"},
+  {"source_id":"bnd-prospectus-2026","title":"Vanguard Total Bond Market ETF (BND) Prospectus","url":"https://www.sec.gov/Archives/edgar/data/794105/000079410526000124/f44834d1.htm","ticker":"BND","form":"497","report_date":"2026-04-28"}
+]
