@@ -1,0 +1,36 @@
+"""Environment-only configuration; no implicit dotenv or provider fallback."""
+
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class EnvironmentSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=None, hide_input_in_errors=True)
+
+
+class LLMSettings(EnvironmentSettings):
+    provider: Literal["azure", "openai", "ollama"] = Field(
+        "azure", validation_alias="ASESORIA_LLM_PROVIDER",
+    )
+    azure_endpoint: str = Field("", validation_alias="AZURE_OPENAI_ENDPOINT")
+    azure_deployment: str = Field("", validation_alias="AZURE_OPENAI_DEPLOYMENT")
+    azure_api_version: str = Field("2024-10-21", validation_alias="AZURE_OPENAI_API_VERSION")
+    azure_key: SecretStr = Field(SecretStr(""), validation_alias="AZURE_OPENAI_API_KEY")
+    openai_key: SecretStr = Field(SecretStr(""), validation_alias="ASESORIA_OPENAI_API_KEY")
+    openai_model: str = Field("", validation_alias="ASESORIA_OPENAI_MODEL")
+    ollama_model: str = Field("", validation_alias="ASESORIA_OLLAMA_MODEL")
+
+
+class APISettings(EnvironmentSettings):
+    api_token: SecretStr = Field(SecretStr(""), validation_alias="ASESORIA_API_TOKEN")
+    rag_index: Path = Field(Path("var/rag.sqlite3"), validation_alias="ASESORIA_RAG_INDEX")
+    state_db: Path = Field(Path("var/paper.sqlite3"), validation_alias="ASESORIA_STATE_DB")
+    trade_enabled: bool = Field(False, validation_alias="ASESORIA_TRADE_ENABLED")
+
+
+class AlpacaSettings(EnvironmentSettings):
+    alpaca_key: SecretStr = Field(SecretStr(""), validation_alias="ALPACA_API_KEY")
+    alpaca_secret: SecretStr = Field(SecretStr(""), validation_alias="ALPACA_SECRET_KEY")

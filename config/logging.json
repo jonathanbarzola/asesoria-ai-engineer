@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "service": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
+    "audit": {
+      "format": "%(asctime)s %(levelname)s %(name)s %(message)s %(tool_event)s",
+      "defaults": {"tool_event": ""}
+    }
+  },
+  "handlers": {
+    "service": {"class": "logging.StreamHandler", "formatter": "service", "stream": "ext://sys.stderr"},
+    "audit": {"class": "logging.StreamHandler", "formatter": "audit", "stream": "ext://sys.stderr"}
+  },
+  "root": {"handlers": ["service"], "level": "WARNING"},
+  "loggers": {
+    "asesoria.advisor": {"handlers": ["audit"], "level": "INFO", "propagate": false},
+    "uvicorn.error": {"handlers": ["service"], "level": "INFO", "propagate": false}
+  }
+}

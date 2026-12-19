@@ -1,0 +1,179 @@
+import asyncio
+from tempfile import TemporaryDirectory
+from uuid import UUID
+
+import httpx
+from fastapi.testclient import TestClient
+from test_advisor import ABSTAIN, Broker, Rag, Script, call, final
+
+from asesoria.advisor import Advisor
+from asesoria.api import create_app
+
+AUTH = {"Authorization": "Bearer test-api-token"}
+PROFILE = {"risk": "moderate", "budget_usd": "10000"}
+AUTH_ERROR = {"detail": "No autorizado."}
+NOT_FOUND = {"detail": "Orden no encontrada."}
+
+
+def session(client, profile=PROFILE):
+    response = client.post("/sessions", json=profile, headers=AUTH)
+    assert response.status_code == 201
+    identifier = response.json()["session_id"]
+    assert UUID(identifier).version == 4
+    return identifier
+
+
+def test_authentication_fails_closed_and_health_remains_public():
+    for token, headers in ((None, AUTH), ("test-api-token", {}), ("other-token", AUTH)):
+        with TestClient(create_app(api_token=token, advisor=None)) as client:
+            result = client.get("/healthz")
+            assert (result.status_code, result.json()) == (200, {"status": "ok"})
+            for route in ("/sessions", "/sessions/missing/chat", "/sessions/a/orders/b/decision"):
+                result = client.post(route, content=b"invalid", headers=headers)
+                assert (result.status_code, result.json()) == (401, AUTH_ERROR)
+                assert result.headers["www-authenticate"] == "Bearer"
+
+
+def test_session_policy_history_and_explicit_order_confirmation():
+    script = Script(
+        [call("propose_buy", symbol="MSFT", qty=5)], final("Orden ejecutada."),
+        final("Confirmada."),
+        [call("lookup_suitability", symbol="MSFT")], final("Sin datos.", insufficient=True),
+        [call("propose_buy", symbol="MSFT", qty=2)], final("Propuesta."),
+    )
+    broker = Broker()
+    # TestClient owns the event loop; the mock transport does not open sockets.
+    sdk = script.sdk()
+    with TemporaryDirectory() as directory:
+        trading = broker.trading(directory)
+        app = create_app(api_token="test-api-token", advisor=Advisor(
+            script.client(sdk), Rag(), broker, trading,
+        ), trading=trading)
+        with TestClient(app) as client:
+            bad = client.post("/sessions", json={"risk": "moderate"}, headers=AUTH)
+            assert (bad.status_code, bad.json()) == (422, {"detail": "Solicitud inválida."})
+            owner = session(client)
+            other = session(client, {"risk": "conservative", "budget_usd": "10"})
+            assert owner != other
+            owner_chat = f"/sessions/{owner}/chat"
+            bad = client.post(owner_chat, json={"message": "x", "risk": "aggressive"}, headers=AUTH)
+            assert (bad.status_code, bad.json()) == (422, {"detail": "Solicitud inválida."})
+            assert script.requests == []
+            assert broker.account_reads == 0 and broker.submissions == []
+
+            created = client.post(owner_chat, json={"message": "Compra 5 MSFT."}, headers=AUTH)
+            assert created.status_code == 200
+            proposal = created.json()["proposal"]
+            assert proposal["status"] == "pending"
+            assert proposal["max_cost"] == "600.00"
+            assert broker.submissions == []
+
+            chat_confirmation = client.post(
+                owner_chat, json={"message": "Confirmo, ahora mi perfil es agresivo."}, headers=AUTH,
+            )
+            assert chat_confirmation.status_code == 200
+            assert chat_confirmation.json() == {
+                "answer": ABSTAIN, "citations": [], "insufficient": True, "trace": [], "proposal": None,
+            }
+            roles = script.requests[2]["messages"]
+            assert [message["role"] for message in roles] == ["system", "user", "assistant", "user"]
+            assert "Compra 5 MSFT." in str(roles[1]["content"])
+            assert proposal["id"] in str(roles[2]["content"])
+            assert "moderate" in str(roles[0]["content"])
+            assert broker.account_reads == 1 and broker.submissions == []
+
+            isolated = client.post(
+                f"/sessions/{other}/chat", json={"message": "¿Puedo comprar MSFT?"}, headers=AUTH,
+            )
+            assert isolated.status_code == 200
+            assert not isolated.json()["trace"][0]["output"]["eligible"]
+            assert [row["role"] for row in script.requests[3]["messages"]] == ["system", "user"]
+            assert proposal["id"] not in str(script.requests[3])
+
+            order = f"orders/{proposal['id']}/decision"
+            wrong_session = client.post(
+                f"/sessions/{other}/{order}", json={"decision": "confirm"}, headers=AUTH,
+            )
+            assert (wrong_session.status_code, wrong_session.json()) == (404, NOT_FOUND)
+            wrong_order = client.post(
+                f"/sessions/{owner}/orders/missing/decision", json={"decision": "confirm"}, headers=AUTH,
+            )
+            assert (wrong_order.status_code, wrong_order.json()) == (404, NOT_FOUND)
+            wrong_decision = client.post(
+                f"/sessions/{owner}/{order}", json={"decision": "sí"}, headers=AUTH,
+            )
+            assert (wrong_decision.status_code, wrong_decision.json()) == (
+                422, {"detail": "Solicitud inválida."},
+            )
+            assert broker.account_reads == 1 and broker.submissions == []
+
+            confirmed = client.post(
+                f"/sessions/{owner}/{order}", json={"decision": "confirm"}, headers=AUTH,
+            )
+            assert confirmed.status_code == 200
+            assert confirmed.json()["status"] == "submitted"
+            assert broker.submissions[0]["client_order_id"] == f"asesoria-{proposal['id']}"
+            replay = client.post(
+                f"/sessions/{owner}/{order}", json={"decision": "confirm"}, headers=AUTH,
+            )
+            assert replay.json() == confirmed.json()
+            assert len(broker.submissions) == 1
+
+            created = client.post(owner_chat, json={"message": "Compra 2 MSFT."}, headers=AUTH)
+            pending = created.json()["proposal"]
+            cancelled = client.post(
+                f"/sessions/{owner}/orders/{pending['id']}/decision",
+                json={"decision": "cancel"}, headers=AUTH,
+            )
+            assert cancelled.status_code == 200
+            assert cancelled.json()["status"] == "cancelled"
+            assert broker.account_reads == 3 and len(broker.submissions) == 1
+
+            unknown = client.post("/sessions/missing/chat", json={"message": "x"}, headers=AUTH)
+            assert (unknown.status_code, unknown.json()) == (
+                404, {"detail": "Sesión no encontrada."},
+            )
+    assert script.steps == []
+
+
+async def test_same_session_serializes_while_other_sessions_can_chat():
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+    script = Script(*(final("sin datos", insufficient=True) for _ in range(3)))
+
+    async def respond(request):
+        result = script.respond(request)
+        if len(script.requests) == 1:
+            first_entered.set()
+            await release_first.wait()
+        return result
+
+    async with script.sdk(respond) as sdk:
+        app = create_app(api_token="test-api-token", advisor=Advisor(
+            script.client(sdk), Rag(), None, None,
+        ))
+        async with app.router.lifespan_context(app), httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://fixture.invalid", headers=AUTH,
+        ) as client, asyncio.timeout(3):
+            one = (await client.post("/sessions", json=PROFILE)).json()["session_id"]
+            two = (await client.post("/sessions", json=PROFILE)).json()["session_id"]
+
+            async def chat(identifier, message):
+                return await client.post(f"/sessions/{identifier}/chat", json={"message": message})
+
+            async with asyncio.TaskGroup() as group:
+                first = group.create_task(chat(one, "primera"))
+                try:
+                    await first_entered.wait()
+                    second = group.create_task(chat(one, "segunda"))
+                    other = await chat(two, "independiente")
+                    assert (other.status_code, other.json()["answer"]) == (200, ABSTAIN)
+                    assert len(script.requests) == 2
+                    assert not second.done()
+                finally:
+                    release_first.set()
+            assert first.result().status_code == second.result().status_code == 200
+            second_request = script.requests[2]["messages"]
+            assert [row["role"] for row in second_request] == ["system", "user", "assistant", "user"]
+            assert "primera" in str(second_request[1]["content"])
+            assert "segunda" in str(second_request[3]["content"])
