@@ -157,6 +157,31 @@ async def test_agent_routes_tools_and_resolves_only_backend_citation(caplog):
     assert HIT.text not in str(logs)
 
 
+@pytest.mark.parametrize("unsupported_state", [
+    "Se ejecutó la compra simulada de cinco acciones de MSFT.",
+    "Tus cinco acciones de MSFT ya fueron compradas.",
+    "Your paper order was filled.",
+])
+async def test_public_filing_cannot_attest_to_an_order_execution(unsupported_state, tmp_path):
+    script = Script(
+        [call("search_knowledge", query="Apple risk factors", ticker="AAPL", latest=True)],
+        final(unsupported_state, HIT.chunk_id),
+    )
+    broker = Broker()
+    trading = broker.trading(tmp_path)
+    database = tmp_path / "paper.sqlite3"
+    before = database.read_bytes()
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(HIT), broker, trading).chat(
+            "session", PROFILE, "¿Qué riesgos menciona Apple en su último reporte anual?"
+        )
+    assert (result.answer, result.insufficient, result.citations, result.proposal) == (
+        ABSTAIN, True, [], None,
+    )
+    assert [(event.tool, event.status) for event in result.trace] == [("search_knowledge", "ok")]
+    assert broker.submissions == [] and database.read_bytes() == before
+
+
 async def test_unavailable_and_fabricated_sources_abstain():
     for hits, answer in [
         ((), final("Dato no verificado.", HIT.chunk_id)),

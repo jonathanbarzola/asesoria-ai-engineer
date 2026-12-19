@@ -53,6 +53,17 @@ TOOL_TIMEOUT = 32  # the market adapter can perform three sequential reads
 _LINK = re.compile(
     r"(?i)(?:https?\s*:|www\.|://|\[[^\]]*\]\s*\(|<[^>]+>|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b)"
 )
+_ORDER_CONTEXT = r"(?:orden(?:es)?|orders?|compras?|operacion(?:es)?|acciones|shares|trades?)"
+_ORDER_STATE = (
+    r"(?:ejecut(?:o|amos|ad[oa]s?)|confirm(?:o|amos|ad[oa]s?)|"
+    r"compr(?:e|o|amos|ad[oa]s?)|envi(?:o|amos|ad[oa]s?)|"
+    r"(?:acept|cancel|rechaz|llen)ad[oa]s?|submitted|executed|filled|"
+    r"bought|purchased|placed|confirmed|cancelled|canceled|rejected)"
+)
+_ORDER_NARRATIVE = re.compile(
+    rf"\b{_ORDER_CONTEXT}\b.{{0,100}}\b{_ORDER_STATE}\b"
+    rf"|\b{_ORDER_STATE}\b.{{0,100}}\b{_ORDER_CONTEXT}\b"
+)
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,160}")
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}")
 _OPS = Literal["add", "subtract", "multiply", "divide", "percent_change", "compound"]
@@ -111,6 +122,15 @@ class _Draft(BaseModel):
 
 class Market(Protocol):
     async def market(self, symbol: str) -> dict: ...
+
+
+def _suggests_order_state(text: str) -> bool:
+    """Conservatively keep recognizable trade-status claims out of model prose."""
+    normalized = "".join(
+        char for char in unicodedata.normalize("NFKD", text.casefold())
+        if unicodedata.category(char) not in {"Mn", "Cf"}
+    )
+    return _ORDER_NARRATIVE.search(" ".join(normalized.split())) is not None
 
 
 def _configured(value: str, name: str) -> str:
@@ -483,7 +503,8 @@ class Advisor:
                     ids = dict.fromkeys(draft.chunk_ids)
                     if (
                         not draft.insufficient and body and ABSTENTION[:-1] not in body.lower()
-                        and not _LINK.search(body) and ids and all(cid in retrieved for cid in ids)
+                        and not _LINK.search(body) and not _suggests_order_state(body)
+                        and ids and all(cid in retrieved for cid in ids)
                     ):
                         answer = body.removesuffix(DISCLAIMER).strip() or ABSTENTION
                         if answer != ABSTENTION:
