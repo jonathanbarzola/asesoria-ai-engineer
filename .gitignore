@@ -1,0 +1,23 @@
+# Credentials and local state
+.env
+.env.*
+!.env.example
+var/
+*.sqlite3*
+*.db-wal
+*.db-shm
+
+# Build, tooling, and private working notes
+.venv/
+.uv-cache/
+.uv-python/
+.uv-bin/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+build/
+dist/
+.atl/
+odd/
