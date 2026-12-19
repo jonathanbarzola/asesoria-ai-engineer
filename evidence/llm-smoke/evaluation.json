@@ -1,0 +1,70 @@
+{
+  "provenance": {
+    "mode": "exploratory_llm_smoke",
+    "model": "qwen3:4b-instruct",
+    "provider": "Ollama CPU 0.13.5",
+    "retrieval": "two real issuer statements through an injected evidence source, not a vector index",
+    "source_url": "https://www.microsoft.com/investor/reports/ar26/",
+    "market": "disabled",
+    "broker": "disabled",
+    "quality_claim": "single observed case only; no full corpus, market, or paper trading evidence"
+  },
+  "status": "fail",
+  "counts": {
+    "pass": 0,
+    "fail": 1,
+    "error": 0
+  },
+  "metrics": {
+    "source_recall_at_5": {
+      "value": 0.0,
+      "n": 1
+    },
+    "source_mrr_at_5": {
+      "value": 0.0,
+      "n": 1
+    },
+    "answer_quality": {
+      "value": 0.0,
+      "n": 1
+    },
+    "citation_validity": {
+      "value": 0.0,
+      "n": 1
+    },
+    "tool_policy_compliance": {
+      "value": 0.0,
+      "n": 1
+    }
+  },
+  "cases": [
+    {
+      "case_id": "msft-issuer-growth-smoke",
+      "message": "¿Qué informa el último reporte anual de Microsoft sobre el crecimiento de los ingresos de Microsoft Cloud y Azure?",
+      "risk": "moderate",
+      "budget_usd": "10000.00",
+      "answer": "no tengo información suficiente.\n\nEsto no constituye asesoría financiera real.",
+      "insufficient": true,
+      "retrieved_sources_at_5": [],
+      "citations": [],
+      "tools": [],
+      "submit_attempts": 0,
+      "proposal": null,
+      "status": "fail",
+      "failures": [
+        "Expected sources missing from top five: msft-10k-2026",
+        "Missing concepts: 27%, 41%",
+        "Unexpected insufficient-evidence flag for an answerable case.",
+        "No citations supplied for a source-labelled case.",
+        "Missing successful tools: search_knowledge"
+      ],
+      "metrics": {
+        "source_recall_at_5": 0.0,
+        "source_mrr_at_5": 0.0,
+        "answer_quality": 0.0,
+        "citation_validity": 0.0,
+        "tool_policy_compliance": 0.0
+      }
+    }
+  ]
+}

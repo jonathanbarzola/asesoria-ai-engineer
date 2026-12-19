@@ -28,6 +28,10 @@ uv run --locked --offline python -m asesoria.rag ingest \
 
 `--source-dir` makes no HTTP requests, has no network fallback, and does not require a User-Agent. It also tells FastEmbed to use cached files only. Missing or invalid copies, or missing model files, fail the entire build without replacing any published index. Citation URLs still come from the trusted manifest, never the local filenames. This option does not retrieve denied content: the direct Apple FY2026 request returned HTTP 403 in the pilot environment, and full-corpus ingestion and retrieval are not verified there.
 
+## Observed local scope
+
+The issuer-hosted [Microsoft FY2026 annual report](https://www.microsoft.com/investor/reports/ar26/) produced 3,687 text blocks. A small financial-prose sample produced 80 real multilingual embeddings (384 dimensions); the top cosine similarity for a Spanish revenue question was 0.623. The isolated extraction and cache-only inference probe took 4.4 seconds, including fetching that report. This validates the extractor and embedding path on one report, not the full index, calibrated recall, or the Apple risk scenario. The SEC build stopped before publishing an index because the pinned Apple filing returned HTTP 403.
+
 ## Retrieval and evidence
 
 ```python
