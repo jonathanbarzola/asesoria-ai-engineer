@@ -1,0 +1,31 @@
+# Reference only. The app does not source this file or load dotenv.
+# Set values out of chat in the process environment or a secret store.
+# Supply only the settings for the selected provider. Never put real values here.
+
+ASESORIA_API_TOKEN=<high-entropy-bearer-token>
+ASESORIA_LLM_PROVIDER=azure
+AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+AZURE_OPENAI_DEPLOYMENT=<tool-calling-deployment>
+AZURE_OPENAI_API_KEY=<azure-openai-key>
+AZURE_OPENAI_API_VERSION=2024-10-21
+
+# Alternative provider: set ASESORIA_LLM_PROVIDER=openai
+# ASESORIA_OPENAI_MODEL=<tool-calling-model>
+# ASESORIA_OPENAI_API_KEY=<openai-key>
+# Alternative local provider: set ASESORIA_LLM_PROVIDER=ollama
+# ASESORIA_OLLAMA_MODEL=<local-tool-calling-model>
+
+# Host paths; the container supplies its own defaults.
+ASESORIA_RAG_INDEX=var/rag.sqlite3
+ASESORIA_STATE_DB=var/paper.sqlite3
+# Ingestion only; use a real organizational contact without committing it:
+# ASESORIA_RAG_USER_AGENT=<organization-and-contact>
+
+# Leave both Alpaca credentials unset for RAG-only use (especially on Azure).
+ASESORIA_TRADE_ENABLED=false
+# ALPACA_API_KEY=<dedicated-paper-key>
+# ALPACA_SECRET_KEY=<dedicated-paper-secret>
+# Optional uvx cache override; ensure the runtime user can write it.
+# UV_CACHE_DIR=<writable-cache-path>
+
+ENABLE_SENSITIVE_DATA=false

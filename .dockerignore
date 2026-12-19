@@ -1,0 +1,19 @@
+# Deny by default. Do not add credentials, notes, test data, caches, or raw documents.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!uv.lock
+!config/
+config/**
+!config/logging.json
+!src/
+src/**
+!src/asesoria/
+src/asesoria/**
+!src/asesoria/*.py
+
+# The only allowed data artifact: a trusted, prepared index for the opt-in build.
+!var/
+var/**
+!var/rag.sqlite3

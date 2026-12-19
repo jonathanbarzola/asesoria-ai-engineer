@@ -1,0 +1,56 @@
+# AsesorIA | Investment advisor pilot
+
+AsesorIA is a Spanish-language investment research and **paper-trading** pilot. It answers from public financial documents with citations, can compare evidence with Alpaca market data, and may prepare a simulated buy. Only a separate authenticated human decision can submit an order. It provides no financial advice and never uses live trading.
+
+## Start here: offline reviewer path
+
+From the repository root, with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12 available:
+
+```sh
+uv sync --locked
+uv run --locked python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
+```
+
+The fixture runs the real Microsoft Agent Framework orchestration and advisor tools against scripted model responses, synthetic retrieval evidence, and a simulated market/broker. No credentials, provider calls, or orders are needed. Review the included fixture exports: [JSON](evidence/fixture/evaluation.json) · [CSV](evidence/fixture/evaluation.csv). The command above writes a separate local copy. They cover retrieval recall and reciprocal rank at five, answer quality, citation validity, and tool-policy compliance, including per-case reasons for failures. See [evaluation](docs/evaluation.md) for definitions and limitations.
+
+## Run the advisor locally
+
+1. **Prepare the corpus.** The [manifest](data/sources.json) pins 20 public filings and issuer documents. Set an identifying `ASESORIA_RAG_USER_AGENT` (organization and contact) in your shell and run:
+
+   ```sh
+   uv run --locked python -m asesoria.rag ingest --manifest data/sources.json --index var/rag.sqlite3
+   ```
+
+   The recorded full-corpus attempt stopped at SEC HTTP 403; it did not produce a production index. If direct acquisition is unavailable, add `--source-dir PATH` to that command and supply lawfully obtained copies named by manifest source ID (`.html` or `.pdf`). Local ingestion requires cached embedding weights and makes no network requests; see [retrieval](docs/retrieval.md) for preparation. Do not bypass source restrictions or substitute [test fixtures](tests/) for the public corpus. In normal networked use, the embedding model may download on first use.
+
+2. **Set environment variables outside chat.** Set `ASESORIA_API_TOKEN` and configure one supported tool-calling LLM provider. Use [the environment template](config/environment.example) and [the API reference](docs/advisor.md); the app does not load dotenv.
+
+   | Purpose | Settings |
+   | --- | --- |
+   | API | `ASESORIA_API_TOKEN`: high-entropy bearer token; without it only liveness is available. |
+   | Azure OpenAI (default) | `ASESORIA_LLM_PROVIDER=azure`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY`; `AZURE_OPENAI_API_VERSION` defaults to `2024-10-21`. |
+   | Explicit OpenAI or local Ollama | `ASESORIA_LLM_PROVIDER=openai` with `ASESORIA_OPENAI_MODEL` and `ASESORIA_OPENAI_API_KEY`, or `ollama` with `ASESORIA_OLLAMA_MODEL` at the host’s loopback endpoint. |
+   | Storage | `ASESORIA_RAG_INDEX` (default `var/rag.sqlite3`), `ASESORIA_STATE_DB` (default `var/paper.sqlite3`); keep them separate. |
+   | Alpaca (optional) | `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` for a dedicated paper account; leave both unset for RAG-only access. `ASESORIA_TRADE_ENABLED=false` by default; opt in only for a local paper rehearsal. |
+
+3. **Start FastAPI and open a session.**
+
+   ```sh
+   uv run --locked uvicorn asesoria.api:app --host 127.0.0.1 --port 8000 --no-access-log --log-config config/logging.json
+   curl -fsS http://127.0.0.1:8000/healthz
+   ```
+
+   `GET /healthz` proves liveness only. Create a profile with `POST /sessions`, send a message to `POST /sessions/{session_id}/chat`, then inspect citations, the bounded tool trace and any proposal. Chat cannot submit a buy. Use the [rehearsal guide](docs/demo.md) for exact prompts and the separate confirmation request.
+
+Run an independent model evaluation only after preparing the index and configuring the intended provider. This can consume provider quota; market data and order handling are still controlled fixtures:
+
+```sh
+uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3 --output-dir var/eval/llm
+```
+
+## Design and delivery status
+
+- [Architecture and trade-offs](docs/architecture.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md)
+- [Container and Azure Container Apps runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md)
+- The official Alpaca MCP server was started with synthetic credentials to verify its tool schema; no market data was requested and no order was submitted. No real LLM response, Docker build, Azure deployment, or recorded paper-order demo has been verified.
+- **Time invested:** Approximately 65 minutes of measured session wall time for implementation, automated checks, and deployment preparation. This excludes future provider setup, paper-trading rehearsal, and publication.
