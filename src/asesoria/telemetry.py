@@ -63,6 +63,10 @@ class SQLiteTelemetry:
                 return False
             raise
         with closing(connection), connection:
+            if connection.execute(
+                "SELECT 1 FROM sqlite_schema WHERE name = 'interactions'"
+            ).fetchone() is None:
+                return False
             return connection.execute(
                 "UPDATE interactions SET vote = ? WHERE partition_key = ? AND turn_id = ?",
                 (vote, partition, turn_id),

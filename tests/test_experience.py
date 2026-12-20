@@ -128,6 +128,26 @@ def test_missing_feedback_does_not_initialize_sqlite(tmp_path):
     assert not path.parent.exists()
 
 
+def test_feedback_against_existing_empty_sqlite_returns_not_found(tmp_path):
+    import sqlite3
+    from contextlib import closing
+
+    from asesoria.telemetry import SQLiteTelemetry
+
+    path = tmp_path / "metrics.sqlite3"
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute("VACUUM")
+    before = path.read_bytes()
+
+    with TestClient(create_app(api_token="test-experience-only", telemetry=SQLiteTelemetry(path))) as client:
+        owner = start(client)
+        response = client.put(f"{owner}/interactions/{uuid4()}/feedback", json={"vote": "down"}, headers=AUTH)
+
+    assert path.read_bytes() == before
+    assert set(tmp_path.iterdir()) == {path}
+    assert (response.status_code, response.json()) == (404, {"detail": "Interacción no encontrada."})
+
+
 async def test_sqlite_feedback_is_durable_and_partition_bound(tmp_path):
     from asesoria.telemetry import SQLiteTelemetry, TurnMetrics
 
