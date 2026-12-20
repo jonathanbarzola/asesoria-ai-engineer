@@ -298,6 +298,84 @@ async def test_provider_routing_never_sends_inherited_credentials(monkeypatch, p
     assert "inherited" not in str(headers)
 
 
+async def test_azure_managed_identity_sends_only_scoped_bearer_and_closes(monkeypatch):
+    from asesoria import advisor as module
+
+    identity_id = "00000000-0000-0000-0000-000000000001"
+    for key, value in {
+        "ASESORIA_LLM_PROVIDER": "azure",
+        "ASESORIA_AZURE_AUTH": "managed_identity",
+        "AZURE_OPENAI_ENDPOINT": "https://fixture.openai.azure.com",
+        "AZURE_OPENAI_DEPLOYMENT": "azure-demo",
+        "AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID": identity_id,
+    }.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("AZURE_OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("AZURE_OPENAI_AD_TOKEN", raising=False)
+    observations = []
+    script = Script(final("sin datos", insufficient=True))
+
+    class FakeIdentity:
+        def __init__(self, *, client_id):
+            observations.append(("identity", client_id))
+
+        async def close(self):
+            observations.append(("closed",))
+
+    def fake_provider(credential, scope):
+        assert isinstance(credential, FakeIdentity)
+        observations.append(("scope", scope))
+
+        async def token():
+            return "managed-test-bearer"
+
+        return token
+
+    async def respond(_transport, request):
+        await request.aread()
+        observations.append(("http", str(request.url), request.headers["authorization"]))
+        assert "api-key" not in request.headers
+        scripted = script.respond(request)
+        return httpx2.Response(scripted.status_code, json=scripted.json())
+
+    monkeypatch.setattr(module, "ManagedIdentityCredential", FakeIdentity, raising=False)
+    monkeypatch.setattr(module, "get_bearer_token_provider", fake_provider, raising=False)
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", respond)
+    client = build_chat_client()
+    async with client.client:
+        result = await Advisor(client, Rag(), None, None).chat("session", PROFILE, "¿Hay datos?")
+    assert result.answer == ABSTAIN
+    assert observations == [
+        ("identity", identity_id),
+        ("scope", "https://cognitiveservices.azure.com/.default"),
+        ("http", "https://fixture.openai.azure.com/openai/deployments/azure-demo/chat/completions"
+         "?api-version=2024-10-21", "Bearer managed-test-bearer"),
+        ("closed",),
+    ]
+
+
+@pytest.mark.parametrize(("field", "value", "error"), [
+    ("AZURE_OPENAI_ENDPOINT", "https://fixture.openai.azure.com.example.test", "Azure OpenAI resource"),
+    ("AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID", "", "MANAGED_IDENTITY_CLIENT_ID"),
+    ("AZURE_OPENAI_API_KEY", "test-explicit-api-key", "cannot use an API key"),
+    ("AZURE_OPENAI_AD_TOKEN", "test-ambient-token", "cannot use an API key"),
+])
+def test_managed_azure_rejects_untrusted_origin_or_other_credentials(monkeypatch, field, value, error):
+    for key, config in {
+        "ASESORIA_LLM_PROVIDER": "azure",
+        "ASESORIA_AZURE_AUTH": "managed_identity",
+        "AZURE_OPENAI_ENDPOINT": "https://fixture.openai.azure.com",
+        "AZURE_OPENAI_DEPLOYMENT": "azure-demo",
+        "AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID": "00000000-0000-0000-0000-000000000001",
+    }.items():
+        monkeypatch.setenv(key, config)
+    monkeypatch.delenv("AZURE_OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("AZURE_OPENAI_AD_TOKEN", raising=False)
+    monkeypatch.setenv(field, value)
+    with pytest.raises(ValueError, match=error):
+        build_chat_client()
+
+
 def test_openai_never_falls_back_to_harness_key(monkeypatch):
     monkeypatch.setenv("ASESORIA_LLM_PROVIDER", "openai")
     monkeypatch.setenv("ASESORIA_OPENAI_MODEL", "fixture-model")

@@ -7,6 +7,10 @@
 !config/
 config/**
 !config/logging.json
+!data/
+data/**
+!data/evaluation.json
+!data/sources.json
 !src/
 src/**
 !src/asesoria/

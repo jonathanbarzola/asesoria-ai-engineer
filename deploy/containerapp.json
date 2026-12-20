@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appName": {"type": "string", "defaultValue": "ca-asesoria"},
+    "environmentResourceId": {"type": "string"},
+    "identityResourceId": {"type": "string"},
+    "identityClientId": {"type": "string"},
+    "registryServer": {"type": "string"},
+    "image": {"type": "string"},
+    "azureOpenAIEndpoint": {"type": "string"},
+    "azureOpenAIDeployment": {"type": "string", "defaultValue": "asesoria-chat"},
+    "apiBearer": {"type": "secureString", "defaultValue": "[newGuid()]"}
+  },
+  "resources": [
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('appName')]",
+      "location": "[resourceGroup().location]",
+      "identity": {
+        "type": "UserAssigned",
+        "userAssignedIdentities": {"[parameters('identityResourceId')]": {}}
+      },
+      "properties": {
+        "environmentId": "[parameters('environmentResourceId')]",
+        "workloadProfileName": "Consumption",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": {"external": false, "allowInsecure": false, "targetPort": 8000, "transport": "auto"},
+          "registries": [
+            {"server": "[parameters('registryServer')]", "identity": "[parameters('identityResourceId')]"}
+          ],
+          "secrets": [{"name": "asesoria-api-token", "value": "[parameters('apiBearer')]"}]
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "advisor",
+              "image": "[parameters('image')]",
+              "resources": {"cpu": 1, "memory": "2Gi"},
+              "env": [
+                {"name": "ASESORIA_API_TOKEN", "secretRef": "asesoria-api-token"},
+                {"name": "ASESORIA_LLM_PROVIDER", "value": "azure"},
+                {"name": "ASESORIA_AZURE_AUTH", "value": "managed_identity"},
+                {"name": "AZURE_OPENAI_ENDPOINT", "value": "[parameters('azureOpenAIEndpoint')]"},
+                {"name": "AZURE_OPENAI_DEPLOYMENT", "value": "[parameters('azureOpenAIDeployment')]"},
+                {"name": "AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID", "value": "[parameters('identityClientId')]"},
+                {"name": "ASESORIA_TRADE_ENABLED", "value": "false"},
+                {"name": "ENABLE_SENSITIVE_DATA", "value": "false"},
+                {"name": "HF_HUB_DISABLE_IMPLICIT_TOKEN", "value": "1"}
+              ],
+              "probes": [
+                {"type": "Startup", "httpGet": {"path": "/healthz", "port": 8000}, "periodSeconds": 4, "failureThreshold": 25},
+                {"type": "Readiness", "httpGet": {"path": "/healthz", "port": 8000}, "periodSeconds": 10},
+                {"type": "Liveness", "httpGet": {"path": "/healthz", "port": 8000}, "periodSeconds": 15}
+              ]
+            }
+          ],
+          "scale": {"minReplicas": 0, "maxReplicas": 1}
+        }
+      }
+    }
+  ]
+}

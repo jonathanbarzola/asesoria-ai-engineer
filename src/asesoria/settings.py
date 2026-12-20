@@ -18,6 +18,12 @@ class LLMSettings(EnvironmentSettings):
     azure_endpoint: str = Field("", validation_alias="AZURE_OPENAI_ENDPOINT")
     azure_deployment: str = Field("", validation_alias="AZURE_OPENAI_DEPLOYMENT")
     azure_api_version: str = Field("2024-10-21", validation_alias="AZURE_OPENAI_API_VERSION")
+    azure_auth: Literal["key", "managed_identity"] = Field(
+        "key", validation_alias="ASESORIA_AZURE_AUTH",
+    )
+    azure_managed_identity_client_id: str = Field(
+        "", validation_alias="AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID",
+    )
     azure_key: SecretStr = Field(SecretStr(""), validation_alias="AZURE_OPENAI_API_KEY")
     openai_key: SecretStr = Field(SecretStr(""), validation_alias="ASESORIA_OPENAI_API_KEY")
     openai_model: str = Field("", validation_alias="ASESORIA_OPENAI_MODEL")

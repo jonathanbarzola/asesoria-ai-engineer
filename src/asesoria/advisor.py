@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 import re
 import unicodedata
 from collections.abc import Sequence
@@ -14,6 +15,7 @@ import httpx2
 from agent_framework import Agent, Message, tool
 from agent_framework.observability import OBSERVABILITY_SETTINGS
 from agent_framework.openai import OpenAIChatCompletionClient
+from azure.identity.aio import ManagedIdentityCredential, get_bearer_token_provider
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 from pydantic import (
     BaseModel,
@@ -173,15 +175,45 @@ class _ProjectAzure(_ProjectHeaders, AsyncAzureOpenAI):
     pass
 
 
+class _ManagedProjectAzure(_ProjectAzure):
+    def __init__(self, *, identity_client_id: str, **options):
+        self._identity = ManagedIdentityCredential(client_id=identity_client_id)
+        provider = get_bearer_token_provider(self._identity, "https://cognitiveservices.azure.com/.default")
+        super().__init__(azure_ad_token_provider=provider, **options)
+
+    async def close(self) -> None:
+        try:
+            await super().close()
+        finally:
+            await self._identity.close()
+
+
+def _managed_identity_client_id(settings: LLMSettings, endpoint: str) -> str:
+    if not re.fullmatch(r"https://[a-z0-9][a-z0-9-]*\.openai\.azure\.com/?", endpoint):
+        raise ValueError("Managed identity requires a public Azure OpenAI resource origin.")
+    if settings.azure_key.get_secret_value() or any(
+        name in os.environ for name in ("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_AD_TOKEN")
+    ):
+        raise ValueError("Managed identity cannot use an API key or a static Azure token.")
+    client_id = settings.azure_managed_identity_client_id
+    if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", client_id):
+        raise ValueError("Set AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID to a client ID UUID.")
+    return client_id
+
+
 def build_chat_client(settings: LLMSettings | None = None) -> OpenAIChatCompletionClient:
     """Use only the selected provider's explicit configuration, independent of API auth."""
     settings = settings or LLMSettings()
-    endpoint = version = None
+    endpoint = version = identity_client_id = None
     if settings.provider == "azure":
         model, endpoint, version = (
             settings.azure_deployment, settings.azure_endpoint, settings.azure_api_version,
         )
-        key = _configured(settings.azure_key.get_secret_value(), "AZURE_OPENAI_API_KEY")
+        if settings.azure_auth == "managed_identity":
+            identity_client_id = _managed_identity_client_id(settings, endpoint)
+            key = ""
+        else:
+            key = _configured(settings.azure_key.get_secret_value(), "AZURE_OPENAI_API_KEY")
         if not _https_url(endpoint) or urlsplit(endpoint).path not in {"", "/"} or any(
             char in endpoint for char in "?#"
         ):
@@ -201,11 +233,17 @@ def build_chat_client(settings: LLMSettings | None = None) -> OpenAIChatCompleti
         "api_key": key, "max_retries": 0, "timeout": 30.0, "http_client": transport,
         "organization": "", "project": "", "admin_api_key": "", "webhook_secret": "",
     }
-    sdk = (
-        _ProjectAzure(azure_endpoint=endpoint, azure_deployment=model, api_version=version,
-                      **options)
-        if endpoint else _ProjectOpenAI(base_url=base_url, **options)
-    )
+    if endpoint:
+        azure_options = dict(azure_endpoint=endpoint, azure_deployment=model, api_version=version,
+                             **options)
+        if identity_client_id:
+            # The Azure SDK treats even an empty API key as a second credential.
+            azure_options.pop("api_key")
+            sdk = _ManagedProjectAzure(identity_client_id=identity_client_id, **azure_options)
+        else:
+            sdk = _ProjectAzure(**azure_options)
+    else:
+        sdk = _ProjectOpenAI(base_url=base_url, **options)
     client = OpenAIChatCompletionClient(
         model=model, api_key=key, azure_endpoint=endpoint, api_version=version,
         org_id="", base_url=base_url, async_client=sdk, instruction_role="system",

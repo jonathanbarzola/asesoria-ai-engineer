@@ -9,6 +9,10 @@ AZURE_OPENAI_DEPLOYMENT=<tool-calling-deployment>
 AZURE_OPENAI_API_KEY=<azure-openai-key>
 AZURE_OPENAI_API_VERSION=2024-10-21
 
+# Azure-hosted alternative: omit AZURE_OPENAI_API_KEY and AZURE_OPENAI_AD_TOKEN.
+# ASESORIA_AZURE_AUTH=managed_identity
+# AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID=<assigned-user-managed-identity-client-id>
+
 # Alternative provider: set ASESORIA_LLM_PROVIDER=openai
 # ASESORIA_OPENAI_MODEL=<tool-calling-model>
 # ASESORIA_OPENAI_API_KEY=<openai-key>

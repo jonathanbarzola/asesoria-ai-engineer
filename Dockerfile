@@ -33,6 +33,7 @@ WORKDIR /opt/asesoria
 COPY --from=build /opt/asesoria/.venv/ .venv/
 COPY --from=build /build-index/ index/
 COPY config/logging.json config/logging.json
+COPY data/evaluation.json data/sources.json data/
 RUN groupadd --gid 10001 asesoria \
     && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /var/lib/asesoria asesoria \
     && install -d -o 10001 -g 10001 -m 0700 \
