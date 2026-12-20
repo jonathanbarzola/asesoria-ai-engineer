@@ -9,7 +9,16 @@ export ASESORIA_RAG_USER_AGENT='Your Organization contact@example.org'
 uv run --locked python -m asesoria.rag ingest --manifest data/sources.json --index var/rag.sqlite3
 ```
 
-`--user-agent` can override `ASESORIA_RAG_USER_AGENT`. The checked-in manifest pins 20 English-language documents for AAPL, MSFT, NVDA and BND, from SEC EDGAR and Microsoft's investor-relations site. `report_date` is the end of the reporting period for financial reports; for a prospectus it denotes its document date. The Microsoft issuer annual reports are classified with the corresponding annual filings (`10-K`) for search. The manifest pins URLs, not document hashes. Review the manifest before ingest; it is trusted operator configuration, not an input format for advisor users.
+`--user-agent` can override `ASESORIA_RAG_USER_AGENT`. The [checked-in manifest](../data/sources.json) selects **24 public documents**, in English and Spanish. It pins source URLs and dates, not immutable bytes. Review it before ingestion: it is trusted operator configuration, not a way for users of the advisor to fetch arbitrary links.
+
+| Evidence | Selection | Use and limits |
+| --- | --- | --- |
+| Corporate disclosures (15) | SEC EDGAR, Microsoft IR, and NVIDIA IR: annual 10-K/annual-report editions, one 10-Q and two separately labeled earnings releases | Ground issuer facts. Earnings releases are not quarterly filings. |
+| Bond ETF (2) | Vanguard BND Form 497K summary prospectus and issuer fact sheet | Separate fund risks and strategy from the fact sheet's dated characteristics and returns. Neither is a current quote. |
+| Peruvian market (4) | Two simplified prospectuses from SMV, a Cementos Pacasmayo annual report and an Inca Rail notice from BVL | Local-market reference only. The BVL documents are historical, and the Inca Rail notice is not the underlying financial statements. |
+| Investor education (3) | One Investor.gov bulletin and two dated FINRA guides | Explain concepts, not rates, expected returns, or investment eligibility under this pilot. |
+
+`report_date` is the reporting period end for annual/quarterly filings and earnings releases, the effective/document date for a prospectus or local document, the as-of date for the BND fact sheet, and the publication date for a guide. The BVL Pacasmayo source uses the printed declaration date and names the fiscal year in its title. Documents without a listed issuer ticker use `ticker: null`; they are discoverable without a ticker, not returned as evidence for a particular security or a "latest issuer filing" lookup. The Microsoft issuer annual-report editions are classified as `10-K` for search. The [simulated suitability policy](simulated-suitability.md) is intentionally separate from the 24 public documents; only the backend and its suitability tool determine transaction eligibility.
 
 The importer fetches sequentially, at most five requests per second, with a 7-second connect timeout, 12-second per-I/O timeout, 45-second streaming budget, 24 MiB decoded body cap, and up to three same-origin HTTPS redirects. It accepts HTML and text-bearing PDF (no OCR). A source that is unavailable, unsupported, empty, or missing Apple's annual Item 1A risk text fails the build (exit `1`, diagnostic on stderr); no partial index replaces the previous one. The new database is built in a temporary sibling directory on the same filesystem, committed and closed before an atomic rename. If another process keeps the destination open on Windows and replacement fails, retry with that process stopped. Do not serve a stale index as if it included a newly pinned report.
 
@@ -19,18 +28,26 @@ FastEmbed 0.10 loads the multilingual MiniLM-L12-v2 ONNX model on demand, using 
 
 If you already have lawful copies of the pinned documents, verify that each copy matches its manifest entry (issuer, form and reporting date). In a private directory outside the checkout, save the primary document for each `source_id` as `<id>.html`, even if its source URL ends in `.htm` or has no extension. If the manifest URL path ends in `.pdf` (case-insensitive, ignoring the query string), use `<id>.pdf` instead; it must contain extractable text. For example, the pinned Apple FY2026 report maps to `aapl-10k-2026.html`. Do not use access-denied pages, substitutes, or edited excerpts. Each copy must be a regular file no larger than 24 MiB; directory entries and symlinks are rejected. Keep the directory unchanged during ingestion.
 
-With the locked environment and FastEmbed model already available locally, run:
+Use a persistent, ignored embedding cache. With network access, warm it once using the locked model (no Hugging Face token is needed for these public weights):
+
+```sh
+export FASTEMBED_CACHE_PATH=var/fastembed-cache
+export HF_HUB_DISABLE_IMPLICIT_TOKEN=1
+uv run --locked python -c 'from asesoria.rag import LocalEmbedder; print(next(iter(LocalEmbedder().embed(["Verificación del índice"]))).shape)'
+```
+
+Keep the same cache setting for offline ingestion and verification:
 
 ```sh
 uv run --locked --offline python -m asesoria.rag ingest \
   --manifest data/sources.json --index var/rag.sqlite3 --source-dir /path/to/lawful-copies
 ```
 
-`--source-dir` makes no HTTP requests, has no network fallback, and does not require a User-Agent. It also tells FastEmbed to use cached files only. Missing or invalid copies, or missing model files, fail the entire build without replacing any published index. Citation URLs still come from the trusted manifest, never the local filenames. This option does not retrieve denied content: the direct Apple FY2026 request returned HTTP 403 in the pilot environment, and full-corpus ingestion and retrieval are not verified there.
+`--source-dir` makes no HTTP requests, has no network fallback, and does not require a User-Agent. It also tells FastEmbed to use cached files only. Missing or invalid copies, or missing model files, fail the entire build without replacing any published index. Citation URLs still come from the trusted manifest, never the local filenames. Use normal published downloads or full copies from authorized browser access when an automated client is refused. Do not automate around a site's access controls. Record a digest of each acquired copy separately from the canonical URL; a complete HTML snapshot can have different bytes from the original HTTP response.
 
-## Observed local scope
+## Verification boundary
 
-The issuer-hosted [Microsoft FY2026 annual report](https://www.microsoft.com/investor/reports/ar26/) produced 3,687 text blocks. A small financial-prose sample produced 80 real multilingual embeddings (384 dimensions); the top cosine similarity for a Spanish revenue question was 0.623. The isolated extraction and cache-only inference probe took 4.4 seconds, including fetching that report. This validates the extractor and embedding path on one report, not the full index, calibrated recall, or the Apple risk scenario. The SEC build stopped before publishing an index because the pinned Apple filing returned HTTP 403.
+After an initial direct SEC HTTP 403, the curated corpus used three full public SEC HTML snapshots from normal browsing and 21 direct publisher downloads. Offline ingestion built **10,535 chunks from 24 documents**. The [snapshot smoke evidence](../evidence/retrieval/snapshot-smoke.json) records an exact manifest/index match and rank-one hits for Apple FY2026 Item 1A, the BND prospectus, and a Blum Cash Soles query; an unknown ticker returned no hits. The recorded times are local filtered retrieval with a loaded embedder, not API end-to-end latency or a quality benchmark. Report scripted fixtures, actual snapshot retrieval, and hosted LLM evaluation separately.
 
 ## Retrieval and evidence
 
@@ -45,7 +62,7 @@ hits = index.search(
 )
 ```
 
-With `latest=True`, the form defaults to `10-K`. Within the selected form, search first restricts each eligible ticker to its maximum report date, then ranks only those chunks. It never falls back to an older report just because an older excerpt scores better; a different explicit `form` selects the latest date for that form. `latest` is relative to the index's snapshot, not a live EDGAR lookup. A missing index, no matching metadata, or all scores below threshold yields `[]`. The caller must answer **“no tengo información suficiente”** when there is no evidence for the question, including when the retrieved snippets do not support the answer. On success, cite `Hit.title`, `Hit.url`, `Hit.report_date`, `Hit.section`, and `Hit.chunk_id` for the facts supported by `Hit.text`. Chunk IDs (`source_id:0001`, etc.) are reproducible on an unchanged source and ingestion strategy; changing the document or strategy may change chunk ordinals.
+With `latest=True`, the form defaults to `10-K`. Within the selected form, search first restricts each eligible ticker to its maximum report date, then ranks only those chunks. It never falls back to an older report just because an older excerpt scores better; a different explicit `form` selects the latest date for that form. `latest` is relative to the index's snapshot, not a live EDGAR lookup. A missing index, no matching metadata, or all scores below threshold yields `[]`. The caller must answer **“no tengo información suficiente”** when there is no evidence for the question, including when the retrieved snippets do not support the answer. On success, cite the title, canonical URL, date and its meaning, section, and chunk ID for the claims supported by the actual snippet. The SQLite source record holds `source_id`, `title`, `url`, `ticker`, `form`, and `report_date`. Each chunk stores `chunk_id`, `source_id`, `section`, `text`, and its vector. Chunk IDs (`source_id:0001`, etc.) are reproducible on unchanged input and ingestion strategy; changing either can change their ordinals. Section labels are available when extraction recognizes them. Do not claim exact PDF pages or pretend that a numeric excerpt retains missing units or table headers.
 
 HTML block structure and PDF text lines guide chunking; clear item headings start new sections, including the canonical `Item 1A. Risk Factors`. Section labels are included in the embedded input. Chunks prefer nearby paragraph boundaries and overlap by up to 18 words within a section. The model tokenizer measures the complete embedding input, including the label and special tokens, against the 128-token limit. Overlap helps preserve sentences around a split at the cost of some repeated evidence; PDF layout and tables may be imperfect after extraction.
 

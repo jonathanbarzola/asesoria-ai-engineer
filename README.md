@@ -15,13 +15,13 @@ The fixture runs the real Microsoft Agent Framework orchestration and advisor to
 
 ## Run the advisor locally
 
-1. **Prepare the corpus.** The [manifest](data/sources.json) pins 20 public filings and issuer documents. Set an identifying `ASESORIA_RAG_USER_AGENT` (organization and contact) in your shell and run:
+1. **Prepare the corpus.** The [manifest](data/sources.json) selects 24 public documents: corporate filings and reports, Vanguard fund disclosures, Peruvian market documents, and investor education. Set an identifying `ASESORIA_RAG_USER_AGENT` (organization and contact) in your shell and run:
 
    ```sh
    uv run --locked python -m asesoria.rag ingest --manifest data/sources.json --index var/rag.sqlite3
    ```
 
-   The recorded full-corpus attempt stopped at SEC HTTP 403; it did not produce a production index. If direct acquisition is unavailable, add `--source-dir PATH` to that command and supply lawfully obtained copies named by manifest source ID (`.html` or `.pdf`). Local ingestion requires cached embedding weights and makes no network requests; see [retrieval](docs/retrieval.md) for preparation. Do not bypass source restrictions or substitute [test fixtures](tests/) for the public corpus. In normal networked use, the embedding model may download on first use.
+   If a document is not available to the automated client, supply full authorized copies named by manifest source ID (`.html` or `.pdf`) with `--source-dir PATH`. This is how the [verified 24-document, 10,535-chunk snapshot](evidence/retrieval/snapshot-smoke.json) was built. It returned Apple Item 1A, the Vanguard prospectus and the SMV fund as the top hit in their respective probes. Offline ingestion requires cached weights; see the [retrieval guide](docs/retrieval.md). Do not substitute [test fixtures](tests/) for the public corpus.
 
 2. **Set environment variables outside chat.** Set `ASESORIA_API_TOKEN` and configure one supported tool-calling LLM provider. Use [the environment template](config/environment.example) and [the API reference](docs/advisor.md); the app does not load dotenv.
 
@@ -50,7 +50,8 @@ uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3
 
 ## Design and delivery status
 
-- [Architecture and trade-offs](docs/architecture.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md)
-- [Container and Azure Container Apps runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md)
-- The official Alpaca MCP server was started with synthetic credentials to verify its tool schema; no market data was requested and no order was submitted. A real local Ollama API returned text, but Qwen3 on CPU exceeded the advisor’s 30-second provider timeout before any tool ran. The failed probe is preserved: [JSON](evidence/llm-smoke/evaluation.json) · [CSV](evidence/llm-smoke/evaluation.csv). It is not a model-quality benchmark or a full-corpus evaluation. No Docker build, Azure deployment, or recorded paper-order demo has been verified.
+- [Architecture and trade-offs](docs/architecture.md) · [RAG](docs/retrieval.md) · [Simulated policy](docs/simulated-suitability.md) · [Paper-trading controls](docs/paper-trading.md)
+- [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md)
+- The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The pilot's GPT-4.1 mini model deployment reached `Succeeded`; that status alone does not prove hosted inference. The operator verified a read of their dedicated Alpaca Paper account, without making an order. No recorded paper trade is implied.
+- A real local Ollama API returned text, but Qwen3 on CPU exceeded the advisor’s 30-second provider timeout before any tool ran. The [failed probe JSON](evidence/llm-smoke/evaluation.json) and [CSV](evidence/llm-smoke/evaluation.csv) record that limitation, not model quality.
 - **Time invested:** Approximately 75 minutes of measured session wall time for implementation, automated checks, local provider probes, and deployment preparation. This excludes future provider setup, paper-trading rehearsal, and publication.

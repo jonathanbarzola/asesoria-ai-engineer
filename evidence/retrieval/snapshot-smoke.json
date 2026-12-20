@@ -1,0 +1,57 @@
+{
+  "kind": "local retrieval smoke, not LLM evaluation",
+  "verified_at_utc": "2026-12-20T01:21:43.019925+00:00",
+  "sources": 24,
+  "chunks": 10535,
+  "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "embedding_dimensions": 384,
+  "source_forms": {
+    "10-K": 12,
+    "EARNINGS": 2,
+    "10-Q": 1,
+    "497K": 1,
+    "FACT-SHEET": 1,
+    "PROSPECTUS": 2,
+    "ANNUAL-REPORT": 1,
+    "MATERIAL-EVENT": 1,
+    "GUIDE": 3
+  },
+  "manifest_sha256": "90992be89b4c9895de4704e7d668ae27ce6173a95fa1bfef63fe645dd6a8120e",
+  "index_sha256": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825",
+  "checks": [
+    {
+      "check": "apple-risk",
+      "rank": 1,
+      "query_ms": 13.7,
+      "source": "aapl-10k-2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "chunk": "aapl-10k-2026:0296",
+      "date": "2026-09-26",
+      "section": "Item 1A. Risk Factors",
+      "score": 0.7769
+    },
+    {
+      "check": "bnd-prospectus",
+      "rank": 1,
+      "query_ms": 7.8,
+      "source": "bnd-prospectus-2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/794105/000079410526000124/f44834d1.htm",
+      "chunk": "bnd-prospectus-2026:0017",
+      "date": "2026-04-28",
+      "section": "Document",
+      "score": 0.6954
+    },
+    {
+      "check": "peru-fund",
+      "rank": 1,
+      "query_ms": 8.9,
+      "source": "smv-blum-cash-soles-2026",
+      "url": "https://www.smv.gob.pe/ConsultasP8/temp/BCS%20Prospecto%20120126.pdf",
+      "chunk": "smv-blum-cash-soles-2026:0001",
+      "date": "2026-01-12",
+      "section": "Document",
+      "score": 0.7671
+    }
+  ],
+  "unknown_ticker_hits": 0
+}

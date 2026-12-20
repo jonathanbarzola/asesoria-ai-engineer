@@ -114,6 +114,39 @@ def test_ingest_search_cite_latest_annual_and_abstain(corpus, capsys):
     assert reader.search(question, ticker="AAPL", latest=True) == hits
 
 
+def test_context_document_without_a_ticker_remains_searchable_and_citable(corpus, capsys):
+    rows, bodies, _, manifest, index, args = corpus
+    guide = source("risk-guide", None, "GUIDE", "2024-10-09")
+    rows.append(guide)
+    bodies["/risk-guide"] = "<p>Liquidity and concentration affect risk tolerance.</p>"
+    manifest.write_text(json.dumps(rows), encoding="utf-8")
+
+    assert rag.main(args) == 0
+    assert capsys.readouterr() == ("Indexed 5 sources into 6 chunks.\n", "")
+    reader = RagIndex(index)
+    (hit,) = reader.search("liquidity", form="GUIDE")
+    assert (hit.source_id, hit.ticker, hit.form, hit.report_date, hit.url) == (
+        "risk-guide", None, "GUIDE", "2024-10-09", guide["url"],
+    )
+    assert reader.search("liquidity", ticker="BND", form="GUIDE") == []
+    assert reader.search("liquidity", form="GUIDE", latest=True) == []
+    assert reader.search("riesgos", ticker="AAPL", latest=True)[0].source_id == "aapl-new"
+
+
+def test_filing_without_an_issuer_ticker_still_fails_without_replacing_index(corpus, capsys):
+    rows, _, requests, manifest, index, args = corpus
+    assert rag.main(args) == 0
+    assert capsys.readouterr() == ("Indexed 4 sources into 5 chunks.\n", "")
+    prior = RagIndex(index).search("riesgos", ticker="AAPL", latest=True)
+    rows[0]["ticker"] = None
+    manifest.write_text(json.dumps(rows), encoding="utf-8")
+
+    assert rag.main(args) == 1
+    assert capsys.readouterr() == ("", "Ingest failed: manifest row 1: invalid source fields\n")
+    assert len(requests) == 4
+    assert RagIndex(index).search("riesgos", ticker="AAPL", latest=True) == prior
+
+
 def test_failed_ingest_preserves_published_index(corpus, capsys):
     rows, bodies, requests, manifest, index, args = corpus
     assert rag.main(args) == 0

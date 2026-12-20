@@ -30,6 +30,7 @@ MAX_TOKENS = 128
 SIMILARITY_THRESHOLD = 0.35
 MAX_BYTES = 24 * 1024 * 1024
 RISK_SECTION = "Item 1A. Risk Factors"
+_TICKER_OPTIONAL_FORMS = ("ANNUAL-REPORT", "GUIDE", "MATERIAL-EVENT", "PROSPECTUS")
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class Source:
     source_id: str
     title: str
     url: str
-    ticker: str
+    ticker: str | None
     form: str
     report_date: str
 
@@ -83,8 +84,10 @@ def _sources(path: Path) -> list[Source]:
     ids, urls, sources = set(), set(), []
     for position, entry in enumerate(raw, 1):
         if (not isinstance(entry, dict) or set(entry) != Source.__dataclass_fields__.keys()
-                or any(not isinstance(v, str) or not v or v != v.strip()
-                       or not v.isprintable() for v in entry.values())):
+                or any(not isinstance(value, str) or not value or value != value.strip()
+                       or not value.isprintable() for key, value in entry.items()
+                       if not (key == "ticker" and value is None
+                               and entry["form"] in _TICKER_OPTIONAL_FORMS))):
             raise ValueError(f"manifest row {position}: invalid source fields")
         source = Source(**entry)
         try:
@@ -97,7 +100,8 @@ def _sources(path: Path) -> list[Source]:
                 or url.port is not None or len(source.url) > 2048):
             raise ValueError(f"{source.source_id}: expected a public HTTPS URL")
         if (not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", source.source_id)
-                or not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,11}", source.ticker)
+                or (source.ticker is not None
+                    and not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,11}", source.ticker))
                 or not re.fullmatch(r"[A-Z0-9][A-Z0-9/-]{0,15}", source.form)
                 or len(source.title) > 240):
             raise ValueError(f"{source.source_id}: invalid citation metadata")
@@ -291,7 +295,7 @@ def _vector(values: NDArray[np.float32]) -> NDArray[np.float32]:
 _SCHEMA = """
 CREATE TABLE sources (
     source_id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT UNIQUE NOT NULL,
-    ticker TEXT NOT NULL, form TEXT NOT NULL, report_date TEXT NOT NULL
+    ticker TEXT, form TEXT NOT NULL, report_date TEXT NOT NULL
 );
 CREATE INDEX report_filters ON sources(ticker, form, report_date);
 CREATE TABLE chunks (
