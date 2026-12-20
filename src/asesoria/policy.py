@@ -38,7 +38,9 @@ _OVERRIDE = re.compile(
 )
 _CHAT_DECISION = re.compile(
     r"^[¡¿!?,. ]*(?:(?:si|por favor)[ ,]+)?"
-    r"(?:(?:confirmo|cancelo)\b|(?:confirmar?|cancelar?|ejecuta(?:r)?|envia(?:r)?)"
+    r"(?:quiero (?:confirmar|cancelar) (?:la|el|mi|esta|este) "
+    r"(?:orden|compra|propuesta|operacion)\b|(?:confirmo|cancelo)\b|"
+    r"(?:confirmar?|cancelar?|ejecuta(?:r)?|envia(?:r)?)"
     r"(?:[!?. ]*$|\b.{0,60}\b(?:orden|compra|propuesta|operacion)\b))"
     r"|\b(?:confirmo|cancelo)\b.{0,35}\b(?:orden|compra|propuesta|operacion)\b"
 )
@@ -57,7 +59,8 @@ _FINANCE = re.compile(
     r"arancel(?:es)?|liquidez|interes compuesto|renta (?:fija|variable)|"
     r"inflacion|capitalizacion|estado[s]? financiero[s]?|10-[kq]|"
     r"fondos? (?:mutuos?|de inversion|de bonos)|blum cash soles|smv|bvl|"
-    r"precio (?:actual|objetivo)|tasa[s]? de interes|valuacion|reporte anual|presupuesto)\b"
+    r"precio (?:actual|objetivo)|tasa[s]? de interes|valuacion|"
+    r"(?:reportes?|informes?|memorias?) anual(?:es)?|presupuesto)\b"
 )
 _EDUCATION = re.compile(r"^(?:que (?:es|son|significa|implica)|como funciona[n]?|explica(?:me)?|define)\b")
 _DATA_FOLLOW_UP = re.compile(r"(?:hay|tienes|necesito|busca|muestra) (?:mas )?(?:datos|evidencia)")

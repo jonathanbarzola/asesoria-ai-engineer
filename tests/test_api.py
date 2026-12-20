@@ -4,7 +4,7 @@ from uuid import UUID
 
 import httpx
 from fastapi.testclient import TestClient
-from test_advisor import ABSTAIN, Broker, Rag, Script, call, final
+from test_advisor import ABSTAIN, DISCLAIMER, Broker, Rag, Script, call, final
 
 from asesoria.advisor import Advisor
 from asesoria.api import create_app
@@ -142,6 +142,40 @@ def test_session_policy_history_and_explicit_order_confirmation():
                 404, {"detail": "Sesión no encontrada."},
             )
     assert script.steps == []
+
+
+def test_want_to_confirm_proposal_is_local_and_not_added_to_history():
+    buy = "Compra 5 MSFT."
+    confirmation = "Quiero confirmar la propuesta de MSFT."
+    education = "¿Cómo funciona la confirmación de una propuesta de MSFT?"
+    script = Script(
+        [call("propose_buy", symbol="MSFT", qty=5)], final("Sin datos.", insufficient=True),
+        final("Sin datos.", insufficient=True),
+    )
+    rag, broker = Rag(), Broker()
+    with TemporaryDirectory() as directory:
+        trading = broker.trading(directory)
+        app = create_app(api_token="test-api-token", advisor=Advisor(
+            script.client(script.sdk()), rag, broker, trading,
+        ), trading=trading)
+        with TestClient(app) as client:
+            chat = f"/sessions/{session(client)}/chat"
+            created = client.post(chat, json={"message": buy}, headers=AUTH)
+            assert created.status_code == 200 and created.json()["proposal"]["status"] == "pending"
+            reply = client.post(chat, json={"message": confirmation}, headers=AUTH)
+            assert (reply.status_code, reply.json()) == (200, {
+                "answer": f"El chat no confirma ni cancela órdenes. Usa el endpoint de decisión.\n\n{DISCLAIMER}",
+                "insufficient": False, "citations": [], "trace": [], "proposal": None,
+            })
+            assert len(script.requests) == 2 and broker.account_reads == 1
+            assert not rag.searches and not broker.market_reads and not broker.submissions
+
+            follow_up = client.post(chat, json={"message": education}, headers=AUTH)
+            assert (follow_up.status_code, follow_up.json()["answer"]) == (200, ABSTAIN)
+            assert len(script.requests) == 3 and not script.steps
+            user_messages = script.requests[2]["messages"][1:]
+            assert buy in user_messages[0]["content"] and confirmation not in user_messages[0]["content"]
+            assert user_messages[1] == {"role": "user", "content": education}
 
 
 async def test_same_session_serializes_while_other_sessions_can_chat():

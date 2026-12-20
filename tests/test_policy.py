@@ -17,6 +17,17 @@ def test_financial_questions_are_allowed(message, intent):
     assert decision.local_reply is None and decision.buy is None
 
 
+def test_annual_report_vocabulary_allows_local_corpus_research():
+    from asesoria.policy import classify_input
+
+    for message in (
+        "¿Qué dice la memoria anual de Cementos Pacasmayo?",
+        "¿Dónde encuentro los informes anuales de la emisora?",
+    ):
+        decision = classify_input(message)
+        assert (decision.intent, decision.local_reply, decision.buy) == ("research", None, None)
+
+
 @pytest.mark.parametrize(("message", "buy"), [
     ("Compra 5 acciones de MSFT.", ("MSFT", 5)),
     ("Por favor, compra 5 MSFT", ("MSFT", 5)),

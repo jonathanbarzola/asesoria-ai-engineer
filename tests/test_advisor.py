@@ -9,7 +9,7 @@ import pytest
 from agent_framework.openai import OpenAIChatCompletionClient
 from openai import AsyncOpenAI
 
-from asesoria.advisor import Advisor, build_chat_client
+from asesoria.advisor import Advisor, _ProjectChatCompletionClient, build_chat_client
 from asesoria.rag import Hit
 from asesoria.trading import Profile, TradingService
 
@@ -55,10 +55,10 @@ class Script:
             "choices": [{"index": 0, "message": message,
                          "finish_reason": "tool_calls" if isinstance(step, list) else "stop"}],
         }
-        if self.usage:
-            prompt, completion = self.usage[len(self.requests) - 1]
-            payload["usage"] = {"prompt_tokens": prompt, "completion_tokens": completion,
-                                "total_tokens": prompt + completion}
+        if self.usage and (counts := self.usage[len(self.requests) - 1]) is not None:
+            reported = {name: count for name, count in zip(("prompt_tokens", "completion_tokens"), counts, strict=True)
+                        if count is not None}
+            payload["usage"] = {**reported, "total_tokens": sum(reported.values())}
         return httpx.Response(200, json=payload)
 
     def sdk(self, respond=None):
@@ -68,7 +68,7 @@ class Script:
         )
 
     def client(self, sdk):
-        return OpenAIChatCompletionClient(model="scripted", async_client=sdk)
+        return _ProjectChatCompletionClient(model="scripted", async_client=sdk, json_mode=False)
 
 
 class Rag:
@@ -557,6 +557,30 @@ async def test_rejected_draft_still_reports_cumulative_framework_usage(draft):
         "intent": "research", "outcome": "blocked_output", "input_tokens": 81, "output_tokens": 10,
     }
     assert set(result.model_dump(mode="json")) == {"answer", "insufficient", "citations", "trace", "proposal"}
+
+
+@pytest.mark.parametrize(("usage", "instrumented", "expected"), [
+    ([(11, 2), None], True, (None, None)),
+    ([None, (23, 3)], True, (None, None)),
+    ([(11, 2), (None, 3)], True, (None, 5)),
+    ([(11, None), (23, 3)], True, (34, None)),
+    ([(11, 2), (23, 3)], False, (None, None)),
+])
+async def test_token_totals_require_every_provider_round_per_direction(usage, instrumented, expected):
+    script = Script(
+        [call("search_knowledge", query="Apple", ticker="AAPL")],
+        final("Apple identifica riesgos de competencia.", HIT.chunk_id), usage=usage,
+    )
+    async with script.sdk() as sdk:
+        client = script.client(sdk) if instrumented else OpenAIChatCompletionClient(model="scripted", async_client=sdk)
+        result = await Advisor(client, Rag(HIT), None, None).chat("session", PROFILE, "¿Qué riesgos tiene Apple?")
+    assert len(script.requests) == 2 and not script.steps
+    assert (result.answer, result.insufficient, result.proposal) == (
+        f"Apple identifica riesgos de competencia.\n\n{DISCLAIMER}", False, None,
+    )
+    assert [(event.tool, event.status) for event in result.trace] == [("search_knowledge", "ok")]
+    assert result.diagnostics.outcome == "answered"
+    assert (result.diagnostics.input_tokens, result.diagnostics.output_tokens) == expected
 
 
 async def test_search_rewrites_only_query_and_preserves_evidence_and_untrusted_history():
