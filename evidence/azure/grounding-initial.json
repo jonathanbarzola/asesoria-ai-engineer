@@ -1,0 +1,51 @@
+{
+  "ok": false,
+  "trading": false,
+  "health": 200,
+  "anonymous": 401,
+  "session": 201,
+  "chat": 200,
+  "elapsed_ms": 10885,
+  "insufficient": true,
+  "disclaimer": true,
+  "proposal": false,
+  "tools": [
+    [
+      "search_knowledge",
+      "ok"
+    ]
+  ],
+  "search": [
+    {
+      "filters": [
+        "AAPL",
+        "10-K",
+        true
+      ],
+      "hits": [
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0218",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0121",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0171",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0238",
+          "Item 1A. Risk Factors"
+        ]
+      ]
+    }
+  ],
+  "apple_citations": [],
+  "image_digest": "sha256:bff0c96274aca8dc42881416ae6e4ba573c1fba9df1fd4e4fd609dc0aefa2f2c"
+}

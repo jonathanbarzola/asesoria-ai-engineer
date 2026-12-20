@@ -28,7 +28,7 @@ The fixture runs the real Microsoft Agent Framework orchestration and advisor to
    | Purpose | Settings |
    | --- | --- |
    | API | `ASESORIA_API_TOKEN`: high-entropy bearer token; without it only liveness is available. |
-   | Azure OpenAI (default) | `ASESORIA_LLM_PROVIDER=azure`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY`; `AZURE_OPENAI_API_VERSION` defaults to `2024-10-21`. |
+   | Azure OpenAI (default) | Set `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_DEPLOYMENT`. Local key mode uses `AZURE_OPENAI_API_KEY`; the [private Azure app](docs/azure.md) instead sets `ASESORIA_AZURE_AUTH=managed_identity` and `AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID`. API version defaults to `2024-10-21`. |
    | Explicit OpenAI or local Ollama | `ASESORIA_LLM_PROVIDER=openai` with `ASESORIA_OPENAI_MODEL` and `ASESORIA_OPENAI_API_KEY`, or `ollama` with `ASESORIA_OLLAMA_MODEL` at the host’s loopback endpoint. |
    | Storage | `ASESORIA_RAG_INDEX` (default `var/rag.sqlite3`), `ASESORIA_STATE_DB` (default `var/paper.sqlite3`); keep them separate. |
    | Alpaca (optional) | `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` for a dedicated paper account; leave both unset for RAG-only access. `ASESORIA_TRADE_ENABLED=false` by default; opt in only for a local paper rehearsal. |
@@ -51,7 +51,7 @@ uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3
 ## Design and delivery status
 
 - [Architecture and trade-offs](docs/architecture.md) · [RAG](docs/retrieval.md) · [Simulated policy](docs/simulated-suitability.md) · [Paper-trading controls](docs/paper-trading.md)
-- [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md)
-- The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The pilot's GPT-4.1 mini model deployment reached `Succeeded`; that status alone does not prove hosted inference. The operator verified a read of their dedicated Alpaca Paper account, without making an order. No recorded paper trade is implied.
+- [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md) · [Defense guide](docs/presentation.md)
+- The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The deployed image also passed an offline Apple Item 1A retrieval check in Linux. An [authenticated Azure smoke](evidence/azure/initial-smoke.json) reached GPT-4.1 mini with a retrieval tool call but abstained on Apple; no grounded response was verified in that run. The operator verified a dedicated Alpaca Paper account read, and the direct quote/trend probe returned market data for MSFT/NVDA/BND without trading. No recorded paper trade is implied.
 - A real local Ollama API returned text, but Qwen3 on CPU exceeded the advisor’s 30-second provider timeout before any tool ran. The [failed probe JSON](evidence/llm-smoke/evaluation.json) and [CSV](evidence/llm-smoke/evaluation.csv) record that limitation, not model quality.
-- **Time invested:** Approximately 75 minutes of measured session wall time for implementation, automated checks, local provider probes, and deployment preparation. This excludes future provider setup, paper-trading rehearsal, and publication.
+- **Time invested:** Approximately 75 minutes of measured session wall time for the initial implementation, automated checks, local provider probes, and deployment preparation. Corpus expansion and Azure rollout were tracked separately and are not included in that measurement. Paper-order rehearsal and publication are still pending.

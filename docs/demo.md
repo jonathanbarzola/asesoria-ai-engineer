@@ -45,7 +45,7 @@ post "/sessions/$SESSION_ID/chat" \
   '{"message":"Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?"}'
 ```
 
-Use BND as the example bond ETF. Inspect which tools the advisor chose; show filing-backed fundamentals alongside available quote, trend and news, and explain how the comparison relates to the server-bound profile. Distinguish time-stamped market evidence from document facts and call out missing fields instead of filling them in. This prompt must not submit an order.
+Use BND as the example bond ETF. Inspect which tools the advisor chose; show filing-backed fundamentals alongside available quote, trend and news, and explain how the comparison relates to the server-bound profile. Distinguish time-stamped market evidence from document facts and call out missing fields instead of filling them in. The direct Alpaca MCP probe found closing quotes and ten daily bars for all three symbols, but no news; it was not a live model comparison or proof of a fresh trading quote. This prompt must not submit an order.
 
 ### 3. Propose, review, then decide
 

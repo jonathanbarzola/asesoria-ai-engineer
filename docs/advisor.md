@@ -10,7 +10,8 @@ Provision secrets in the process environment or the deployment platform's secret
 | --- | --- |
 | `ASESORIA_API_TOKEN` | Required for all private routes. Use a high-entropy operator token. Without it the app exposes liveness and denies private requests. Not needed for standalone `build_chat_client()`. |
 | `ASESORIA_LLM_PROVIDER` | `azure` (default), `openai`, or `ollama`. |
-| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY` | Azure resource HTTPS origin, chat deployment name, and project key. |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT` | Azure resource HTTPS origin and chat deployment name. Managed identity accepts only `https://<resource>.openai.azure.com`. |
+| `ASESORIA_AZURE_AUTH` | `key` (default) requires `AZURE_OPENAI_API_KEY`. `managed_identity` requires an assigned `AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID` and rejects `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_AD_TOKEN`. |
 | `AZURE_OPENAI_API_VERSION` | Defaults to `2024-10-21`. |
 | `ASESORIA_OPENAI_API_KEY`, `ASESORIA_OPENAI_MODEL` | Required for explicit OpenAI mode. The app does not use `OPENAI_API_KEY`, ambient OpenAI endpoints, or ambient OpenAI headers. |
 | `ASESORIA_OLLAMA_MODEL` | Required in Ollama mode. Preload a local tool-calling model. The endpoint is fixed to `http://127.0.0.1:11434/v1/`. |

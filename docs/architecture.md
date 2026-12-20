@@ -31,6 +31,10 @@ flowchart LR
     evaluator --> reports["JSON and CSV"]
 ```
 
+## Azure rehearsal boundary
+
+The private Container App pulls the digest-pinned image from an authenticated Basic registry. The image contains the read-only SQLite snapshot, and FastEmbed runs inside the replica for query embeddings. A scoped managed identity reads the image and calls the configured Azure OpenAI deployment; an unrelated application bearer protects the FastAPI routes. The cloud image does **not** run Alpaca or enable orders. The MCP and paper decision edges in the diagram apply to the separate local rehearsal. The Azure revision scales to zero, which discards its in-memory chat sessions.
+
 ## Controls and trade-offs
 
 - **Constrain agency.** The model sees five typed function tools, not the discovered MCP tools or HTTP decision route. The proposal contains the ticker, quantity, USD limit, maximum cost and expiry; confirmation claims it once, rechecks current evidence, and does not retry uncertain submissions. The API binds the profile independently of chat. Session IDs separate state but are not user identities; one bearer token grants operator-level access.

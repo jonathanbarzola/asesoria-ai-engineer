@@ -1,0 +1,20 @@
+{
+  "observed_date_utc": "2026-12-20",
+  "code_commit": "c8c07cd",
+  "image_digest": "sha256:bff0c96274aca8dc42881416ae6e4ba573c1fba9df1fd4e4fd609dc0aefa2f2c",
+  "environment": "azure_container_apps_loopback",
+  "internal_ingress": true,
+  "minimum_replicas_restored": 0,
+  "trading_enabled": false,
+  "health_http": 200,
+  "unauthenticated_http": 401,
+  "session_http": 201,
+  "chat_http": 200,
+  "chat_elapsed_ms": 11508,
+  "has_disclaimer": true,
+  "has_proposal": false,
+  "insufficient": true,
+  "tools": [{"status": "ok", "tool": "search_knowledge"}],
+  "apple_citations": [],
+  "grounded_apple_verified": false
+}
