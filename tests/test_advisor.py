@@ -354,6 +354,28 @@ async def test_azure_managed_identity_sends_only_scoped_bearer_and_closes(monkey
     ]
 
 
+async def test_azure_managed_identity_constructs_real_aca_transport(monkeypatch):
+    # Container Apps exposes this App Service-style identity endpoint. Neither
+    # client construction nor teardown needs to request a real Azure token.
+    for name, value in {
+        "ASESORIA_LLM_PROVIDER": "azure",
+        "ASESORIA_AZURE_AUTH": "managed_identity",
+        "AZURE_OPENAI_ENDPOINT": "https://fixture.openai.azure.com",
+        "AZURE_OPENAI_DEPLOYMENT": "azure-demo",
+        "AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID": "00000000-0000-0000-0000-000000000001",
+        "IDENTITY_ENDPOINT": "http://127.0.0.1:8790",
+        "IDENTITY_HEADER": "fixture-platform-header",
+    }.items():
+        monkeypatch.setenv(name, value)
+    for name in ("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_AD_TOKEN", "IDENTITY_SERVER_THUMBPRINT"):
+        monkeypatch.delenv(name, raising=False)
+    client = build_chat_client()
+    async with client.client as sdk:
+        assert str(sdk.base_url) == "https://fixture.openai.azure.com/openai/deployments/azure-demo/"
+        assert not sdk.is_closed()
+    assert sdk.is_closed()
+
+
 @pytest.mark.parametrize(("field", "value", "error"), [
     ("AZURE_OPENAI_ENDPOINT", "https://fixture.openai.azure.com.example.test", "Azure OpenAI resource"),
     ("AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID", "", "MANAGED_IDENTITY_CLIENT_ID"),
