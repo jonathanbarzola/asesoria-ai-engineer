@@ -35,7 +35,7 @@ class SQLiteTelemetry:
     def __init__(self, path: Path):
         self.path = path
 
-    def _write(self, sql: str, values: tuple[str, ...]) -> int:
+    def _record(self, partition: str, turn: TurnMetrics) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path, timeout=0.25)) as connection, connection:
             connection.execute("""
@@ -47,18 +47,29 @@ class SQLiteTelemetry:
                     PRIMARY KEY (partition_key, turn_id)
                 )
                 """)
-            return connection.execute(sql, values).rowcount
+            connection.execute(
+                "INSERT INTO interactions(partition_key, turn_id, metrics) VALUES (?, ?, ?)",
+                (partition, turn.id, json.dumps(asdict(turn), allow_nan=False)),
+            )
+
+    def _vote(self, partition: str, turn_id: str, vote: Vote) -> bool:
+        # Feedback never initializes the store, even if the file disappears before opening it.
+        try:
+            connection = sqlite3.connect(self.path.absolute().as_uri() + "?mode=rw", uri=True, timeout=0.25)
+        except sqlite3.OperationalError:
+            try:
+                self.path.stat()
+            except FileNotFoundError:
+                return False
+            raise
+        with closing(connection), connection:
+            return connection.execute(
+                "UPDATE interactions SET vote = ? WHERE partition_key = ? AND turn_id = ?",
+                (vote, partition, turn_id),
+            ).rowcount == 1
 
     async def record(self, partition: str, turn: TurnMetrics) -> None:
-        await asyncio.to_thread(
-            self._write,
-            "INSERT INTO interactions(partition_key, turn_id, metrics) VALUES (?, ?, ?)",
-            (partition, turn.id, json.dumps(asdict(turn), allow_nan=False)),
-        )
+        await asyncio.to_thread(self._record, partition, turn)
 
     async def vote(self, partition: str, turn_id: str, vote: Vote) -> bool:
-        return bool(await asyncio.to_thread(
-            self._write,
-            "UPDATE interactions SET vote = ? WHERE partition_key = ? AND turn_id = ?",
-            (vote, partition, turn_id),
-        ))
+        return await asyncio.to_thread(self._vote, partition, turn_id, vote)

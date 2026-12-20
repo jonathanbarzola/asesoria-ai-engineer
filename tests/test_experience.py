@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from asesoria.advisor import ChatDiagnostics, ChatResult, ToolTrace
@@ -113,6 +115,17 @@ def test_storage_outage_neither_changes_answer_nor_fake_acknowledges_feedback(ca
         assert (feedback.status_code, feedback.json()) == (503, {"detail": "No se pudo guardar el voto."})
         assert sink.turns == {} and sink.votes == {}
         assert "sensitive backend message" not in caplog.text and "test-experience-only" not in caplog.text
+
+
+def test_missing_feedback_does_not_initialize_sqlite(tmp_path):
+    from asesoria.telemetry import SQLiteTelemetry
+
+    path = tmp_path / "subdirectory" / "metrics.sqlite3"
+    with TestClient(create_app(api_token="test-experience-only", telemetry=SQLiteTelemetry(path))) as client:
+        owner = start(client)
+        response = client.put(f"{owner}/interactions/{uuid4()}/feedback", json={"vote": "down"}, headers=AUTH)
+    assert (response.status_code, response.json()) == (404, {"detail": "Interacción no encontrada."})
+    assert not path.parent.exists()
 
 
 async def test_sqlite_feedback_is_durable_and_partition_bound(tmp_path):
