@@ -20,4 +20,5 @@ __pycache__/
 build/
 dist/
 .atl/
+.pi/skills/impeccable/
 odd/

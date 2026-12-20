@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsesorIA · Mesa de investigación</title>
+<style>
+:root{--ink:#000;--paper:#faf7f3;--white:#fff;--accent:#e93cac;--accent-ink:#8a1c57;--muted:#5a5055;--rule:#dccfd5;color:var(--ink);background:var(--paper);font:1rem/1.55 system-ui,sans-serif;color-scheme:light}*{box-sizing:border-box}body{margin:0}header{background:var(--ink);color:var(--white);border-bottom:3px solid var(--accent)}.top{width:min(100% - 3rem,74rem);margin:auto;min-height:4.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}.wordmark{display:flex;align-items:center;gap:.7rem;font-size:1.25rem;font-weight:750;letter-spacing:-.035em}.diamond{display:block;width:.7rem;height:.7rem;background:var(--accent);transform:rotate(45deg);border-radius:1px}.private{color:#f2dbea;font-size:.875rem}.layout{width:min(100% - 3rem,68rem);display:grid;grid-template-columns:minmax(0,1fr) 14rem;gap:3rem;margin:5rem auto 3rem;align-items:start}h1,h2,p{margin:0}h1{font-size:2.25rem;line-height:1.12;letter-spacing:-.035em;font-weight:720}h2{font-size:1rem;line-height:1.3;font-weight:720}p{max-width:65ch}.intro{margin-top:.85rem;color:var(--muted);font-size:1.05rem}.samples{margin:2rem 0 1rem;padding:0;list-style:none;border-top:1px solid var(--rule)}.samples button{display:flex;width:100%;min-height:3rem;align-items:center;justify-content:space-between;text-align:left;padding:.45rem .3rem;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:transparent;font-weight:560}button{color:var(--ink);font:inherit;cursor:pointer}button:hover{background:#f7e5f0}button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}svg{width:1.15rem;height:1.15rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}.composer{margin-top:1.4rem;border:1px solid var(--rule);border-radius:.8rem;background:var(--white);padding:.9rem 1rem}.composer label{font-size:.9rem;font-weight:650}.composer textarea{display:block;width:100%;resize:vertical;margin:.4rem 0 .65rem;border:0;background:transparent;padding:.4rem 0;min-height:4rem;color:var(--ink);font:inherit}textarea::placeholder{color:var(--muted)}.foot{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}.note{font-size:.875rem;color:var(--muted)}.send{display:inline-flex;align-items:center;gap:.45rem;min-height:2.75rem;background:var(--accent);border:1px solid transparent;border-radius:.5rem;font-weight:720;padding:.45rem .85rem}.send:hover{background:#f565c0}.aside{border-top:1px solid var(--ink);padding:.8rem 0 .4rem}.aside p{font-size:.92rem;color:var(--muted);margin-top:.45rem}.aside section+section{border-top:1px solid var(--rule);margin-top:1rem;padding-top:1rem}.answer{margin:1.5rem 0 .8rem;padding:1.15rem 1.2rem;background:white;border:1px solid var(--rule);border-radius:.7rem}.answer p{margin:.45rem 0}.source{margin:1rem 0;border-block:1px solid var(--rule);padding:.6rem 0;font-weight:650;color:var(--accent-ink)}details{font-size:.9rem;color:var(--muted)}summary{cursor:pointer;padding:.45rem 0}.votes{display:flex;gap:.45rem;margin:.5rem 0}.votes button{min-width:2.75rem;min-height:2.75rem;background:white;border:1px solid var(--rule);border-radius:.45rem;display:grid;place-items:center}.votes button[aria-pressed="true"]{background:#f7e5f0;border-color:var(--accent-ink)}.fine{margin-top:.8rem;font-size:.875rem;color:var(--muted)}::selection{background:#f3a4d8;color:#000}@media(max-width:700px){.top,.layout{width:calc(100% - 2rem)}.layout{grid-template-columns:1fr;margin-top:2rem;gap:1.5rem}h1{font-size:1.85rem}.private{font-size:.8rem}}body:has(button:focus-visible) .send:focus-visible{outline-offset:4px}
+</style>
+</head>
+<body>
+<header><div class="top"><span class="wordmark"><span class="diamond" aria-hidden="true"></span>AsesorIA</span><span class="private">Piloto privado</span></div></header>
+<main class="layout">
+  <section aria-labelledby="greeting">
+    <h1 id="greeting">Hola, soy AsesorIA.</h1>
+    <p class="intro">Consultá reportes, compará activos y entendé sus riesgos con fuentes verificables.</p>
+    <ul class="samples" aria-label="Preguntas sugeridas">
+      <li><button type="button" data-example="apple">¿Qué riesgos menciona Apple en su último reporte anual?<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12m-5-5 5 5-5 5"/></svg></button></li>
+      <li><button type="button" data-example="compare">Compará MSFT, NVDA y un ETF de bonos para un perfil moderado.<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 12h12m-5-5 5 5-5 5"/></svg></button></li>
+    </ul>
+    <article class="answer" id="example-answer" hidden aria-label="Vista de ejemplo">
+      <h2>Respuesta de ejemplo</h2>
+      <p>El reporte anual de Apple describe riesgos de privacidad y seguridad de datos, obligaciones regulatorias y exposición a litigios.</p>
+      <div class="source">Apple · Form 10-K FY2026 · Item 1A. Risk Factors</div>
+      <p class="note">¿Te sirvió esta respuesta?</p>
+      <div class="votes" aria-label="Valorar respuesta de ejemplo">
+        <button type="button" aria-pressed="false" aria-label="Respuesta útil"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10v10H3V10zm0 9h10a2 2 0 0 0 2-1.6l1.4-6.3A1.7 1.7 0 0 0 18.7 9H14l.7-3.3A2.3 2.3 0 0 0 12.5 3L7 10"/></svg></button>
+        <button type="button" aria-pressed="false" aria-label="Respuesta no útil"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 14V4H3v10zm0-9h10a2 2 0 0 1 2 1.6l1.4 6.3a1.7 1.7 0 0 1-1.7 2.1H14l.7 3.3a2.3 2.3 0 0 1-2.2 2.7L7 14"/></svg></button>
+      </div>
+      <details><summary>Detalles de la interacción</summary><p>Intención: investigación documental. Tokens: no registrados en esta vista.</p></details>
+    </article>
+    <form class="composer" id="composer">
+      <label for="question">Tu consulta</label>
+      <textarea id="question" placeholder="Preguntá por un activo, un reporte o un riesgo…" maxlength="3000" required></textarea>
+      <div class="foot"><span class="note" id="status" role="status">Conectate para consultar al asesor.</span><button class="send" type="submit">Consultar<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 14-7-6 14-2-6-6-1Zm6 1 8-8"/></svg></button></div>
+    </form>
+    <p class="fine">Esto no constituye asesoría financiera real.</p>
+  </section>
+  <aside class="aside" aria-label="Alcance de AsesorIA">
+    <section><h2>Qué podés consultar</h2><p>Reportes públicos, comparación de activos e idoneidad simulada.</p></section>
+    <section><h2>Operaciones</h2><p>Este chat no ejecuta órdenes. La aprobación Paper es un paso separado.</p></section>
+  </aside>
+</main>
+<script>
+const question=document.querySelector('#question'), sample=document.querySelector('#example-answer');
+document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{question.value=b.textContent.trim();sample.hidden=b.dataset.example!=='apple';question.focus();}));
+document.querySelector('#composer').addEventListener('submit',e=>{e.preventDefault();document.querySelector('#status').textContent='Vista de diseño: no se envió una consulta.';});
+document.querySelectorAll('.votes button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.votes button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
+</script>
+</body>
+</html>

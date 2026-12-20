@@ -1,0 +1,8 @@
+{
+  "title": "AsesorIA — research chat",
+  "brief": "A quiet Spanish-language investment conversation with sources, feedback and optional model diagnostics; an immediate greeting before private access.",
+  "feature": "odd/tasks/asesoria-experience.md",
+  "artboards": [
+    {"file": "01-evidence-desk.html", "title": "Research desk", "tradeoff": "Prioritizes the question and cited answer; operator details are available on demand.", "width": 1280, "height": 860}
+  ]
+}
