@@ -11,6 +11,7 @@ dependencies = [
     "agent-framework-core==1.29.0",
     "agent-framework-openai==1.19.1",
     "azure-core[aio]>=1.41,<2",
+    "azure-data-tables>=12.7,<13",
     "azure-identity>=1.25,<2",
     "beautifulsoup4>=4.13,<5",
     "fastapi>=0.115,<1",

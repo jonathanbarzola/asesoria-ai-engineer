@@ -29,6 +29,7 @@ from .advisor import (
     build_chat_client,
 )
 from .alpaca import AlpacaMCP
+from .azure_telemetry import build_azure_telemetry
 from .rag import RagIndex
 from .settings import AlpacaSettings, APISettings, LLMSettings, TelemetrySettings
 from .telemetry import MetricsStore, SQLiteTelemetry, TurnMetrics, Vote
@@ -217,6 +218,8 @@ def create_app(
                             }:
                                 raise ValueError
                             app.state.telemetry = SQLiteTelemetry(metrics.sqlite_path)
+                        elif metrics.backend == "azure_table":
+                            app.state.telemetry = build_azure_telemetry(metrics, resources)
                     if token and advisor is None:
                         llm = LLMSettings()
                         client = build_chat_client(llm)

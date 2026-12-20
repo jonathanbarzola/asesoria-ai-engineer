@@ -39,10 +39,15 @@ class APISettings(EnvironmentSettings):
 
 
 class TelemetrySettings(EnvironmentSettings):
-    backend: Literal["off", "sqlite"] = Field("off", validation_alias="ASESORIA_TELEMETRY_BACKEND")
+    backend: Literal["off", "sqlite", "azure_table"] = Field(
+        "off", validation_alias="ASESORIA_TELEMETRY_BACKEND",
+    )
     sqlite_path: Path = Field(
         Path("var/interaction-metrics.sqlite3"), validation_alias="ASESORIA_TELEMETRY_DB",
     )
+    azure_account: str = Field("", validation_alias="ASESORIA_TELEMETRY_AZURE_ACCOUNT")
+    azure_table: str = Field("AsesoriaInteractions", validation_alias="ASESORIA_TELEMETRY_AZURE_TABLE")
+    azure_client_id: str = Field("", validation_alias="ASESORIA_TELEMETRY_AZURE_CLIENT_ID")
 
 
 class AlpacaSettings(EnvironmentSettings):

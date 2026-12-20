@@ -50,7 +50,8 @@ uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3
 
 ## Design and delivery status
 
-- [Architecture and trade-offs](docs/architecture.md) · [RAG](docs/retrieval.md) · [Simulated policy](docs/simulated-suitability.md) · [Paper-trading controls](docs/paper-trading.md)
+- [Architecture and guardrails](docs/architecture.md) · [Research chat](docs/web.md) · [Interaction metrics](docs/telemetry.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md)
+- Open `/` on the running API to see the Spanish greeting. Connect with the pilot bearer to ask the model. Set `ASESORIA_TELEMETRY_BACKEND=sqlite` for a durable local feedback store, or use the scoped Azure Table configuration on the private Azure app.
 - [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md) · [Defense guide](docs/presentation.md)
 - The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The deployed image also passed an offline Apple Item 1A retrieval check in Linux. The [authenticated Azure Apple smoke](evidence/azure/apple-json-mode.json) returned four Item 1A citations in 10.663 seconds with JSON mode enabled. The [independent hosted evaluation](docs/evaluation.md) still reported failures and provider errors; the Apple smoke does not replace those results. The operator verified a dedicated Alpaca Paper account read, and the direct quote/trend probe returned market data for MSFT/NVDA/BND without trading. No recorded paper trade is implied.
 - A real local Ollama API returned text, but Qwen3 on CPU exceeded the advisor’s 30-second provider timeout before any tool ran. The [failed probe JSON](evidence/llm-smoke/evaluation.json) and [CSV](evidence/llm-smoke/evaluation.csv) record that limitation, not model quality.

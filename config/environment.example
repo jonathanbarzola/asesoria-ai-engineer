@@ -27,6 +27,10 @@ ASESORIA_STATE_DB=var/paper.sqlite3
 # Set sqlite for durable local interaction metrics and thumbs votes; off is the default.
 ASESORIA_TELEMETRY_BACKEND=off
 ASESORIA_TELEMETRY_DB=var/interaction-metrics.sqlite3
+# For the private Azure app only, set backend=azure_table with the assigned identity:
+# ASESORIA_TELEMETRY_AZURE_ACCOUNT=<storage-account-name>
+# ASESORIA_TELEMETRY_AZURE_TABLE=AsesoriaInteractions
+# ASESORIA_TELEMETRY_AZURE_CLIENT_ID=<assigned-identity-client-id>
 # Ingestion only; use a real organizational contact without committing it:
 # ASESORIA_RAG_USER_AGENT=<organization-and-contact>
 

@@ -10,6 +10,8 @@
     "image": {"type": "string"},
     "azureOpenAIEndpoint": {"type": "string"},
     "azureOpenAIDeployment": {"type": "string", "defaultValue": "asesoria-chat"},
+    "telemetryStorageAccount": {"type": "string", "defaultValue": ""},
+    "telemetryTable": {"type": "string", "defaultValue": "AsesoriaInteractions"},
     "apiBearer": {"type": "secureString", "defaultValue": "[newGuid()]"}
   },
   "resources": [
@@ -48,6 +50,10 @@
                 {"name": "AZURE_OPENAI_DEPLOYMENT", "value": "[parameters('azureOpenAIDeployment')]"},
                 {"name": "AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID", "value": "[parameters('identityClientId')]"},
                 {"name": "ASESORIA_TRADE_ENABLED", "value": "false"},
+                {"name": "ASESORIA_TELEMETRY_BACKEND", "value": "[if(empty(parameters('telemetryStorageAccount')), 'off', 'azure_table')]"},
+                {"name": "ASESORIA_TELEMETRY_AZURE_ACCOUNT", "value": "[parameters('telemetryStorageAccount')]"},
+                {"name": "ASESORIA_TELEMETRY_AZURE_TABLE", "value": "[parameters('telemetryTable')]"},
+                {"name": "ASESORIA_TELEMETRY_AZURE_CLIENT_ID", "value": "[parameters('identityClientId')]"},
                 {"name": "ENABLE_SENSITIVE_DATA", "value": "false"},
                 {"name": "HF_HUB_DISABLE_IMPLICIT_TOKEN", "value": "1"}
               ],
