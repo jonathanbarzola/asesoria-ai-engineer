@@ -175,6 +175,31 @@ def test_feedback_reaches_a_compatible_table_whatever_its_name_case(tmp_path):
             assert (result.status_code, result.json()) == (200, {"vote": vote})
 
 
+@pytest.mark.parametrize("setup", ["view", "corrupt"])
+def test_unusable_sqlite_feedback_is_unavailable_without_writes(tmp_path, setup):
+    import sqlite3
+    from contextlib import closing
+
+    from asesoria.telemetry import SQLiteTelemetry
+
+    path = tmp_path / "metrics.sqlite3"
+    if setup == "corrupt":
+        path.write_bytes(b"not a database" * 100)
+    else:
+        with closing(sqlite3.connect(path)) as connection, connection:
+            connection.execute("CREATE TABLE real_t (partition_key TEXT, turn_id TEXT, metrics TEXT, vote TEXT)")
+            connection.execute("CREATE VIEW interactions AS SELECT * FROM real_t")
+    before = path.read_bytes()
+
+    with TestClient(create_app(api_token="test-experience-only", telemetry=SQLiteTelemetry(path))) as client:
+        owner = start(client)
+        response = client.put(f"{owner}/interactions/{uuid4()}/feedback", json={"vote": "up"}, headers=AUTH)
+
+    assert (response.status_code, response.json()) == (503, {"detail": "No se pudo guardar el voto."})
+    assert path.read_bytes() == before
+    assert set(tmp_path.iterdir()) == {path}
+
+
 async def test_sqlite_feedback_is_durable_and_partition_bound(tmp_path):
     from asesoria.telemetry import SQLiteTelemetry, TurnMetrics
 
