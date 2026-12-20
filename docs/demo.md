@@ -65,6 +65,12 @@ post "/sessions/$SESSION_ID/orders/$ORDER_ID/decision" '{"decision":"confirm"}'
 
 Use `{"decision":"cancel"}` instead if you decline. Never run both. `submitted` with a provider reference means accepted by the paper broker, **not filled**. Check the Alpaca **paper** account and report the actual provider status. If you get `unknown`, a timeout or a dropped decision response, do not replay it; use the [paper reconciliation procedure](paper-trading.md).
 
+## Fallback without market access
+
+- Show the [verified private Azure Apple response](../evidence/azure/apple-json-mode.json), including the Item 1A citations. This is saved evidence, not a new live request.
+- For the comparison, show the [paced evaluator case](../evidence/azure/evaluation-paced.json) next to the read-only Alpaca findings. Explain what is missing: the BND disclosure and the required price and news concepts. The model saw controlled market data, not those Alpaca quotes.
+- For the order, use the [fixture result](../evidence/fixture/evaluation.json) to show a pending proposal without a broker submission. If trading is disabled or no fresh, eligible quote is available, do not call the decision endpoint. Label the Paper submission as unverified.
+
 ## Capture evidence only after the run
 
 Show the three actual outcomes, the distinct HTTP decision, and a redacted paper-account order reference and status only if verified. Describe blockers explicitly. If you include a video or trial URL later, confirm access and share it separately; do not publish tokens, session IDs, account data, or customer information. The fixture JSON/CSV show independent evaluation and cannot substitute for proof of a real provider call or paper order.

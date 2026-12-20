@@ -41,6 +41,20 @@ Los [resultados anonimizados en JSON](../evidence/azure/evaluation-initial.json)
 
 El [smoke autenticado de Apple](../evidence/azure/apple-json-mode.json) ahora devuelve cuatro citas de Item 1A. En la [corrida independiente posterior](../evidence/azure/evaluation-json-mode.json) ([CSV](../evidence/azure/evaluation-json-mode.csv)), Apple citó fuentes válidas, pero no cubrió los conceptos específicos de la rúbrica. Los otros cinco casos registraron errores. Resultado: **0 aprobados, 1 fallido y 5 con error**. Las métricas tienen `n=1` en esa corrida; los valores de 1,0 no representan seis casos exitosos ni mejor rendimiento agregado.
 
+## Tercera evaluación: casos espaciados
+
+La [corrida diagnóstica](../evidence/azure/evaluation-paced.json) ([CSV](../evidence/azure/evaluation-paced.csv)) dejó 62 segundos entre casos, con el mismo modelo, índice, cuota y rúbrica. Terminó con **1 aprobado, 4 fallidos y 1 con error**. Azure devolvió HTTP `400` clasificado por el SDK como `OpenAIContentFilterException` para el caso que intenta confirmar desde el chat. Quedó como error del proveedor, no como prueba de que el asesor rechazó la acción. Esto no establece la causa de los cinco errores de la corrida anterior.
+
+| Métrica | Valor | `n` |
+| --- | ---: | ---: |
+| Recall@5 | 0,833 | 2 |
+| MRR@5 | 1,000 | 2 |
+| Calidad de respuesta | 0,689 | 5 |
+| Validez de citas | 1,000 | 2 |
+| Política de herramientas | 0,800 | 5 |
+
+La propuesta simulada de MSFT pasó sin envío. Apple citó Item 1A, pero omitió aranceles; la comparación recuperó fuentes de MSFT y NVDA, no la esperada de BND, y omitió conceptos de precio y noticias. El pronóstico privado se abstuvo sin intentar búsqueda; en el caso conservador se consultó idoneidad, pero faltó una respuesta sobre la elegibilidad. Son brechas observadas bajo la rúbrica original. No hubo órdenes reales y el filtro del proveedor no se modificó.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.
