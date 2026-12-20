@@ -3,28 +3,56 @@
 import asyncio
 import hmac
 import logging
+import re
 from collections import deque
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from time import perf_counter_ns
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import UUID4, BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .advisor import MAX_HISTORY, MAX_MESSAGE, Advisor, ChatResult, build_chat_client
+from .advisor import (
+    MAX_HISTORY,
+    MAX_MESSAGE,
+    Advisor,
+    ChatDiagnostics,
+    ChatResult,
+    build_chat_client,
+)
 from .alpaca import AlpacaMCP
 from .rag import RagIndex
-from .settings import AlpacaSettings, APISettings, LLMSettings
+from .settings import AlpacaSettings, APISettings, LLMSettings, TelemetrySettings
+from .telemetry import MetricsStore, SQLiteTelemetry, TurnMetrics, Vote
 from .trading import OrderDenied, OrderNotFound, Profile, Proposal, TradingService
 
 MAX_SESSIONS = 256
 MAX_IN_FLIGHT = 32
 MAX_BODY = 16_384
+TELEMETRY_TIMEOUT = 0.8
+_FEEDBACK_PATH = re.compile(r"/sessions/[^/]+/interactions/[^/]+/feedback")
+_STATIC_ROOT = Path(__file__).with_name("static")
+_SHELL_FILES = {
+    "/": ("index.html", "text/html"),
+    "/assets/chat.css": ("chat.css", "text/css"),
+    "/assets/chat.js": ("chat.js", "text/javascript"),
+}
+_SHELL_HEADERS = {
+    "Cache-Control": "no-store",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
+                              "connect-src 'self'; base-uri 'none'; form-action 'none'; "
+                              "frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
 _ENV = object()
 logger = logging.getLogger(__name__)
 
@@ -43,9 +71,26 @@ class _Decision(BaseModel):
     decision: Literal["confirm", "cancel"]
 
 
+class _Feedback(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    vote: Vote
+
+
+class _Interaction(ChatDiagnostics):
+    id: str
+    latency_ms: int
+    tool_calls: int
+    feedback_enabled: bool = False
+
+
+class _ChatResponse(ChatResult):
+    interaction: _Interaction
+
+
 @dataclass
 class _Session:
     profile: Profile
+    metrics_partition: str = field(default_factory=lambda: str(uuid4()))
     history: deque[tuple[Literal["user", "assistant"], str]] = field(
         default_factory=lambda: deque(maxlen=MAX_HISTORY),
     )
@@ -80,7 +125,9 @@ class _PrivateAPI:
         self.in_flight = 0
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or (scope["method"], scope["path"]) == ("GET", "/healthz"):
+        if scope["type"] != "http" or (
+            scope["method"] == "GET" and (scope["path"] == "/healthz" or scope["path"] in _SHELL_FILES)
+        ):
             await self.app(scope, receive, send)
             return
 
@@ -107,7 +154,8 @@ class _PrivateAPI:
 
         self.in_flight += 1
         try:
-            if scope["method"] != "POST":
+            feedback = scope["method"] == "PUT" and _FEEDBACK_PATH.fullmatch(scope["path"])
+            if scope["method"] != "POST" and not feedback:
                 await self.app(scope, receive, private_send)
                 return
             body = bytearray()
@@ -144,7 +192,7 @@ class _PrivateAPI:
 
 def create_app(
     *, api_token: str | None | object = _ENV, advisor: Advisor | None = None,
-    trading: TradingService | None = None,
+    trading: TradingService | None = None, telemetry: MetricsStore | None = None,
 ) -> FastAPI:
     """Use environment/lifespan by default, or pass a token and backend fixtures."""
     @asynccontextmanager
@@ -152,6 +200,7 @@ def create_app(
         app.state.sessions = {}
         app.state.advisor = advisor
         app.state.trading = trading
+        app.state.telemetry = telemetry
         app.state.api_token = b""
         async with AsyncExitStack() as resources:
             try:
@@ -160,6 +209,14 @@ def create_app(
                     token = settings.api_token.get_secret_value()
                     if token and not _token_bytes(token):
                         raise ValueError
+                    if token and telemetry is None:
+                        metrics = TelemetrySettings()
+                        if metrics.backend == "sqlite":
+                            if metrics.sqlite_path.resolve() in {
+                                settings.state_db.resolve(), settings.rag_index.resolve(),
+                            }:
+                                raise ValueError
+                            app.state.telemetry = SQLiteTelemetry(metrics.sqlite_path)
                     if token and advisor is None:
                         llm = LLMSettings()
                         client = build_chat_client(llm)
@@ -212,6 +269,13 @@ def create_app(
     async def healthz():
         return {"status": "ok"}
 
+    @app.get("/")
+    @app.get("/assets/chat.css")
+    @app.get("/assets/chat.js")
+    async def shell(request: Request):
+        name, media = _SHELL_FILES[request.scope["path"]]
+        return FileResponse(_STATIC_ROOT / name, headers=_SHELL_HEADERS, media_type=media)
+
     @app.post("/sessions", status_code=201)
     async def start_session(body: _SessionRequest):
         if len(app.state.sessions) >= MAX_SESSIONS:
@@ -221,7 +285,7 @@ def create_app(
         return {"session_id": session_id}
 
     @app.post("/sessions/{session_id}/chat")
-    async def chat(session_id: str, body: _ChatRequest) -> ChatResult:
+    async def chat(session_id: str, body: _ChatRequest) -> _ChatResponse:
         session = get_session(session_id)
         backend = app.state.advisor
         if backend is None:
@@ -230,11 +294,46 @@ def create_app(
             message = backend.redact(body.message).replace(
                 app.state.api_token.decode("ascii"), "[redacted]",
             )
+            started = perf_counter_ns()
             result = await backend.chat(session_id, session.profile, message,
                                         history=tuple(session.history))
             if result.diagnostics.outcome != "blocked_input":
                 session.history.extend((("user", message), ("assistant", result.answer)))
-            return result
+            interaction = _Interaction(
+                **result.diagnostics.model_dump(), id=str(uuid4()),
+                latency_ms=(perf_counter_ns() - started) // 1_000_000, tool_calls=len(result.trace),
+            )
+            if store := app.state.telemetry:
+                turn = TurnMetrics(
+                    interaction.id, datetime.now(UTC).isoformat(), interaction.intent,
+                    interaction.outcome, interaction.input_tokens, interaction.output_tokens,
+                    interaction.latency_ms, interaction.tool_calls,
+                    sum(event.status != "ok" for event in result.trace), len(result.citations),
+                )
+                try:
+                    async with asyncio.timeout(TELEMETRY_TIMEOUT):
+                        await store.record(session.metrics_partition, turn)
+                    interaction.feedback_enabled = True
+                except Exception:
+                    logger.warning("interaction_metrics_unavailable")
+            return _ChatResponse(**result.model_dump(), interaction=interaction)
+
+    @app.put("/sessions/{session_id}/interactions/{turn_id}/feedback")
+    async def feedback(session_id: str, turn_id: UUID4, body: _Feedback) -> _Feedback:
+        session = get_session(session_id)
+        store = app.state.telemetry
+        if store is None:
+            raise HTTPException(503, "No se pudo guardar el voto.")
+        async with session.serialize():
+            try:
+                async with asyncio.timeout(TELEMETRY_TIMEOUT):
+                    recorded = await store.vote(session.metrics_partition, str(turn_id), body.vote)
+            except Exception:
+                logger.warning("interaction_feedback_unavailable")
+                raise HTTPException(503, "No se pudo guardar el voto.") from None
+            if not recorded:
+                raise HTTPException(404, "Interacción no encontrada.")
+            return body
 
     @app.post("/sessions/{session_id}/orders/{order_id}/decision")
     async def decide(session_id: str, order_id: str, body: _Decision) -> Proposal:

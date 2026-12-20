@@ -38,6 +38,13 @@ class APISettings(EnvironmentSettings):
     trade_enabled: bool = Field(False, validation_alias="ASESORIA_TRADE_ENABLED")
 
 
+class TelemetrySettings(EnvironmentSettings):
+    backend: Literal["off", "sqlite"] = Field("off", validation_alias="ASESORIA_TELEMETRY_BACKEND")
+    sqlite_path: Path = Field(
+        Path("var/interaction-metrics.sqlite3"), validation_alias="ASESORIA_TELEMETRY_DB",
+    )
+
+
 class AlpacaSettings(EnvironmentSettings):
     alpaca_key: SecretStr = Field(SecretStr(""), validation_alias="ALPACA_API_KEY")
     alpaca_secret: SecretStr = Field(SecretStr(""), validation_alias="ALPACA_SECRET_KEY")

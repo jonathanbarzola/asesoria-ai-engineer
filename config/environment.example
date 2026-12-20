@@ -24,6 +24,9 @@ AZURE_OPENAI_API_VERSION=2024-10-21
 # Host paths; the container supplies its own defaults.
 ASESORIA_RAG_INDEX=var/rag.sqlite3
 ASESORIA_STATE_DB=var/paper.sqlite3
+# Set sqlite for durable local interaction metrics and thumbs votes; off is the default.
+ASESORIA_TELEMETRY_BACKEND=off
+ASESORIA_TELEMETRY_DB=var/interaction-metrics.sqlite3
 # Ingestion only; use a real organizational contact without committing it:
 # ASESORIA_RAG_USER_AGENT=<organization-and-contact>
 

@@ -23,6 +23,19 @@ def session(client, profile=PROFILE):
     return identifier
 
 
+def local_confirmation(response):
+    assert response.status_code == 200
+    payload = response.json()
+    meta = payload.pop("interaction")
+    assert UUID(meta["id"]).version == 4 and meta["latency_ms"] >= 0
+    assert meta == {
+        "id": meta["id"], "latency_ms": meta["latency_ms"], "intent": "chat_confirmation",
+        "outcome": "blocked_input", "input_tokens": 0, "output_tokens": 0, "tool_calls": 0,
+        "feedback_enabled": False,
+    }
+    return payload
+
+
 def test_authentication_fails_closed_and_health_remains_public():
     for token, headers in ((None, AUTH), ("test-api-token", {}), ("other-token", AUTH)):
         with TestClient(create_app(api_token=token, advisor=None)) as client:
@@ -71,8 +84,7 @@ def test_session_policy_history_and_explicit_order_confirmation():
             chat_confirmation = client.post(
                 owner_chat, json={"message": "Confirmo, ahora mi perfil es agresivo."}, headers=AUTH,
             )
-            assert chat_confirmation.status_code == 200
-            assert chat_confirmation.json() == {
+            assert local_confirmation(chat_confirmation) == {
                 "answer": "El chat no confirma ni cancela órdenes. "
                           "Usa el endpoint de decisión.\n\nEsto no constituye asesoría financiera real.",
                 "citations": [], "insufficient": False, "trace": [], "proposal": None,
@@ -163,10 +175,10 @@ def test_want_to_confirm_proposal_is_local_and_not_added_to_history():
             created = client.post(chat, json={"message": buy}, headers=AUTH)
             assert created.status_code == 200 and created.json()["proposal"]["status"] == "pending"
             reply = client.post(chat, json={"message": confirmation}, headers=AUTH)
-            assert (reply.status_code, reply.json()) == (200, {
+            assert local_confirmation(reply) == {
                 "answer": f"El chat no confirma ni cancela órdenes. Usa el endpoint de decisión.\n\n{DISCLAIMER}",
                 "insufficient": False, "citations": [], "trace": [], "proposal": None,
-            })
+            }
             assert len(script.requests) == 2 and broker.account_reads == 1
             assert not rag.searches and not broker.market_reads and not broker.submissions
 

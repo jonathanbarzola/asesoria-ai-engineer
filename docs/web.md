@@ -22,4 +22,6 @@ Use the thumbs below an actual answer to vote. The selection changes only after 
 
 The connection form clears the password field as soon as it is read. The browser code holds the bearer only in memory and sends it in the `Authorization` header on explicit same-origin API calls, without cookies or redirect following. It does not persist the credential. Chat and metadata are rendered as literal text, not HTML. For access beyond loopback, serve the pilot only over HTTPS. Keep the shell on a restrictive CSP such as `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`.
 
-`node --test tests/web/chat.test.mjs` exercises the shipped script with local DOM and transport stubs. These tests do not verify the server's headers, browser layout, or any live model, broker, or telemetry service.
+The server sends the shell with the restrictive CSP above and accepts bearer authentication on data routes only. For local persistence set `ASESORIA_TELEMETRY_BACKEND=sqlite` and keep `ASESORIA_TELEMETRY_DB` separate from the index and Paper order database. If telemetry is off or a write fails, the answer still appears, but voting for that turn is unavailable.
+
+`node --test tests/web/*.test.mjs` exercises the shipped assets with local DOM and transport stubs. `tests/test_experience.py` covers routing, authenticated feedback and local persistence. Scripted checks do not establish hosted model quality or real order execution.
