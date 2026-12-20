@@ -1,0 +1,339 @@
+(() => {
+  'use strict';
+
+  const connection = document.querySelector('#connection');
+  const connectForm = document.querySelector('#connect-form');
+  const token = document.querySelector('#token');
+  const risk = document.querySelector('#risk');
+  const budget = document.querySelector('#budget');
+  const connect = document.querySelector('#connect');
+  const reset = document.querySelector('#reset');
+  const connectionStatus = document.querySelector('#connection-status');
+  const composer = document.querySelector('#composer');
+  const question = document.querySelector('#question');
+  const send = document.querySelector('#send');
+  const chatStatus = document.querySelector('#chat-status');
+  const transcript = document.querySelector('#transcript');
+  const examples = document.querySelectorAll('[data-example]');
+
+  const profiles = { conservative: 'Conservador', moderate: 'Moderado', aggressive: 'Agresivo' };
+  const disconnected = 'Conéctate al piloto para enviar una consulta.';
+  const unauthorized = 'Acceso no autorizado. Comprueba tu token y vuelve a conectar.';
+  const expired = 'La sesión venció o no se encontró. Conéctate de nuevo para volver a consultar.';
+  const unavailable = 'No disponible';
+  const votesToDisable = new Set();
+  let session = null;
+  let connecting = false;
+  let sending = false;
+
+  class HttpError extends Error {
+    constructor(status) {
+      super();
+      this.status = status;
+    }
+  }
+
+  function pathSegment(value) {
+    // Dot segments are normalized by the browser, even when percent-encoded.
+    if (typeof value !== 'string' || !value || value === '.' || value === '..') {
+      throw new Error('Invalid identifier');
+    }
+    return encodeURIComponent(value);
+  }
+
+  async function request(path, method, body, bearer) {
+    const response = await fetch(path, {
+      method, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new HttpError(response.status);
+    return response.json();
+  }
+
+  function updateControls() {
+    connectForm.hidden = session !== null;
+    reset.hidden = session === null;
+    reset.disabled = sending;
+    connect.disabled = token.disabled = risk.disabled = budget.disabled = connecting || session !== null;
+    send.disabled = connecting || sending;
+    question.readOnly = sending;
+    for (const example of examples) example.disabled = sending;
+  }
+
+  function disconnect(message) {
+    if (session) session.bearer = '';
+    session = null;
+    for (const disable of votesToDisable) disable();
+    votesToDisable.clear();
+    token.value = '';
+    connection.open = true;
+    connectionStatus.textContent = message;
+    chatStatus.textContent = message;
+    updateControls();
+  }
+
+  function element(tag, text, className) {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+  }
+
+  function textValue(value) {
+    return typeof value === 'string' && value.trim() !== '' ? value : unavailable;
+  }
+
+  function count(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? String(value) : unavailable;
+  }
+
+  function citationURL(value) {
+    if (typeof value !== 'string') return null;
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) return parsed.href;
+    } catch {
+      // Keep the source metadata readable even if the address is malformed.
+    }
+    return null;
+  }
+
+  function sources(citations) {
+    const block = element('section', undefined, 'sources');
+    block.append(element('h3', 'Fuentes'));
+    if (!Array.isArray(citations) || !citations.length) {
+      block.append(element('p', 'La respuesta no incluye fuentes citadas.', 'support'));
+      return block;
+    }
+    const list = element('ol');
+    for (const entry of citations) {
+      const citation = entry ?? {};
+      const item = element('li');
+      const title = typeof citation.title === 'string' && citation.title.trim() ? citation.title : 'Fuente sin título';
+      const url = citationURL(citation.url);
+      if (url) {
+        const link = element('a', title, 'source-title');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        item.append(link);
+      } else {
+        item.append(element('p', title, 'source-title'));
+      }
+      const metadata = [
+        ['Sección', citation.section], ['Fecha del reporte', citation.report_date],
+        ['ID de fuente', citation.source_id], ['ID de fragmento', citation.chunk_id],
+      ];
+      item.append(element('p', metadata.map(([label, value]) => `${label}: ${textValue(value)}`).join(' · '), 'support'));
+      list.append(item);
+    }
+    block.append(list);
+    return block;
+  }
+
+  function metrics(interaction) {
+    const box = element('details', undefined, 'metrics');
+    const fields = element('dl');
+    const latency = interaction?.latency_ms;
+    for (const [label, value] of [
+      ['Intención detectada', textValue(interaction?.intent)],
+      ['Resultado', textValue(interaction?.outcome)],
+      ['Tokens de entrada', count(interaction?.input_tokens)],
+      ['Tokens de salida', count(interaction?.output_tokens)],
+      ['Latencia', Number.isFinite(latency) && latency >= 0 ? `${latency} ms` : unavailable],
+      ['Llamadas a herramientas', count(interaction?.tool_calls)],
+    ]) {
+      fields.append(element('dt', label), element('dd', value));
+    }
+    box.append(element('summary', 'Detalles técnicos de la interacción'), fields);
+    return box;
+  }
+
+  function thumb(down) {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(namespace, 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(namespace, 'path');
+    path.setAttribute('d', 'M7 10v10H3V10zm0 9h10a2 2 0 0 0 2-1.6l1.4-6.3A1.7 1.7 0 0 0 18.7 9H14l.7-3.3A2.3 2.3 0 0 0 12.5 3L7 10');
+    if (down) path.setAttribute('transform', 'rotate(180 12 12)');
+    icon.append(path);
+    return icon;
+  }
+
+  function turnFeedback(current, interaction) {
+    const box = element('div', undefined, 'feedback');
+    const group = element('div', undefined, 'votes');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Valorar esta respuesta');
+    const status = element('p', '', 'support');
+    status.setAttribute('role', 'status');
+
+    let endpoint;
+    if (interaction?.feedback_enabled === true) {
+      try {
+        endpoint = `${current.path}/interactions/${pathSegment(interaction.id)}/feedback`;
+      } catch {
+        // An unidentifiable turn is not votable.
+      }
+    }
+    const buttons = new Map();
+    let pending = false;
+    let saved;
+    const disable = (message = 'Conéctate de nuevo para valorar respuestas nuevas.') => {
+      for (const button of buttons.values()) button.disabled = true;
+      status.textContent = message;
+    };
+    if (endpoint) votesToDisable.add(disable);
+    else status.textContent = 'No se pueden guardar votos para esta respuesta.';
+
+    for (const [vote, label] of [['up', 'Respuesta útil'], ['down', 'Respuesta no útil']]) {
+      const button = element('button', undefined, 'secondary');
+      button.type = 'button';
+      button.disabled = !endpoint;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', 'false');
+      button.append(thumb(vote === 'down'));
+      buttons.set(vote, button);
+      button.addEventListener('click', async () => {
+        if (!endpoint || session !== current || pending || button.disabled || saved === vote) return;
+        pending = true;
+        status.textContent = 'Guardando voto…';
+        for (const control of buttons.values()) control.setAttribute('aria-disabled', 'true');
+        try {
+          const ack = await request(endpoint, 'PUT', { vote }, current.bearer);
+          if (session !== current) return;
+          if (ack?.vote !== vote) throw new Error('Invalid vote acknowledgment');
+          saved = vote;
+          for (const [key, control] of buttons) control.setAttribute('aria-pressed', String(key === saved));
+          status.textContent = 'Voto guardado.';
+        } catch (error) {
+          if (session !== current) return;
+          if (error.status === 401 || error.status === 403) {
+            disconnect(unauthorized);
+            status.textContent = 'No se guardó el voto. Vuelve a conectar.';
+          } else if (error.status === 404 || error.status === 410) {
+            disable('Ya no se encuentra esta respuesta para votar.');
+            votesToDisable.delete(disable);
+          } else {
+            status.textContent = 'No se pudo guardar el voto. Vuelve a intentarlo.';
+          }
+        } finally {
+          pending = false;
+          for (const control of buttons.values()) control.setAttribute('aria-disabled', 'false');
+        }
+      });
+      group.append(button);
+    }
+    box.append(element('p', '¿Te sirvió esta respuesta?', 'support'), group, status);
+    return box;
+  }
+
+  function showTurn(message, result, current) {
+    const turn = element('article', undefined, 'turn');
+    turn.append(element('h2', 'Tu consulta'), element('p', message, 'question-text'));
+    const reply = element('section', undefined, 'reply');
+    reply.append(element('h3', 'AsesorIA'), element('p', result.answer, 'reply-text'));
+    if (result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
+    if (result.proposal?.status === 'pending') {
+      reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
+    }
+    reply.append(sources(result.citations), turnFeedback(current, result.interaction), metrics(result.interaction));
+    turn.append(reply);
+    transcript.append(turn);
+  }
+
+  for (const example of examples) {
+    example.addEventListener('click', () => {
+      if (sending) return;
+      question.value = example.textContent.trim();
+      question.focus();
+    });
+  }
+
+  connectForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (connecting || session) return;
+    const bearer = token.value;
+    token.value = '';
+    if (!/^[\x21-\x7e]{1,512}$/.test(bearer)) {
+      connectionStatus.textContent = 'Introduce el token de acceso sin espacios.';
+      token.focus();
+      return;
+    }
+    const profile = { risk: risk.value, budget_usd: budget.value };
+    connecting = true;
+    connectionStatus.textContent = 'Conectando…';
+    updateControls();
+    try {
+      const result = await request('/sessions', 'POST', profile, bearer);
+      const path = `/sessions/${pathSegment(result?.session_id)}`;
+      session = { path, bearer };
+      transcript.textContent = '';
+      const dollars = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(profile.budget_usd));
+      connectionStatus.textContent = `Sesión activa. ${profiles[profile.risk]} · USD ${dollars}.`;
+      chatStatus.textContent = 'Ya puedes enviar una consulta.';
+    } catch (error) {
+      connectionStatus.textContent = error.status === 401 || error.status === 403 ? unauthorized
+        : error.status === 422 ? 'Revisa el perfil y el presupuesto. Vuelve a introducir el token para conectar.'
+        : 'No se pudo iniciar la sesión. Vuelve a introducir el token e inténtalo de nuevo.';
+    } finally {
+      connecting = false;
+      updateControls();
+      (session ? question : token).focus();
+    }
+  });
+
+  reset.addEventListener('click', () => {
+    if (!session || sending) return;
+    disconnect('Sesión reiniciada en este navegador.');
+    transcript.textContent = '';
+    question.value = '';
+    chatStatus.textContent = disconnected;
+    token.focus();
+  });
+
+  composer.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending || connecting) return;
+    const message = question.value.trim();
+    if (!message) {
+      chatStatus.textContent = 'Escribe una consulta antes de enviarla.';
+      question.focus();
+      return;
+    }
+    if (!session) {
+      connection.open = true;
+      chatStatus.textContent = disconnected;
+      token.focus();
+      return;
+    }
+    const current = session;
+    sending = true;
+    chatStatus.textContent = 'Consultando al asesor…';
+    question.focus();
+    updateControls();
+    try {
+      const result = await request(`${current.path}/chat`, 'POST', { message }, current.bearer);
+      if (session !== current) return;
+      if (typeof result?.answer !== 'string' || !result.answer.trim()) throw new Error('Missing answer');
+      showTurn(message, result, current);
+      question.value = '';
+      chatStatus.textContent = 'Respuesta recibida.';
+    } catch (error) {
+      if (session !== current) return;
+      if (error.status === 401 || error.status === 403) disconnect(unauthorized);
+      else if (error.status === 404 || error.status === 410) disconnect(expired);
+      else if (error.status === 422 || error.status === 413) {
+        chatStatus.textContent = 'La consulta no es válida. Revísala antes de enviarla de nuevo.';
+      } else {
+        chatStatus.textContent = 'No se recibió una respuesta. Puedes volver a enviar la consulta manualmente.';
+      }
+    } finally {
+      sending = false;
+      updateControls();
+    }
+  });
+})();
