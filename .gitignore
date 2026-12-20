@@ -21,4 +21,5 @@ build/
 dist/
 .atl/
 .pi/skills/impeccable/
+design/**/handoffs.json
 odd/

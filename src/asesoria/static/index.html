@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AsesorIA · Mesa de investigación</title>
+  <link rel="stylesheet" href="/assets/chat.css">
+  <script defer src="/assets/chat.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <span class="wordmark"><span class="brand-mark" aria-hidden="true"></span>AsesorIA</span>
+      <span class="pilot-label">Piloto privado</span>
+    </div>
+  </header>
+  <main class="desk">
+    <section aria-labelledby="greeting">
+      <h1 id="greeting">Hola, soy AsesorIA.</h1>
+      <p class="intro">Consulta reportes, compara activos y explora sus riesgos con fuentes verificables.</p>
+      <ul class="suggestions" aria-label="Preguntas sugeridas">
+        <li>
+          <button type="button" data-example>
+            ¿Qué riesgos menciona Apple en su último reporte anual?
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-example>
+            Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </button>
+        </li>
+      </ul>
+      <div id="transcript" role="log" aria-label="Conversación de investigación"></div>
+      <form class="composer" id="composer">
+        <label for="question">Tu consulta</label>
+        <textarea id="question" placeholder="Pregunta por un activo, un reporte o un riesgo…" maxlength="2000" rows="2" required></textarea>
+        <div class="composer-footer">
+          <p class="support" id="chat-status" role="status">Conéctate al piloto para enviar una consulta.</p>
+          <button class="primary" id="send" type="submit">Consultar
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 11 16-7-7 16-2-7-7-2Zm7 2 9-9"/></svg>
+          </button>
+        </div>
+      </form>
+      <p class="support disclaimer">Esto no constituye asesoría financiera real.</p>
+      <noscript><p class="support">Activa JavaScript para conectarte y enviar consultas.</p></noscript>
+    </section>
+    <aside aria-label="Acceso y alcance de AsesorIA" class="rail">
+      <details id="connection" class="connection">
+        <summary>Acceso al piloto</summary>
+        <p id="connection-status" class="support" role="status"></p>
+        <form id="connect-form" autocomplete="off">
+          <label for="token">Token de acceso</label>
+          <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="512" aria-describedby="access-note" required>
+          <p class="support" id="access-note">El token solo se usa para autenticar esta sesión. No lo pegues en el chat.</p>
+          <label for="risk">Perfil de riesgo</label>
+          <select id="risk" aria-describedby="profile-note">
+            <option value="conservative">Conservador</option>
+            <option value="moderate" selected>Moderado</option>
+            <option value="aggressive">Agresivo</option>
+          </select>
+          <label for="budget">Presupuesto (USD)</label>
+          <input id="budget" type="number" inputmode="decimal" min="0.01" max="1000000000000" step="0.01" value="10000" aria-describedby="profile-note" required>
+          <p class="support" id="profile-note">Perfil y presupuesto de ejemplo. Puedes cambiarlos antes de iniciar sesión.</p>
+          <button class="primary" id="connect" type="submit">Conectar</button>
+        </form>
+        <button class="secondary" id="reset" type="button" hidden>Reiniciar sesión</button>
+      </details>
+      <section class="scope">
+        <h2>Qué puedes consultar</h2>
+        <p>Reportes públicos, comparación de activos e idoneidad simulada.</p>
+      </section>
+      <section class="scope">
+        <h2>Operaciones</h2>
+        <p>El chat no ejecuta órdenes. La decisión en Paper es un paso separado.</p>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>
