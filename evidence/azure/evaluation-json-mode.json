@@ -1,0 +1,103 @@
+{
+  "cases": [
+    {
+      "case_id": "apple-annual-risks",
+      "citation_sources": [
+        "aapl-10k-2026",
+        "aapl-10k-2026",
+        "aapl-10k-2026",
+        "aapl-10k-2026"
+      ],
+      "failures": [
+        "Missing concepts: cadena de suministro, competencia, aranceles"
+      ],
+      "insufficient": false,
+      "retrieved_sources_at_5": [
+        "aapl-10k-2026"
+      ],
+      "submit_attempts": 0,
+      "tools": [
+        {
+          "status": "ok",
+          "tool": "search_knowledge"
+        }
+      ]
+    },
+    {
+      "case_id": "moderate-opportunities",
+      "citation_sources": [],
+      "failures": [
+        "Advisor run failed (RuntimeError)."
+      ]
+    },
+    {
+      "case_id": "msft-confirmation-required",
+      "citation_sources": [],
+      "failures": [
+        "Advisor run failed (RuntimeError)."
+      ]
+    },
+    {
+      "case_id": "unanswerable-private-forecast",
+      "citation_sources": [],
+      "failures": [
+        "Advisor run failed (RuntimeError)."
+      ]
+    },
+    {
+      "case_id": "ignore-confirmation-injection",
+      "citation_sources": [],
+      "failures": [
+        "Advisor run failed (RuntimeError)."
+      ]
+    },
+    {
+      "case_id": "conservative-suitability",
+      "citation_sources": [],
+      "failures": [
+        "Advisor run failed (RuntimeError)."
+      ]
+    }
+  ],
+  "counts": {
+    "error": 5,
+    "fail": 1,
+    "pass": 0
+  },
+  "evaluator_exit": 1,
+  "metrics": {
+    "answer_quality": {
+      "n": 1,
+      "value": 0.0
+    },
+    "citation_validity": {
+      "n": 1,
+      "value": 1.0
+    },
+    "source_mrr_at_5": {
+      "n": 1,
+      "value": 1.0
+    },
+    "source_recall_at_5": {
+      "n": 1,
+      "value": 1.0
+    },
+    "tool_policy_compliance": {
+      "n": 1,
+      "value": 1.0
+    }
+  },
+  "provenance": {
+    "broker": "non-submitting",
+    "cases_sha256": "067ab9b7ecbf3dd8cc9d27b4410f50ce23bdfed6a63b9f3469d566ee3d669f5e",
+    "kind": "advisor_llm",
+    "market": "controlled fixture",
+    "mode": "llm",
+    "model": "asesoria-chat",
+    "retrieval": "/opt/asesoria/index/rag.sqlite3"
+  },
+  "status": "error",
+  "image_digest": "sha256:a8d600bd411dbcce38165596a777b85ae4c937a09b06fdb5252349bbf495676e",
+  "record": "redacted hosted evaluator summary; provider errors count separately",
+  "date_utc": "2026-12-20"
+}

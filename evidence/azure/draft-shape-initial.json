@@ -1,0 +1,41 @@
+{
+  "code_commit": "c8c07cd",
+  "provenance": "private Azure draft-shape diagnostic, no raw output",
+  "apple": {
+    "role": "assistant",
+    "chars": 2356,
+    "fenced": false,
+    "invalid_draft": [
+      "json_invalid"
+    ],
+    "final_abstained": true,
+    "citations": 0,
+    "unbound_ids": 0,
+    "tools": [
+      [
+        "search_knowledge",
+        "ok"
+      ]
+    ]
+  },
+  "nonpublic_forecast": {
+    "role": "assistant",
+    "chars": 198,
+    "fenced": false,
+    "insufficient": true,
+    "ids": 0,
+    "has_url_pattern": false,
+    "short_acronym_like": false,
+    "unsafe_order_claim": false,
+    "has_abstention_phrase": false,
+    "final_abstained": true,
+    "citations": 0,
+    "unbound_ids": 0,
+    "tools": [
+      [
+        "search_knowledge",
+        "unavailable"
+      ]
+    ]
+  }
+}

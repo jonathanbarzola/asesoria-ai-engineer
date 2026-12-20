@@ -1,0 +1,6 @@
+metric,value,n,overall_status,cases_pass,cases_fail,cases_error
+source_recall_at_5,1.0,1,error,0,1,5
+source_mrr_at_5,1.0,1,error,0,1,5
+answer_quality,0.0,1,error,0,1,5
+citation_validity,1.0,1,error,0,1,5
+tool_policy_compliance,1.0,1,error,0,1,5

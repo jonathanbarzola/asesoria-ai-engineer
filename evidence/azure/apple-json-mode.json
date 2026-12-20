@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "trading": false,
+  "health": 200,
+  "anonymous": 401,
+  "session": 201,
+  "chat": 200,
+  "elapsed_ms": 10663,
+  "insufficient": false,
+  "disclaimer": true,
+  "proposal": false,
+  "tools": [
+    [
+      "search_knowledge",
+      "ok"
+    ]
+  ],
+  "search": [
+    {
+      "filters": [
+        "AAPL",
+        "10-K",
+        true
+      ],
+      "hits": [
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0280",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0121",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0218",
+          "Item 1A. Risk Factors"
+        ],
+        [
+          "aapl-10k-2026",
+          "aapl-10k-2026:0237",
+          "Item 1A. Risk Factors"
+        ]
+      ]
+    }
+  ],
+  "apple_citations": [
+    {
+      "chunk_id": "aapl-10k-2026:0280",
+      "source_id": "aapl-10k-2026",
+      "title": "Apple FY2026 Annual Report (Form 10-K)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "section": "Item 1A. Risk Factors",
+      "report_date": "2026-09-26"
+    },
+    {
+      "chunk_id": "aapl-10k-2026:0121",
+      "source_id": "aapl-10k-2026",
+      "title": "Apple FY2026 Annual Report (Form 10-K)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "section": "Item 1A. Risk Factors",
+      "report_date": "2026-09-26"
+    },
+    {
+      "chunk_id": "aapl-10k-2026:0218",
+      "source_id": "aapl-10k-2026",
+      "title": "Apple FY2026 Annual Report (Form 10-K)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "section": "Item 1A. Risk Factors",
+      "report_date": "2026-09-26"
+    },
+    {
+      "chunk_id": "aapl-10k-2026:0237",
+      "source_id": "aapl-10k-2026",
+      "title": "Apple FY2026 Annual Report (Form 10-K)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "section": "Item 1A. Risk Factors",
+      "report_date": "2026-09-26"
+    }
+  ],
+  "answer": "En su último reporte anual, Apple menciona varios riesgos importantes. Entre ellos están riesgos relacionados con la privacidad y protección de datos personales, incluyendo datos sensibles de salud, biométricos, financieros y de tarjetas de pago, que están sujetos a regulaciones estrictas y auditorías gubernamentales. También destacan riesgos financieros derivados de la inestabilidad económica que puede afectar a sus socios y cadenas de suministro, incrementando riesgos de crédito y de insolvencia para terceros. Además, existen riesgos asociados a nuevas estrategias y proyectos empresariales, como las inversiones en inteligencia artificial, que pueden no tener éxito o no ser rentables. Finalmente, subrayan riesgos legales relacionados con demandas por publicidad, privacidad, seguridad, antimonopolio, protección al consumidor, empleo y uso de sus plataformas, cuyas consecuencias económicas y legales pueden ser significativas.\n\nEsto no constituye asesoría financiera real.",
+  "image_digest": "sha256:a8d600bd411dbcce38165596a777b85ae4c937a09b06fdb5252349bbf495676e",
+  "code_commit": "e06eed1",
+  "date_utc": "2026-12-20",
+  "minimum_replicas_restored": 0,
+  "internal_ingress": true
+}

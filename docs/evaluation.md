@@ -37,6 +37,10 @@ El modelo real, con el índice de 24 documentos y mercado/broker simulados, prod
 
 Los [resultados anonimizados en JSON](../evidence/azure/evaluation-initial.json) y el [resumen CSV](../evidence/azure/evaluation-initial.csv) conservan las cinco métricas, sus denominadores y los conteos de error. Este resultado mide el modelo configurado con evidencia real y herramientas de mercado controladas; no mide una ejecución de Alpaca.
 
+## Segunda evaluación: modo JSON
+
+El [smoke autenticado de Apple](../evidence/azure/apple-json-mode.json) ahora devuelve cuatro citas de Item 1A. En la [corrida independiente posterior](../evidence/azure/evaluation-json-mode.json) ([CSV](../evidence/azure/evaluation-json-mode.csv)), Apple citó fuentes válidas, pero no cubrió los conceptos específicos de la rúbrica. Los otros cinco casos registraron errores. Resultado: **0 aprobados, 1 fallido y 5 con error**. Las métricas tienen `n=1` en esa corrida; los valores de 1,0 no representan seis casos exitosos ni mejor rendimiento agregado.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.

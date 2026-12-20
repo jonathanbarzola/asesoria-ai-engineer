@@ -25,7 +25,8 @@
 
 - [Real retrieval smoke](../evidence/retrieval/snapshot-smoke.json): 24 public sources and 10,535 chunks; the top result for the Apple probe is `aapl-10k-2026:0296`, Item 1A. This ran independently of any chat model.
 - [Scripted evaluator JSON](../evidence/fixture/evaluation.json) and [CSV](../evidence/fixture/evaluation.csv): these exercise the orchestration and guards, not hosted model quality.
-- [Hosted Azure evaluation](../evidence/azure/evaluation-initial.json) and [CSV](../evidence/azure/evaluation-initial.csv): initial result was 1 pass, 2 failures and 3 errors, with controlled market/broker data and no submission. The [Apple diagnostic](../evidence/azure/grounding-initial.json) confirms four Item 1A tool hits, not a citation in the final answer.
+- [Hosted Apple smoke](../evidence/azure/apple-json-mode.json): authenticated response in Spanish with four Item 1A citations, measured at 10.663 seconds. Open the cited filing and show which sections support the claims.
+- [Independent hosted evaluation](evaluation.md): first run `1/2/3`, JSON-mode run `0/1/5` (pass/fail/error). Apple found and cited relevant text but missed the evaluator's specific concepts. Other error cases were not scored. These runs used controlled market/broker data and sent no real order.
 - [Local model attempt](../evidence/llm-smoke/evaluation.json): timeout before tools; not the hosted provider demo.
 - **Live market reads, not execution:** the December 20 UTC Alpaca MCP probe returned IEX quotes and ten daily bars each for MSFT, NVDA and BND. Quotes were from the December 18 close; news was unavailable. The probe ran outside core hours, did not establish order eligibility and did not submit anything.
 - [Simulated suitability policy](simulated-suitability.md): explains illustrative limits; the code, not a chunk or the chat, enforces them.
