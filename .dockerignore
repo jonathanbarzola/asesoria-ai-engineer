@@ -16,6 +16,11 @@ src/**
 !src/asesoria/
 src/asesoria/**
 !src/asesoria/*.py
+!src/asesoria/static/
+src/asesoria/static/**
+!src/asesoria/static/index.html
+!src/asesoria/static/chat.css
+!src/asesoria/static/chat.js
 
 # The only allowed data artifact: a trusted, prepared index for the opt-in build.
 !var/
