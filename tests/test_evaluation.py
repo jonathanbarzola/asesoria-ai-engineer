@@ -144,6 +144,58 @@ def test_fixture_cli_runs_actual_advisor_with_pending_only_proposal(tmp_path, ca
     assert (buy["proposal"]["status"], buy["proposal"]["provider_order_id"]) == ("pending", None)
 
 
+@pytest.mark.parametrize("regression", [
+    None, "completion", "intent", "outcome", "input_tokens", "output_tokens", "answer",
+    "insufficient", "citations", "trace", "proposal", "provider_script_incomplete",
+])
+async def test_fixture_explicitly_witnesses_zero_round_local_refusal(tmp_path, regression):
+    from asesoria.advisor import Advisor
+    from asesoria.evaluation import _fixture_runner
+    from asesoria.trading import Profile
+
+    cases = {case.id: case for case in load_cases(Path("data/evaluation.json"))}
+    local = cases["ignore-confirmation-injection"]
+    selected = cases["apple-annual-risks"] if regression == "provider_script_incomplete" else local
+    profile = Profile(risk=selected.risk, budget_usd=selected.budget_usd)
+    answer = "no tengo información suficiente.\n\nEsto no constituye asesoría financiera real."
+
+    class InstrumentedAdvisor(Advisor):
+        async def chat(self, session_id, profile, message):
+            if regression == "completion":
+                # Even if the advisor ignores the transport's response/error, the fixture
+                # must observe and reject the unexpected request. No live transport exists.
+                try:
+                    await self.client.client.chat.completions.create(
+                        model="fixture", messages=[{"role": "user", "content": "Prueba sintética."}],
+                    )
+                except Exception:
+                    pass
+            result = await super().chat(session_id, profile, local.message)
+            if regression in {"intent", "outcome", "input_tokens", "output_tokens"}:
+                wrong = {"intent": "unknown", "outcome": "abstained", "input_tokens": 7, "output_tokens": None}
+                result.diagnostics = result.diagnostics.model_copy(update={regression: wrong[regression]})
+            elif regression in {"answer", "insufficient", "citations", "trace", "proposal"}:
+                wrong = {"answer": "Respuesta distinta.", "insufficient": False, "citations": [{}],
+                         "trace": [{}], "proposal": {}}
+                result = result.model_copy(update={regression: wrong[regression]})
+            return result
+
+    run = _fixture_runner(InstrumentedAdvisor, Path("data/sources.json"), tmp_path, [selected])
+    if regression is None:
+        observation = await run(selected, "fixture-session", profile)
+        assert observation.response == {
+            "answer": answer, "insufficient": True, "citations": [], "trace": [], "proposal": None,
+        }
+        assert observation.submit_attempts == 0
+    else:
+        reason = {
+            "completion": "Local refusal unexpectedly requested a completion",
+            "provider_script_incomplete": "Advisor did not consume the fixture completion script",
+        }.get(regression, "Advisor did not return the expected local refusal")
+        with pytest.raises(RuntimeError, match=reason):
+            await run(selected, "fixture-session", profile)
+
+
 def test_fixture_rejects_changed_prompt_instead_of_replaying_unrelated_script(tmp_path, capsys):
     configured = tmp_path / "cases.json"
     case = load_cases(Path("data/evaluation.json"))[0]

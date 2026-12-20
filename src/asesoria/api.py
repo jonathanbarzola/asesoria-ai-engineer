@@ -232,7 +232,8 @@ def create_app(
             )
             result = await backend.chat(session_id, session.profile, message,
                                         history=tuple(session.history))
-            session.history.extend((("user", message), ("assistant", result.answer)))
+            if result.diagnostics.outcome != "blocked_input":
+                session.history.extend((("user", message), ("assistant", result.answer)))
             return result
 
     @app.post("/sessions/{session_id}/orders/{order_id}/decision")
