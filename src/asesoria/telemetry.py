@@ -63,8 +63,10 @@ class SQLiteTelemetry:
                 return False
             raise
         with closing(connection), connection:
+            # Resolve the table as the UPDATE does: tables and views, ASCII case-insensitive.
             if connection.execute(
-                "SELECT 1 FROM sqlite_schema WHERE name = 'interactions'"
+                "SELECT 1 FROM sqlite_master WHERE type IN ('table', 'view')"
+                " AND name = 'interactions' COLLATE NOCASE"
             ).fetchone() is None:
                 return False
             return connection.execute(

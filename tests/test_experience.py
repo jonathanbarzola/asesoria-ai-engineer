@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 
 from asesoria.advisor import ChatDiagnostics, ChatResult, ToolTrace
@@ -128,15 +129,17 @@ def test_missing_feedback_does_not_initialize_sqlite(tmp_path):
     assert not path.parent.exists()
 
 
-def test_feedback_against_existing_empty_sqlite_returns_not_found(tmp_path):
+@pytest.mark.parametrize("setup", [("VACUUM",), ("CREATE TABLE other (value TEXT)", "INSERT INTO other VALUES ('keep')")])
+def test_feedback_against_existing_sqlite_without_interactions_returns_not_found(tmp_path, setup):
     import sqlite3
     from contextlib import closing
 
     from asesoria.telemetry import SQLiteTelemetry
 
     path = tmp_path / "metrics.sqlite3"
-    with closing(sqlite3.connect(path)) as connection:
-        connection.execute("VACUUM")
+    with closing(sqlite3.connect(path)) as connection, connection:
+        for statement in setup:
+            connection.execute(statement)
     before = path.read_bytes()
 
     with TestClient(create_app(api_token="test-experience-only", telemetry=SQLiteTelemetry(path))) as client:
@@ -146,6 +149,30 @@ def test_feedback_against_existing_empty_sqlite_returns_not_found(tmp_path):
     assert path.read_bytes() == before
     assert set(tmp_path.iterdir()) == {path}
     assert (response.status_code, response.json()) == (404, {"detail": "Interacción no encontrada."})
+
+
+def test_feedback_reaches_a_compatible_table_whatever_its_name_case(tmp_path):
+    import sqlite3
+    from contextlib import closing
+
+    from asesoria.telemetry import SQLiteTelemetry
+
+    path = tmp_path / "metrics.sqlite3"
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute("""
+            CREATE TABLE Interactions (
+                partition_key TEXT NOT NULL, turn_id TEXT NOT NULL, metrics TEXT NOT NULL,
+                vote TEXT CHECK (vote IN ('up', 'down')), PRIMARY KEY (partition_key, turn_id)
+            )
+            """)
+    with TestClient(create_app(api_token="test-experience-only", advisor=AdvisorFixture(),
+                              telemetry=SQLiteTelemetry(path))) as client:
+        owner = start(client)
+        turn = client.post(owner + "/chat", json={"message": "Research"}, headers=AUTH).json()["interaction"]
+        assert turn["feedback_enabled"] is True
+        for vote in ("up", "down"):
+            result = client.put(f"{owner}/interactions/{turn['id']}/feedback", json={"vote": vote}, headers=AUTH)
+            assert (result.status_code, result.json()) == (200, {"vote": vote})
 
 
 async def test_sqlite_feedback_is_durable_and_partition_bound(tmp_path):
