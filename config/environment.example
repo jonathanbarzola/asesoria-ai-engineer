@@ -4,6 +4,8 @@
 
 ASESORIA_API_TOKEN=<high-entropy-bearer-token>
 ASESORIA_LLM_PROVIDER=azure
+# Opt in only if your model supports JSON-object mode together with tool calls.
+ASESORIA_LLM_JSON_MODE=false
 AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
 AZURE_OPENAI_DEPLOYMENT=<tool-calling-deployment>
 AZURE_OPENAI_API_KEY=<azure-openai-key>

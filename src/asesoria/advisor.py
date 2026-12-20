@@ -167,6 +167,12 @@ class _ProjectHeaders:
                 "User-Agent": "AsesorIA"}
 
 
+class _ProjectChatCompletionClient(OpenAIChatCompletionClient):
+    def __init__(self, *, json_mode: bool, **options):
+        super().__init__(**options)
+        self.json_mode = json_mode
+
+
 class _ProjectOpenAI(_ProjectHeaders, AsyncOpenAI):
     pass
 
@@ -244,9 +250,10 @@ def build_chat_client(settings: LLMSettings | None = None) -> OpenAIChatCompleti
             sdk = _ProjectAzure(**azure_options)
     else:
         sdk = _ProjectOpenAI(base_url=base_url, **options)
-    client = OpenAIChatCompletionClient(
+    client = _ProjectChatCompletionClient(
         model=model, api_key=key, azure_endpoint=endpoint, api_version=version,
         org_id="", base_url=base_url, async_client=sdk, instruction_role="system",
+        json_mode=settings.json_mode,
     )
     client.function_invocation_configuration.update(
         max_iterations=MAX_TOOLS + 1, max_function_calls=MAX_TOOLS,
@@ -533,7 +540,12 @@ class Advisor:
             )
             try:
                 async with asyncio.timeout(RUN_TIMEOUT):
-                    response = await agent.run(messages)
+                    if isinstance(self.client, _ProjectChatCompletionClient) and self.client.json_mode:
+                        response = await agent.run(messages, options={
+                            "response_format": {"type": "json_object"},
+                        })
+                    else:
+                        response = await agent.run(messages)
                 last = response.messages[-1] if response.messages else None
                 if last is not None and last.role == "assistant" and len(last.text) <= 10_000:
                     draft = _Draft.model_validate_json(last.text)

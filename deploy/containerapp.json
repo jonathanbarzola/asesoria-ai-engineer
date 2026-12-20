@@ -42,6 +42,7 @@
               "env": [
                 {"name": "ASESORIA_API_TOKEN", "secretRef": "asesoria-api-token"},
                 {"name": "ASESORIA_LLM_PROVIDER", "value": "azure"},
+                {"name": "ASESORIA_LLM_JSON_MODE", "value": "true"},
                 {"name": "ASESORIA_AZURE_AUTH", "value": "managed_identity"},
                 {"name": "AZURE_OPENAI_ENDPOINT", "value": "[parameters('azureOpenAIEndpoint')]"},
                 {"name": "AZURE_OPENAI_DEPLOYMENT", "value": "[parameters('azureOpenAIDeployment')]"},

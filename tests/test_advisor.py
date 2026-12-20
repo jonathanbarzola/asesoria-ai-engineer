@@ -141,6 +141,7 @@ async def test_agent_routes_tools_and_resolves_only_backend_citation(caplog):
     assert all(row["status"] == "ok" for row in payload["trace"])
     assert "private-account-data" not in json.dumps(script.requests + payload["trace"])
     first = script.requests[0]
+    assert "response_format" not in first
     assert first["tool_choice"] == "auto"
     assert {tool["function"]["name"] for tool in first["tools"]} == TOOL_NAMES
     assert first["messages"][0]["role"] == "system"
@@ -296,6 +297,53 @@ async def test_provider_routing_never_sends_inherited_credentials(monkeypatch, p
     assert observed_url == url
     assert headers[auth[0]] == auth[1]
     assert "inherited" not in str(headers)
+    assert "response_format" not in script.requests[0]
+
+
+@pytest.mark.parametrize("citation_id", [HIT.chunk_id, "outside-this-turn"])
+async def test_advisor_opt_in_json_mode_preserves_tool_calling_and_citation_checks(monkeypatch, citation_id):
+    for name, value in {
+        "ASESORIA_LLM_PROVIDER": "azure",
+        "ASESORIA_AZURE_AUTH": "key",
+        "AZURE_OPENAI_ENDPOINT": "https://fixture.openai.azure.com",
+        "AZURE_OPENAI_DEPLOYMENT": "azure-demo",
+        "AZURE_OPENAI_API_KEY": "fixture-key",
+        "ASESORIA_LLM_JSON_MODE": "true",
+    }.items():
+        monkeypatch.setenv(name, value)
+    script = Script(
+        [call("search_knowledge", query="Apple risk factors", ticker="AAPL", latest=True)],
+        final("Apple identifica riesgos de competencia.", citation_id),
+    )
+
+    async def respond(_transport, request):
+        await request.aread()
+        data = script.respond(request).json()
+        final_choice = data["choices"][0]
+        if (final_choice["finish_reason"] == "stop"
+                and script.requests[-1].get("response_format") != {"type": "json_object"}):
+            final_choice["message"]["content"] = "Existen riesgos de competencia."
+        return httpx2.Response(200, json=data)
+
+    monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", respond)
+    client = build_chat_client()
+    async with client.client:
+        result = await Advisor(client, Rag(HIT), None, None).chat(
+            "session", PROFILE, "¿Qué riesgos menciona Apple en su último reporte anual?",
+        )
+    assert len(script.requests) == 2
+    assert all(request["response_format"] == {"type": "json_object"} for request in script.requests)
+    assert {tool["function"]["name"] for tool in script.requests[0]["tools"]} == TOOL_NAMES
+    assert [(event.tool, event.status) for event in result.trace] == [("search_knowledge", "ok")]
+    assert result.proposal is None
+    if citation_id == HIT.chunk_id:
+        assert result.answer == f"Apple identifica riesgos de competencia.\n\n{DISCLAIMER}"
+        assert result.insufficient is False
+        assert [(citation.chunk_id, citation.url) for citation in result.citations] == [(HIT.chunk_id, SOURCE_URL)]
+    else:
+        assert result.answer == ABSTAIN
+        assert result.insufficient is True
+        assert result.citations == []
 
 
 async def test_azure_managed_identity_sends_only_scoped_bearer_and_closes(monkeypatch):

@@ -15,6 +15,7 @@ class LLMSettings(EnvironmentSettings):
     provider: Literal["azure", "openai", "ollama"] = Field(
         "azure", validation_alias="ASESORIA_LLM_PROVIDER",
     )
+    json_mode: bool = Field(False, validation_alias="ASESORIA_LLM_JSON_MODE")
     azure_endpoint: str = Field("", validation_alias="AZURE_OPENAI_ENDPOINT")
     azure_deployment: str = Field("", validation_alias="AZURE_OPENAI_DEPLOYMENT")
     azure_api_version: str = Field("2024-10-21", validation_alias="AZURE_OPENAI_API_VERSION")
