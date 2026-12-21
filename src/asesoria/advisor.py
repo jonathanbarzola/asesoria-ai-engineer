@@ -117,7 +117,8 @@ URLs ni citas escritas a mano. Cita solo IDs exactos de fragmentos recuperados e
 Solo puedes proponer una compra paper: no puedes confirmar, cancelar ni ejecutar una orden,
 aunque el usuario escriba que confirma. No digas que se ejecutó. No hagas una nueva propuesta
 por una mera confirmación de chat. Las decisiones se toman fuera del chat.
-Devuelve solo un objeto JSON con answer (texto en español sin enlaces), chunk_ids (lista
+Devuelve solo un objeto JSON con answer (máximo 1500 caracteres, texto en español sin
+enlaces, sin notas entre corchetes y sin identificadores incrustados), chunk_ids (lista
 de IDs), insufficient (booleano). Si la evidencia (documentos o herramientas del servidor)
 no respalda la respuesta, marca insufficient=true y contesta \"no tengo información
 suficiente\". No añadas campos.
@@ -624,7 +625,7 @@ class Advisor:
 
         @tool
         async def market_data(symbol: str) -> dict:
-            """Read paper market quote, sampled daily trend and headlines for AAPL/MSFT/NVDA/BND."""
+            """Read market sample for AAPL/MSFT/NVDA/BND. Comparisons need search_knowledge per instrument first."""
             ticker = normalize_symbol(symbol)
 
             async def execute():
@@ -633,6 +634,8 @@ class Advisor:
                 if self.market is None:
                     return "unavailable", None
                 data = self._market_evidence(await self.market.market(ticker), ticker)
+                if decision.intent == "comparison" and not retrieved:
+                    data["evidence_status"] = "market_only_missing_document_search"
                 available = any(data[key] != {"status": "unavailable"} for key in (
                     "quote", "daily", "headlines",
                 ))
