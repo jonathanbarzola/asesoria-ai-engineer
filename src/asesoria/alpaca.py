@@ -291,7 +291,20 @@ class AlpacaMCP:
     async def _records(self, tool: str, field: str, fields: tuple[str, ...], **kwargs) -> list[dict]:
         data = await self._call(tool, **kwargs)
         try:
-            return [{name: row.get(name) for name in fields} for row in _rows(data, field)]
+            if isinstance(data, dict) and "result" in data:
+                # FastMCP wraps top-level arrays. Never discard pagination or error metadata.
+                if data.keys() != {"result"} or not isinstance(data["result"], list):
+                    raise ValueError
+                rows = _rows(data["result"], field)
+                required = set(fields)
+                for row in rows:
+                    if not required.issubset(row) or row.keys() & {
+                        "error", "errors", "isError", "next_page_token",
+                    }:
+                        raise ValueError
+            else:
+                rows = _rows(data, field)
+            return [{name: row.get(name) for name in fields} for row in rows]
         except ValueError:
             raise BrokerUnavailable(_UNAVAILABLE) from None
 

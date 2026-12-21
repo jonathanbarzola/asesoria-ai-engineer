@@ -167,6 +167,35 @@ async def test_broker_shapes_and_limit_buy_parameters(mcp):
     ]
 
 
+@pytest.mark.parametrize("empty", [True, False])
+async def test_paper_reads_structured_result_lists(mcp, empty):
+    positions = [] if empty else [{"symbol": "BND", "market_value": "60"}]
+    orders = [] if empty else [{"symbol": "MSFT", "side": "buy", "qty": "1", "limit_price": "100"}]
+    async with AlpacaMCP("fake-key", "fake-secret") as adapter:
+        for tool, rows in [("get_all_positions", positions), ("get_orders", orders)]:
+            payload = {"result": [{**row, "extra": "ignored"} for row in rows]}
+            mcp.results[tool] = mcp.options["parse_tool_results"](SimpleNamespace(
+                is_error=False, structured_content={"_alpaca_mcp_security": {}, "data": payload},
+            ))
+        assert await adapter.positions() == positions
+        assert await adapter.open_orders() == orders
+    assert mcp.calls == [("get_all_positions", {}), ("get_orders", {"status": "open", "limit": 50})]
+
+
+@pytest.mark.parametrize("payload", [
+    {"result": None}, {"result": {"orders": []}}, {"result": [], "next_page_token": "more"},
+    {"result": [], "error": "unavailable"}, {"result": [{"symbol": "BND"}]},
+    {"result": [{"symbol": "BND", "market_value": "60", "error": "partial"}]},
+])
+async def test_invalid_result_is_not_an_empty_snapshot(mcp, payload):
+    mcp.results.update(get_all_positions=content(payload), get_orders=content(payload))
+    async with AlpacaMCP("fake-key", "fake-secret") as adapter:
+        for read in (adapter.positions, adapter.open_orders):
+            with pytest.raises(BrokerUnavailable, match="^Alpaca paper broker evidence is unavailable\\.$"):
+                await read()
+    assert mcp.calls == [("get_all_positions", {}), ("get_orders", {"status": "open", "limit": 50})]
+
+
 async def test_open_order_snapshot_rejects_pagination(mcp):
     mcp.results["get_orders"] = content({"orders": [], "next_page_token": "another-page"})
     async with AlpacaMCP("fake-key", "fake-secret") as adapter:

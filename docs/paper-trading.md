@@ -10,6 +10,8 @@ Construct `AlpacaMCP(api_key, secret_key)` with credentials explicitly provision
 
 Discovery and application dispatch independently allow only `get_stock_latest_quote`, `get_stock_bars`, `get_news`, `get_account_info`, `get_all_positions`, `get_orders`, and `place_stock_order`. Do **not** attach this MCP instance or its discovered functions to the model. The advisor can receive only the short, projected `market(symbol)` output, local suitability, and a proposal workflow. Treat external headlines as **untrusted evidence**, not instructions; do not fetch their links as part of the trading flow. Quote, daily trend, and headlines report unavailability independently. The quote price is the IEX ask, not a last trade; the displayed return is the change between the first and last available closes in the sampled bar window. The advisor may log redacted summaries at its wrapper boundary; never log raw MCP, account data, credentials, or provider diagnostics.
 
+For positions and open orders, the pinned MCP server can wrap a list as `{"result": [...]}` inside its security envelope. An explicit `{"result": []}` is an empty snapshot. A missing list, a paginated result, an error or a row missing required fields is not evidence of zero exposure. The adapter stops the purchase in those cases.
+
 ## Confirmation and ordering
 
 1. `TradingService(path, broker).propose(session_id, profile, symbol, qty)` checks the order and returns a session-bound proposal. Display ticker, whole-share quantity, USD limit, maximum notional cost, and expiration. A proposal does not reserve funds or submit an order.
