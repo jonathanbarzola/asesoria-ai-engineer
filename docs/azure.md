@@ -1,4 +1,16 @@
-# Private Azure Container Apps runbook
+# Azure Container Apps runbook
+
+## Public Paper pilot · December 21, 2026
+
+The [HTTPS pilot](https://ca-asesoria.yellowsand-ca87f57b.eastus2.azurecontainerapps.io/) uses external ingress, no insecure HTTP, single revision mode, one worker and zero to one replica. The shell and health endpoint are public; unauthenticated API calls must return `401`. Retain the application token and both dedicated Paper credentials as secret references. Keep sensitive logging off.
+
+The environment identity mounts a dedicated 1 GiB Azure Files share read/write at `/mnt/asesoria-paper`, without shared keys. The existing ledger uses `ASESORIA_STATE_DB=file:%2Fmnt%2Fasesoria-paper%2Fpaper.sqlite3?mode=rw&vfs=unix-excl`. The default SQLite lock upgrade failed on this mount. The exclusive VFS passed rollback, reopen and competing-writer checks for this pilot only. Do not remove locking, recreate a missing ledger or fall back to ephemeral storage.
+
+Before changing the image, verify the mount, database path, integrity, unresolved-submission index and absence of pending, submitting or unknown orders. Stop on any mismatch. Preserve identities, scale, HTTPS, telemetry, references and `ASESORIA_TRADE_ENABLED=true`. Verify the active digest and traffic after rollout, then check authentication and read-only broker access. Do not use a purchase as a health probe.
+
+## Private reference deployment
+
+The rest of this runbook describes the internal, trading-disabled baseline. **Do not apply the base template over the public pilot:** it does not preserve the Paper overlay.
 
 The original pilot uses **one internal app, one authenticated Basic registry, one Azure OpenAI chat deployment, and a read-only SQLite snapshot**. The updated chat also supports optional, separately scoped [Azure Table telemetry](telemetry.md). The [experience revision evidence](../evidence/azure/experience-table.json) (December 21, 2026 UTC, image `sha256:0bc36dd1b0ef52934d1204beba1b862487aabc3ef5ef55711a0e2fd66f2b5afd`) verifies, through the replica's authenticated loopback API, that the first turn after a fresh start recorded its metric and that a replaced vote was read back from Azure Tables (allowlisted fields only), plus one real cited Apple answer. That revision had no Alpaca variables. The [later market check](#enable-optional-alpaca-paper-market-reads) was separate. Neither check proves public browser access: ingress stays internal.
 

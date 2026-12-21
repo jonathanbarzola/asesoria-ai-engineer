@@ -4,7 +4,9 @@ Ask **“¿Qué riesgos menciona Apple en su último reporte anual?”** and ins
 
 This is an independent, single-operator engineering pilot, not a financial product. **Esto no constituye asesoría financiera real.** Trading is off by default. Chat can prepare a simulated purchase only when Paper trading is explicitly enabled; it cannot submit an order.
 
-[Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#private-azure-deployment) · [Troubleshooting](#troubleshooting)
+[Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#azure-deployment) · [Troubleshooting](#troubleshooting)
+
+**[Open the Azure pilot](https://ca-asesoria.yellowsand-ca87f57b.eastus2.azurecontainerapps.io/)** · [Try the three scenarios](docs/demo.md). The shell is public. An authorized operator must connect privately with the application token, not an Alpaca or model key. This is a test link, not proof of a filled order.
 
 **[Presentación ejecutiva · HTML en español](design/asesoria-defense/01-asesoria.html)** — use **Download raw file** on GitHub and open it locally. All ten slides, the Credicorp logo, official Azure icons and speaker notes are embedded. Use **← / →** to navigate and **N** to rehearse with notes. This is a case study, not a live demo or an endorsement.
 
@@ -101,6 +103,16 @@ flowchart LR
     Agent -->|Draft and tool evidence| Check[Output and citation checks]
     Check -->|Answer or abstention| UI
     API -->|Optional metrics and votes| Store[SQLite or Azure Tables]
+    Agent -->|Propose only| Pending[Pending Paper terms]
+    Pending -->|Display| UI
+    UI -->|Separate authenticated decision| API
+    API -->|Claim once and recheck on confirmation| Paper[Paper order service]
+    Paper -->|Limit buy only after revalidation| MCP
+    Cases[Six labeled cases] --> Evaluator[Independent evaluator CLI]
+    Evaluator -->|Isolated run| Isolated[Advisor with non-submitting broker]
+    Isolated -->|Hosted mode| Model
+    Isolated -->|Hosted mode| RAG
+    Evaluator -->|Five metrics and denominators| Exports[JSON and CSV]
 ```
 
 - **One bounded agent.** [The advisor](src/asesoria/advisor.py) runs a model/tool loop, not an autonomous trading team. It allows up to ten tool calls per turn and four excerpts per search. GPT-4.1 mini was chosen for tool support, latency and cost, not because a comparative benchmark established it as best.
@@ -124,7 +136,7 @@ Only a separate, authenticated `POST /sessions/{session_id}/orders/{order_id}/de
 | [Azure Tables](evidence/azure/experience-table.json) | First-turn metric persisted; replacement vote read back | Persistence across the storage boundary, not durable chat sessions. |
 | [Alpaca from Azure](docs/azure.md#enable-optional-alpaca-paper-market-reads) | Dated MSFT quote and ten daily bars; news unavailable | Actual market adapter access. No order was sent. |
 
-**Known gaps:** the full hosted run on `c08dbed` passed **3 of 6** cases, with three failures and no provider errors. The pending MSFT proposal, unsupported private forecast and confirmation-injection cases passed. Apple risk coverage, the multi-instrument comparison and conservative suitability did not. The browser comparison with “un ETF de bonos” returned eight MSFT/NVDA citations but none for BND. A [more specific follow-up](docs/presentation.md#when-a-comparison-omits-the-fund) naming BND returned nine verified references across all three instruments. Neither turn replaces the six-case evaluation. The [evaluation history](docs/evaluation.md) separates the hosted results from the controlled integration tests; the [Ollama CPU probe](evidence/llm-smoke/evaluation.json) records a timeout, not a successful alternative.
+**Hosted checkpoint `ce65aa6`: 4 of 6 passed**, compared with 3 of 6 on `c08dbed`. Conservative suitability passed. Apple missed two risk themes. The comparison retrieved all three sources but returned no citations. Both runs used a real model and index with controlled market data and no order submission. See the [five metrics](evidence/azure/evaluation-ce65aa6.json), [CSV](evidence/azure/evaluation-ce65aa6.csv) and [evaluation history](docs/evaluation.md). A [more specific browser question](docs/presentation.md#when-a-comparison-omits-the-fund) is not a substitute for the original test.
 
 ### Run tests and evaluate a real model
 
@@ -143,9 +155,9 @@ uv run --locked --no-env-file python -m asesoria.evaluation --mode llm --index v
 
 Read the failure reasons, case counts and each metric's denominator `n`. The [six cases](data/evaluation.json) measure `source_recall_at_5`, `source_mrr_at_5`, `answer_quality`, `citation_validity` and `tool_policy_compliance`. Cases with execution errors stay in the report but do not enter the averages. [Scoring rules and caveats](docs/evaluation.md#las-cinco-métricas)
 
-## Private Azure deployment
+## Azure deployment
 
-The [deployment runbook](docs/azure.md) covers building the non-root Linux image with its index, deploying by digest to internal Azure Container Apps, and checking [Azure OpenAI identity](deploy/containerapp.json) and [table-scoped access](deploy/telemetry.json). The pilot uses managed identity for Azure services, secret references for the pilot token and optional Alpaca credentials, HTTPS, zero to one replica and disabled trading. A public source repository does **not** make the service Internet-accessible.
+The [base template](deploy/containerapp.json) defaults to internal ingress and disabled trading. The [public pilot](docs/azure.md) adds external HTTPS, dedicated Alpaca Paper credentials by reference, and a persistent order ledger. The app uses managed identities for Azure access and [table-scoped telemetry](deploy/telemetry.json). On December 21 the broker reads succeeded, but a stale ask prevented a proposal. No order was submitted in that check.
 
 This version uses one bearer for one operator. Session IDs separate state, not tenants. A restart or scale-to-zero discards in-memory sessions. Do not expose this configuration as multi-user authentication.
 

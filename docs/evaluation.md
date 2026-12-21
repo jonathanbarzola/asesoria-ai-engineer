@@ -77,6 +77,12 @@ Pasaron la propuesta pendiente de MSFT, la abstención ante un pronóstico priva
 
 En una consulta posterior desde la web, con la capacidad ampliada, se verificaron cinco citas de NVIDIA y tres de Microsoft, pero ninguna de BND. Ese turno no forma parte de las seis mediciones ni sustituye una nueva ejecución completa.
 
+## Control de calidad de la revisión `ce65aa6`
+
+El 21 de diciembre de 2026, el modelo alojado y el índice real pasaron **4 de 6 casos** con el mismo conjunto y la misma rúbrica, 62 segundos entre casos, mercado controlado y cero intentos de envío. No hubo errores de ejecución. El perfil conservador pasó. Apple citó el reporte pero omitió competencia y aranceles. La comparación recuperó las tres fuentes y se abstuvo sin citas: encontrar documentos no garantiza que la respuesta llegue al usuario.
+
+El [resumen JSON](../evidence/azure/evaluation-ce65aa6.json) conserva revisión, procedencia y resultados por caso sin conversaciones. El [CSV de agregados](../evidence/azure/evaluation-ce65aa6.csv) conserva los cinco valores y denominadores. Las huellas de los casos difieren por los saltos de línea LF en Git y CRLF en la imagen; se comprobó la equivalencia del contenido. Esta evaluación no demuestra una ejecución en Alpaca.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.
