@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AsesorIA · Inicio del chat</title>
+<style>
+:root{--ink:#000;--paper:#faf7f3;--white:#fff;--accent:#e93cac;--accent-ink:#861851;--accent-wash:#f8e4f0;--muted:#584e53;--rule:#ded1d8;--control-edge:#8b7b84;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body,h1,p,ul{margin:0}body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}button,textarea{font:inherit;color:inherit}button,summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;gap:.5rem;background:none;border:0;font-weight:550}button:hover{background:var(--accent-wash)}:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{background:var(--ink);color:var(--white);border-bottom:3px solid var(--accent);display:flex;align-items:center;gap:1.5rem;min-height:4.25rem;padding:.5rem 3%}header strong{font-size:1.25rem;letter-spacing:-.03em;display:flex;align-items:center;gap:.65rem;margin-right:auto}header strong svg{color:var(--accent);width:1.6rem;height:1.6rem}header span{display:flex;align-items:center;gap:.5rem;font-size:.875rem}summary{border:1px solid var(--control-edge);border-radius:2rem;font-size:.9375rem;padding:0 1rem}summary:focus-visible{outline-color:var(--accent)}summary::-webkit-details-marker{display:none}summary:hover,details[open] summary{color:var(--accent-wash);border-color:var(--accent)}details p{position:absolute;right:3%;top:4.75rem;z-index:1;color:var(--ink);background:var(--white);padding:1rem;border-radius:.65rem;border:1px solid var(--control-edge);width:min(94%,21rem)}
+main{width:min(46rem,100% - 2rem);margin:auto;padding-block:2rem}h1{text-align:center;font-size:2.3rem;line-height:1.14;letter-spacing:-.035em}main>p{text-align:center;font-size:1.0625rem;color:var(--muted);margin:.65rem auto 1.75rem}form{border:1px solid var(--control-edge);border-radius:1.65rem;background:var(--white);padding:.65rem .75rem .65rem 1.35rem;display:flex;align-items:center;gap:.5rem}form:focus-within{outline:2px solid var(--accent-ink);outline-offset:1px}textarea{border:0;background:transparent;width:100%;min-width:0;padding:0;resize:none;field-sizing:content;max-height:9rem;caret-color:var(--accent-ink)}textarea::placeholder{color:var(--muted)}textarea:focus-visible{outline:0}form button{border-radius:50%;width:2.75rem;justify-content:center;background:var(--accent);flex:none}form svg{stroke-width:2;width:1.4rem;height:1.4rem}form button:hover{background:var(--ink);color:var(--white)}
+nav{display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;margin-top:1rem}nav button{font-size:.875rem;padding:0 1rem;border:1px solid var(--rule);border-radius:1.5rem;background:var(--white)}nav svg,li svg:first-child{color:var(--accent-ink)}ul{list-style:none;margin-top:2.1rem;padding:0 .45rem}li+li{border-top:1px solid var(--rule)}li button{width:100%;gap:1rem;text-align:left;padding:.9rem .65rem;line-height:1.45;font-weight:450;border-radius:.4rem}li svg:first-child{width:1.35rem;height:1.35rem}li svg:last-child{margin-left:auto;color:var(--muted)}footer{text-align:center;font-size:.875rem;color:var(--muted);padding:.6rem 1rem 1.1rem}::selection{color:var(--ink);background:var(--accent-wash)}
+@media(max-width:46rem){h1{font-size:1.875rem}header{padding-inline:1rem;gap:.5rem}header span{display:none}summary{font-size:.875rem;padding-inline:.7rem}nav{gap:.5rem}nav button{padding-inline:.7rem}ul{padding:0;margin-top:1.4rem}li button{gap:.65rem;padding:.75rem .25rem}main{padding-block:1.45rem}main>p{margin-bottom:1.25rem}}
+@media(max-width:36rem){nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button{justify-content:center}form{padding-left:1rem}header strong{gap:.35rem}header strong svg{width:1.25rem}li svg:last-child{width:1rem}}
+@media(max-width:22rem){summary svg:first-child,li svg:last-child{display:none}summary{padding-inline:.5rem}nav button{padding-inline:.25rem}}
+</style>
+<header>
+  <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.2" d="M3 16V9m6 11V5m6 12V8m6 5V3"/></svg>AsesorIA</strong>
+  <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.8 6v6Q4 18 12 22q8-4 8.2-10V6ZM9 12l2 2 4-5"/></svg>Solo simulación</span>
+  <details><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>Acceso al piloto<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>Vista de diseño sin conexión. El acceso al piloto y la configuración del perfil estarán aquí. No ingreses credenciales.</p></details>
+</header>
+<main>
+  <h1>Hola, soy AsesorIA.</h1>
+  <p>¿Qué quieres analizar hoy?</p>
+  <form><textarea rows="1" aria-label="Tu consulta" placeholder="Pregunta por un activo, un reporte o un riesgo…" maxlength="2000" required></textarea><button aria-label="Consultar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></form>
+  <nav aria-label="Consultas rápidas">
+    <button data-example="¿Cuál es la cotización de MSFT y qué tendencia muestran sus cierres recientes?"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l7-7 4 4 7-8m-6 0h6v6"/></svg>Cotización</button>
+    <button data-example="¿Qué noticias recientes hay sobre NVDA? Incluye la fecha y la fuente."><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20h14V4H5v14q0 2-2 2m0 0q-1 0-1-2V8h3M9 8h6m-6 4h6m-6 4h3"/></svg>Noticias</button>
+    <button data-example="¿Es adecuado invertir en NVDA según mi perfil de riesgo? Explica los límites de la política simulada."><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18v-3a9 9 0 1 1 18 0v3M12 15l5-5"/><circle cx="12" cy="15" r="1.6"/></svg>Mi perfil</button>
+    <button data-example="¿Qué riesgos y comisiones menciona el prospecto del fondo mutuo Blum Cash Soles en Perú?"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8 12 3l10 5H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 20h20"/></svg>Fondos de Perú</button>
+  </nav>
+  <ul aria-label="Preguntas sugeridas">
+    <li><button data-example><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H5V3Zm7 0v6h6M9 13h6m-6 4h4"/></svg>¿Qué riesgos menciona Apple en su último reporte anual?<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></button></li>
+    <li><button data-example><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19h18M6 15v-5m6 5V4m6 11V7"/></svg>Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></button></li>
+    <li><button data-example><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 8H5a2 2 0 1 1 0-4h12v4M3 6v12q0 2 2 2h15V8m0 4h-5v4h5"/></svg>Compra 5 acciones de MSFT.<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></button></li>
+  </ul>
+</main>
+<footer>Solo simulación. El chat no envía órdenes. Esto no constituye asesoría financiera real.</footer>
+<script>
+const input=document.querySelector('textarea'), access=document.querySelector('details');
+for(const el of document.querySelectorAll('[data-example]'))el.onclick=()=>{input.value=el.dataset.example||el.textContent.trim();access.open=false;input.focus()};
+document.querySelector('form').onsubmit=e=>{e.preventDefault();access.open=true;access.querySelector('summary').focus()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&access.open){access.open=false;access.querySelector('summary').focus()}});
+</script>
+</html>

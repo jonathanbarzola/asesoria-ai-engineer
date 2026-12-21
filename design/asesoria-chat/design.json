@@ -1,0 +1,14 @@
+{
+  "title": "AsesorIA · Conversación a pantalla completa",
+  "brief": "Un chat de investigación en español. Los tres casos y cuatro accesos rápidos preparan consultas editables sin enviarlas. La vista previa no solicita credenciales ni simula respuestas.",
+  "feature": "odd/tasks/asesoria-public-paper.md",
+  "artboards": [
+    {
+      "file": "01-conversacion.html",
+      "title": "Conversación centrada",
+      "tradeoff": "La sesión está en el encabezado para dejar todo el ancho al chat. Ver o cambiar el perfil requiere desplegarla.",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}
