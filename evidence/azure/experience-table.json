@@ -1,0 +1,151 @@
+{
+  "scope": "Private Azure Container App (internal ingress) on the reviewed cut fd385c3..900fb08; one bounded probe and one bounded diagnostic; no retries.",
+  "image_digest": "sha256:0bc36dd1b0ef52934d1204beba1b862487aabc3ef5ef55711a0e2fd66f2b5afd",
+  "deployed_revision_suffix": "exp-900fb085",
+  "final_state": {
+    "external": false,
+    "mode": "Single",
+    "min": 0,
+    "max": 1,
+    "trade": [
+      "false"
+    ],
+    "auth": [
+      "managed_identity"
+    ],
+    "format": [
+      "true"
+    ],
+    "telemetry": [
+      "azure_table"
+    ]
+  },
+  "first_probe": {
+    "failed_stage": "table_vote",
+    "kind": "AssertionError",
+    "interpretation": "measured local-refusal turn had no recorded metric/vote; diagnosed as cold managed-identity token acquisition exceeding the API 0.8 s metrics timeout"
+  },
+  "diagnostic": {
+    "revision_suffix": "diag-000601",
+    "storage_token_cold_ms": 2700,
+    "first_table_query_ms": 953,
+    "second_table_query_ms": 9,
+    "app_feedback_enabled_after_token_cached": [
+      true,
+      true
+    ],
+    "vote_up_then_down_http": [
+      200,
+      200
+    ],
+    "rows_for_turn": 1,
+    "row": {
+      "vote": "down",
+      "intent": "out_of_scope",
+      "input_output_tokens": [
+        0,
+        0
+      ],
+      "field_names": [
+        "PartitionKey",
+        "RowKey",
+        "citation_count",
+        "input_tokens",
+        "intent",
+        "latency_ms",
+        "outcome",
+        "output_tokens",
+        "timestamp_utc",
+        "tool_calls",
+        "tool_errors",
+        "vote"
+      ],
+      "fields_allowlisted": true
+    }
+  },
+  "apple_turn": {
+    "outcome": "answered",
+    "intent": "research",
+    "insufficient": false,
+    "trace": [
+      "search_knowledge"
+    ],
+    "feedback_enabled": true,
+    "input_tokens": 2254,
+    "output_tokens": 261,
+    "latency_ms": 7506,
+    "citations": [
+      "aapl-10k-2026:0280",
+      "aapl-10k-2026:0121",
+      "aapl-10k-2026:0218",
+      "aapl-10k-2026:0237"
+    ],
+    "proposal": false,
+    "disclaimer": true
+  },
+  "not_proven": [
+    "browser access to the Azure app (ingress stays internal by owner decision)",
+    "market data in Azure (no Alpaca variables in the pilot)"
+  ],
+  "after_warmup_fix": {
+    "commit": "a4e1752",
+    "image_digest": "sha256:0bc36dd1b0ef52934d1204beba1b862487aabc3ef5ef55711a0e2fd66f2b5afd",
+    "revision_suffix": "exp-a4e1752e",
+    "measured_turn": "first turn after a fresh replica start (no pre-warming by the probe)",
+    "table": {
+      "vote_up_then_down_read_back": true,
+      "zero_model_tokens": true,
+      "field_names": [
+        "PartitionKey",
+        "RowKey",
+        "citation_count",
+        "input_tokens",
+        "intent",
+        "latency_ms",
+        "outcome",
+        "output_tokens",
+        "timestamp_utc",
+        "tool_calls",
+        "tool_errors",
+        "vote"
+      ],
+      "fields_allowlisted": true
+    },
+    "apple_turn": {
+      "outcome": "answered",
+      "intent": "research",
+      "trace": [
+        "search_knowledge"
+      ],
+      "feedback_enabled": true,
+      "input_tokens": 2233,
+      "output_tokens": 252,
+      "latency_ms": 7134,
+      "citations": [
+        "aapl-10k-2026:0121",
+        "aapl-10k-2026:0218",
+        "aapl-10k-2026:0171",
+        "aapl-10k-2026:0238"
+      ],
+      "proposal": false
+    },
+    "final_state": {
+      "external": false,
+      "mode": "Single",
+      "min": 0,
+      "max": 1,
+      "trade": [
+        "false"
+      ],
+      "auth": [
+        "managed_identity"
+      ],
+      "format": [
+        "true"
+      ],
+      "telemetry": [
+        "azure_table"
+      ]
+    }
+  }
+}

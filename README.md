@@ -2,7 +2,11 @@
 
 AsesorIA is a Spanish-language investment research and **paper-trading** pilot. It answers from public financial documents with citations, can compare evidence with Alpaca market data, and may prepare a simulated buy. Only a separate authenticated human decision can submit an order. It provides no financial advice and never uses live trading.
 
-## Start here: offline reviewer path
+## Technical interview: live inference
+
+Follow the [live interview walkthrough](docs/demo.md) using a confirmed real model API and the actual corpus. Do not present the offline fixture or a scripted browser preview as a live result.
+
+## Offline development checks (not interview output)
 
 From the repository root, with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12 available:
 
@@ -50,7 +54,7 @@ uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3
 
 ## Design and delivery status
 
-- [Architecture and guardrails](docs/architecture.md) · [Research chat](docs/web.md) · [Interaction metrics](docs/telemetry.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md)
+- [Architecture and guardrails](docs/architecture.md) · [Research chat](docs/web.md) · [Interaction metrics](docs/telemetry.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md) · [Simulated policy](docs/simulated-suitability.md)
 - Open `/` on the running API to see the Spanish greeting. Connect with the pilot bearer to ask the model. Set `ASESORIA_TELEMETRY_BACKEND=sqlite` for a durable local feedback store, or use the scoped Azure Table configuration on the private Azure app.
 - [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md) · [Defense guide](docs/presentation.md)
 - The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The deployed image also passed an offline Apple Item 1A retrieval check in Linux. The [authenticated Azure Apple smoke](evidence/azure/apple-json-mode.json) returned four Item 1A citations in 10.663 seconds with JSON mode enabled. The [independent hosted evaluation](docs/evaluation.md) still reported failures and provider errors; the Apple smoke does not replace those results. The operator verified a dedicated Alpaca Paper account read, and the direct quote/trend probe returned market data for MSFT/NVDA/BND without trading. No recorded paper trade is implied.

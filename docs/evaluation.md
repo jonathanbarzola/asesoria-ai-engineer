@@ -55,6 +55,12 @@ La [corrida diagnóstica](../evidence/azure/evaluation-paced.json) ([CSV](../evi
 
 La propuesta simulada de MSFT pasó sin envío. Apple citó Item 1A, pero omitió aranceles; la comparación recuperó fuentes de MSFT y NVDA, no la esperada de BND, y omitió conceptos de precio y noticias. El pronóstico privado se abstuvo sin intentar búsqueda; en el caso conservador se consultó idoneidad, pero faltó una respuesta sobre la elegibilidad. Son brechas observadas bajo la rúbrica original. No hubo órdenes reales y el filtro del proveedor no se modificó.
 
+## Diagnóstico local de recuperación posterior
+
+En el índice real de 24 fuentes, los primeros cuatro resultados de una búsqueda amplia de riesgos de Apple no cubrieron aranceles. Una consulta dirigida de aranceles y restricciones al comercio internacional, filtrada al 10-K más reciente del corpus, recuperó `aapl-10k-2026:0130` (Item 1A). Para BND, la búsqueda de riesgos de tasas con `form=497K` recuperó `bnd-prospectus-2026:0017` y `:0018`; `latest=true` sin `form` implica 10-K y no recupera ese prospecto. Estos resultados prueban la disponibilidad de esas fuentes con la búsqueda adecuada, no que el modelo alojado las vaya a consultar, citar o explicar. No se cambió la rúbrica ni se ejecutó una nueva evaluación alojada.
+
+La [sonda API real para la entrevista](../evidence/azure/interview-targeted.json) es una verificación distinta: el piloto privado anterior ejecutó búsqueda y devolvió HTTP 200 en 10,278 s, pero se abstuvo y no citó Item 1A. No cuenta como respuesta aprobada. En el índice local, la pregunta completa como consulta vectorial no recuperó en los cuatro primeros resultados una mención a aranceles dentro de Item 1A; el rewrite actual recuperó `:0131` y una consulta más enfocada `:0130`. No se conservaron los argumentos de búsqueda ni el borrador del turno alojado, por lo que el resultado local no prueba la causa de la abstención.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.

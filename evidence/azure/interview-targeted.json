@@ -1,0 +1,32 @@
+{
+  "scope": "existing_azure_api",
+  "configured_auth": "managed_identity",
+  "health": 200,
+  "anonymous_session": 401,
+  "session": 201,
+  "chat": 200,
+  "latency_ms": 10278,
+  "insufficient": true,
+  "search_ok": true,
+  "item_1a": [],
+  "tariffs": false,
+  "impact": false,
+  "disclaimer": true,
+  "proposal": false,
+  "passed": false,
+  "revision": "ca-asesoria--livecheck-20261220221202",
+  "image_digest": "sha256:a8d600bd411dbcce38165596a777b85ae4c937a09b06fdb5252349bbf495676e",
+  "console_exit": 0,
+  "check_exit": 1,
+  "prompt_kind": "Apple FY2026 Item 1A targeted tariff risk",
+  "verified_restore": {
+    "min": 0,
+    "max": 1,
+    "external_ingress": false,
+    "trading": false,
+    "same_image": true,
+    "auth": "managed_identity",
+    "json_mode": true
+  },
+  "limitations": "One real turn on the earlier private API; not a web test, quality pass, hosted evaluator run, Azure Table operation, or brokerage test. No raw draft or search arguments retained."
+}

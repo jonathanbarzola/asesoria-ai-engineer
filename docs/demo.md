@@ -1,16 +1,16 @@
-# Three-scenario rehearsal
+# Live interview walkthrough
 
-Show the fixture evidence and architecture first, then run the three prompts below in one local session. Label what each result actually demonstrates. This guide is preparation, not a recording or proof of live execution.
+Use a **running API backed by a real tool-calling model**, with the actual indexed filings. Start a fresh authenticated session and send a research question during the interview. Do not use the scripted preview, fixture responses, or a saved answer in place of a live turn. The [private Azure API smoke](../evidence/azure/apple-json-mode.json) proves an earlier deployed revision; it does not prove the updated web chat. Use that chat for the walkthrough only after a browser-to-model turn on the intended deployment has been verified.
 
 ## Before presenting
 
-- Prepare the real index from [the pinned public manifest](../data/sources.json) and check locally that it contains Apple's pinned annual risk factors. If ingestion is still blocked, label retrieval as blocked and show the offline fixture separately; do not present fixture excerpts as fetched filings. “Latest” means latest in the index.
+- Use the real index from [the pinned public manifest](../data/sources.json) and verify Apple's annual risk factors before the session. If retrieval or model access is unavailable, state what failed; do not switch to a scripted response. “Latest” means latest in the index.
 - Select and check the tool-calling model and supply the bearer token [outside chat](../config/environment.example). Do not show real environment values, account identifiers, raw traces, or request headers on screen. Use a fresh session and keep the model, index snapshot and observed latency handy.
-- For the local paper rehearsal only, start with `ASESORIA_TRADE_ENABLED=true` and both Alpaca credentials for a dedicated paper account. Use a persistent access-controlled state DB separate from the RAG index. Check quote freshness, cash/buying power, open orders and positions; use a regular U.S. market session. IEX data may be stale or incomplete even during market hours. On weekends, holidays, or after hours, show the guard or use the offline fixture; never imply that a stale quote produced a live submission. If a real proposal or submission cannot be verified, stop that part and record the reason.
+- Keep trading disabled in the private Azure interview app. The Paper section is separate and optional, only in an authorized dedicated Alpaca Paper environment and regular market session. Check fresh quotes, buying power, open orders and positions. If its prerequisites are missing, demonstrate that the live app does not execute from chat and leave order execution unverified.
 
 ## Start the session
 
-Run from the root with the [local API command](../README.md). In Bash, with the token loaded into the client shell, tracing off (`set +x`), and the local service listening:
+Use the [web chat](web.md) if it is running against the verified live backend. The equivalent HTTP walkthrough below must also use the real-provider app. Run it within the authorized network boundary; for a loopback run, use the [normal API startup command](../README.md), not a fixture server. Keep shell tracing off (`set +x`) and do not show the real token.
 
 ```bash
 BASE=http://127.0.0.1:8000
@@ -65,11 +65,11 @@ post "/sessions/$SESSION_ID/orders/$ORDER_ID/decision" '{"decision":"confirm"}'
 
 Use `{"decision":"cancel"}` instead if you decline. Never run both. `submitted` with a provider reference means accepted by the paper broker, **not filled**. Check the Alpaca **paper** account and report the actual provider status. If you get `unknown`, a timeout or a dropped decision response, do not replay it; use the [paper reconciliation procedure](paper-trading.md).
 
-## Fallback without market access
+## When a live prerequisite is missing
 
-- Show the [verified private Azure Apple response](../evidence/azure/apple-json-mode.json), including the Item 1A citations. This is saved evidence, not a new live request.
-- For the comparison, show the [paced evaluator case](../evidence/azure/evaluation-paced.json) next to the read-only Alpaca findings. Explain what is missing: the BND disclosure and the required price and news concepts. The model saw controlled market data, not those Alpaca quotes.
-- For the order, use the [fixture result](../evidence/fixture/evaluation.json) to show a pending proposal without a broker submission. If trading is disabled or no fresh, eligible quote is available, do not call the decision endpoint. Label the Paper submission as unverified.
+- If the web deployment is not verified, do not present its scripted preview. If an authorized live API is available, show an actual request to it and say that the newer browser path remains unverified.
+- If markets are unavailable, keep the comparison's missing quote, trend or news explicit. No paper decision without trading eligibility, a fresh quote and a separate human approval.
+- If no live model call succeeds, present the exact failure as incomplete. [Recorded hosted evidence](../evidence/azure/apple-json-mode.json) is historical evidence only. Scripted fixtures are software tests, not interview output.
 
 ## Capture evidence only after the run
 
