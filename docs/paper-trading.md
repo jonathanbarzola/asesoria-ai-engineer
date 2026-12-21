@@ -54,3 +54,13 @@ uv run --locked --no-env-file python -m pytest -q tests/test_alpaca.py -k cached
 ```
 
 La prueba añade `--offline` al proceso uvx, usa identificadores ficticios y comprueba nombres y parámetros por descubrimiento. No invoca operaciones de cuenta, mercado ni compraventa.
+
+## Comprobante local para una revisión privada
+
+Después de consultar el estado y cotejar los datos con Alpaca Paper, detén el escritor y prepara una copia coherente mediante la copia de seguridad de SQLite en una ubicación privada. Conserva el original y sus archivos auxiliares. No pases una base activa. La [utilidad](../experiments/paper_receipt.py) abre exclusivamente una instantánea independiente de solo lectura. Si hay varias propuestas usa `--select` e introduce el identificador local fuera de la grabación. Si la copia tiene una sola propuesta se puede omitir ese indicador.
+
+```sh
+uv run --locked --no-env-file python experiments/paper_receipt.py --snapshot var/copia-privada.sqlite3 --select
+```
+
+La salida sustituye los identificadores por referencias seudónimas, omite perfil, saldo y sesión, y conserva condiciones, estado e intento de despacho cuando constan. Ante incoherencias falla sin emitir el JSON. Los importes y tiempos siguen siendo sensibles. Este comprobante no actualiza la orden ni autentica la procedencia de la base. Para documentar la ejecución contrasta en privado los identificadores originales, el estado y las cifras con el proveedor. Las [pruebas](../tests/test_paper_receipt.py) solo usan bases sintéticas.
