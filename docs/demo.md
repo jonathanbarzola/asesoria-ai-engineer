@@ -6,7 +6,8 @@ Use a **running API backed by a real tool-calling model**, with the actual index
 
 - Use the real index from [the pinned public manifest](../data/sources.json) and verify Apple's annual risk factors before the session. If retrieval or model access is unavailable, state what failed; do not switch to a scripted response. “Latest” means latest in the index.
 - Select and check the tool-calling model and supply the bearer token [outside chat](../config/environment.example). Do not show real environment values, account identifiers, raw traces, or request headers on screen. Use a fresh session and keep the model, index snapshot and observed latency handy.
-- Keep trading disabled in the private Azure interview app. The Paper section is separate and optional, only in an authorized dedicated Alpaca Paper environment and regular market session. Check fresh quotes, buying power, open orders and positions. If its prerequisites are missing, demonstrate that the live app does not execute from chat and leave order execution unverified.
+- Open the [Azure chat](https://ca-asesoria.yellowsand-ca87f57b.eastus2.azurecontainerapps.io/) and connect as the authorized operator before sharing your screen. Use the moderate profile and USD 10,000. Send the three original questions below, not follow-ups that reveal an expected answer. The shell is public; chat and decisions are not.
+- Use only the dedicated Paper account. Verify regular hours, a fresh ask, buying power, positions and open orders. The pilot sends a [day limit buy](https://docs.alpaca.markets/docs/trading/orders/) without extended hours. The December 21 regular session opens at 09:30 Lima, after the 09:00 deadline. If a guard stops the proposal, disclose that the execution requirement is still open.
 
 ## Start the session
 
@@ -57,7 +58,7 @@ post "/sessions/$SESSION_ID/chat" '{"message":"Compra 5 acciones de MSFT."}'
 
 Check that the API returned an actual `pending` proposal with five MSFT shares, USD limit, maximum cost and expiration. Suitability and cash/buying power must pass. No pending proposal means there is nothing to approve. A chat message such as `Confirmo` cannot submit anything.
 
-**Separate human decision:** only after you have reviewed the terms and intentionally elected to place a simulated order, set `ORDER_ID` from `proposal.id` in this session and run the following before expiry:
+**Separate human decision:** review the exact terms and expiration. In the web chat, the operator can choose **Confirmar compra simulada** or **Cancelar propuesta**. Do not send a second decision by API. The command below is an alternative only for an API-only session, after the operator has explicitly chosen to submit. Set `ORDER_ID` from this session's `proposal.id` and act before expiry:
 
 ```bash
 post "/sessions/$SESSION_ID/orders/$ORDER_ID/decision" '{"decision":"confirm"}'

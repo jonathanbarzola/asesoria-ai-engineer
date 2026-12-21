@@ -27,6 +27,12 @@ Piloto de un solo operador. Usa fondos simulados y una [política de idoneidad d
 
 Para acreditar una ejecución conserva en privado la propuesta, la decisión y la respuesta verificada del proveedor. Contrasta con la cuenta Paper por `client_order_id = asesoria-<proposal.id>` y el ID de Alpaca. El registro local y la API incluyen `dispatch_method` y `dispatch_started_at` en UTC. El adaptador oficial declara `alpaca-mcp-server==2.4.1/place_stock_order`. Estos campos se guardan justo antes de llamar al adaptador. Prueban el inicio del intento local, incluso si el proceso cae antes de transmitirlo. La prueba de recepción y ejecución requiere contraste independiente con Paper. En una grabación oculta bearer, sesión, cuenta, credenciales y referencias completas. Nunca presentes una respuesta sintética como una ejecución externa.
 
+News is a sample of up to three validated headlines from the first page. A continuation token does not invalidate that sample. The adapter never follows it or passes it to the model. An empty or unusable page means news is unavailable, not that nothing happened.
+
+For positions and open orders, the pinned MCP server can wrap a list as `{"result": [...]}` inside its security envelope. An explicit `{"result": []}` is an empty snapshot. A missing list, a paginated result, an error or a row missing required fields is not evidence of zero exposure. The adapter stops the purchase in those cases.
+
+## Confirmation and ordering
+
 ## Controles y límites
 
 - `TradingService._verify` usa `Decimal` y aplica los [límites por perfil](simulated-suitability.md). Cuenta posición absoluta a valor de mercado, compras abiertas del símbolo al límite por cantidad completa y costo máximo nuevo. Esta reserva puede sobreestimar exposición tras un llenado parcial. Para liquidez exige costo nuevo ≤ mínimo entre efectivo menos reserva por todas las compras abiertas y poder de compra. El presupuesto limita exposición por símbolo, sin optimización global de cartera.

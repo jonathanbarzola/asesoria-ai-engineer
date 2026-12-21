@@ -2,6 +2,14 @@
 
 The pilot uses a **single Microsoft Agent Framework agent with a model/tool loop**, not a supervisor, multi-agent team, or agent handoff. On each eligible turn the model selects from a fixed set of tools, the framework feeds the tool results back to the same model, and the server validates its final draft. Answers are in Spanish and carry a disclaimer. Chat can initiate a pending paper proposal, but cannot place, cancel, or confirm an order.
 
+The server does not read filings, market data or suitability before the model asks. For comparisons of two or three supported instruments or an explicit eligibility question about one instrument, it offers `research_instruments`. The model can use individual tools instead. Only the current question determines the group; BND is an example for a generic bond ETF, not a recommendation.
+
+The group retrieves one filing per instrument. The model chooses `include_market` and `include_suitability` independently. A full three-instrument comparison costs nine reads. Each execution is traced and charged to the same ten-call, 55-second budget. The group cannot propose or submit an order.
+
+For a broad latest 10-K overview the model can set `annual_risks=true` with a ticker, `latest=true` and a business query. Three additional searches cover operations, competition and international trade. These are search terms, not findings. This mode cannot be combined with `related_queries`. Each search preserves the issuer and annual filing filters. Neither grouping mode starts if its planned reads exceed the remaining budget.
+
+For broad filing questions the model can group a primary query and up to two `related_queries` into one tool request. Every search uses the same ticker, form and latest flag, counts separately toward the ten-call limit, and produces its own trace when executed. The model chooses the topics. Single searches keep their original output. Grouping reduces round trips; it does not guarantee complete coverage or authorize citations from another turn.
+
 ## Run
 
 Provision secrets in the process environment or the deployment platform's secret store; the app does not load a `.env` file. Select a model that supports tool calling and follows instructions to return JSON. The default provider is Azure OpenAI; there is no credential fallback.
@@ -64,7 +72,7 @@ Use `cancel` instead of `confirm` to cancel a pending proposal. Only this endpoi
 
 ## Evidence, limits, and telemetry
 
-- The model sees exactly `search_knowledge`, `market_data`, `lookup_suitability`, `calculate`, and `propose_buy`. No tool can send a decision or call unrestricted MCP. The request wrappers bind the authenticated session/profile on the server. A proposal accepted by the guard is serialized from the backend, not parsed from model output.
+- The baseline tools are `search_knowledge`, `market_data`, `lookup_suitability`, `calculate`, and `propose_buy`. Only eligible research turns also expose `research_instruments`. No tool can send a decision or call unrestricted MCP. The server binds the authenticated session and profile and renders proposals from backend state, never model text.
 - Requests use up to 16 KiB of JSON and 2,000 characters per user message. Up to eight prior messages (typically four exchanges) are included as labeled historical data separate from the current request. Each session serializes chat and decision calls, with a five-second limit waiting for the session; the process accepts at most 256 sessions and 32 in-flight authenticated requests. The pilot has no server-side session refresh, delete, or persistence endpoint.
 - The advisor limits a turn to 55 seconds, ten tool executions and up to four excerpts per ordinary search. One annual risk survey per turn can return up to twenty excerpts covering several facets and preceding context. The model output limit is 1,200 completion tokens per round. A comparison that ends with market evidence and no attempted document search gets one chance to supply missing evidence. The same agent works within the original time limit, ten tool executions and eleven total provider requests. The first draft is discarded. A timed-out local embedding task may finish in its worker; at most two search workers hold slots per advisor. Cold model/index startup and repeated MCP calls affect latency and can cause abstention.
 - The calculator accepts a finite Decimal range, using only add, subtract, multiply, divide, percent change, or simple annual compounding (rate in percent, 0–50 periods). It rounds the result to at most eight fractional places; it does not execute input as expressions.

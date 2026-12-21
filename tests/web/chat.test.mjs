@@ -46,15 +46,20 @@ function* descendants(node) {
 
 function harness() {
   const names = ['connection', 'connect-form', 'token', 'risk', 'budget', 'connect', 'reset', 'connection-status',
-    'composer', 'question', 'send', 'chat-status', 'transcript'];
+    'composer', 'question', 'send', 'chat-status', 'transcript', 'ideas'];
   const ui = Object.fromEntries(names.map(id => [id, new Element(id)]));
+  ui.ideas.open = true;
+  ui.composer.requestSubmit = () => ui.composer.fire('submit');
   ui.risk.value = 'moderate';
   ui.budget.value = '10000';
-  const examples = [apple, comparison].map(prompt => Object.assign(new Element('button'), { textContent: prompt }));
+  const examples = [apple, comparison, 'Compra 5 acciones de MSFT.', 'Noticias']
+    .map(prompt => Object.assign(new Element('button'), { textContent: prompt }));
+  examples[3].setAttribute('data-example', '¿Qué noticias recientes hay sobre NVDA?');
   const calls = [];
   const replies = [];
   runInNewContext(staticFile('chat.js'), {
     URL,
+    setTimeout: (callback, delay) => setTimeout(callback, delay).unref(), clearTimeout,
     document: {
       querySelector: selector => ui[selector.slice(1)],
       querySelectorAll: selector => {
@@ -112,6 +117,78 @@ const reply = (overrides = {}) => ({
 });
 const pressed = buttons => buttons.map(button => button.getAttribute('aria-pressed'));
 
+test('a provider error retains the draft without claiming a lack of evidence or retrying', async () => {
+  const h = harness();
+  await h.connect();
+  await h.ask(comparison, reply({ answer: 'no tengo información suficiente.', insufficient: true,
+    interaction: { outcome: 'provider_error', input_tokens: null, tool_calls: 9 } }));
+  assert.equal(h.calls.length, 2);
+  assert.equal(h.ui.question.value, comparison);
+  assert.match(h.ui.transcript.textContent, /No se pudo completar la consulta al modelo/);
+  assert.doesNotMatch(h.ui.transcript.textContent, /información suficiente|información insuficiente/i);
+  assert.match(h.ui.transcript.textContent, /Esto no constituye asesoría financiera real/);
+  assert.match(h.ui['chat-status'].textContent, /no se reenvió/);
+});
+
+async function pending(overrides = {}) {
+  const h = harness();
+  await h.connect();
+  const proposal = { id: 'a'.repeat(32), status: 'pending', ticker: 'MSFT', qty: 2,
+    limit: '120.50', max_cost: '241.00', expires: new Date(Date.now() + 90000).toISOString(), ...overrides };
+  await h.ask('Compra 2 acciones de MSFT.', reply({ proposal,
+    interaction: { outcome: 'proposal_pending', intent: 'paper_order' } }));
+  const find = text => h.all('button').find(b => b.textContent === text);
+  return { ...h, proposal, confirm: find('Confirmar compra simulada'), cancel: find('Cancelar propuesta') };
+}
+
+for (const [decision, status, expected] of [
+  ['confirm', 'submitted', /Enviada a Alpaca Paper/], ['cancel', 'cancelled', /Propuesta cancelada/],
+  ['confirm', 'unknown', /No reenvíes/], ['confirm', 'expired', /Propuesta vencida/],
+  ['confirm', 'rejected', /Compra rechazada/], ['confirm', 'submitting', /No reenvíes/],
+]) {
+  test(`Paper ${decision}: ${status} uses a single authenticated decision`, async () => {
+    const h = await pending();
+    assert.equal(h.calls.length, 2);
+    for (const value of ['MSFT', '2', '120.50', '241.00', 'Vence']) assert.ok(h.ui.transcript.textContent.includes(value));
+    h.queue({ ...h.proposal, status });
+    const waiting = h[decision].fire('click');
+    assert.ok(h.confirm.disabled && h.cancel.disabled && h.ui.reset.disabled);
+    await h.confirm.fire('click');
+    await waiting;
+    await h.cancel.fire('click');
+    assert.equal(h.calls.length, 3);
+    request(h.calls[2], `${session}/orders/${h.proposal.id}/decision`, 'POST', { decision });
+    assert.match(h.ui.transcript.textContent, expected);
+    assert.ok(h.confirm.disabled && h.cancel.disabled && !h.ui.reset.disabled);
+  });
+}
+
+test('a missing or inconsistent acknowledgment can never trigger a second submission', async () => {
+  for (const code of [200, 503]) {
+    const h = await pending();
+    h.queue({ id: 'b'.repeat(32), status: 'submitted' }, code);
+    await h.confirm.fire('click');
+    await h.confirm.fire('click');
+    assert.match(h.ui.transcript.textContent, /No reenvíes/);
+    assert.doesNotMatch(h.ui.transcript.textContent, /Enviada a Alpaca/);
+    assert.equal(h.calls.length, 3);
+  }
+});
+
+test('invalid, expired or disconnected proposals cannot be approved', async () => {
+  for (const changes of [{ id: '..' }, { max_cost: '0.01' }, { expires: '2020-01-01T00:00:00Z' }]) {
+    const h = await pending(changes);
+    assert.ok(!h.confirm || h.confirm.disabled);
+    assert.equal(h.calls.length, 2);
+  }
+  const h = await pending();
+  h.ui.reset.fire('click');
+  await h.connect('other');
+  await h.confirm.fire('click');
+  assert.equal(h.calls.length, 3);
+  assert.ok(h.confirm.disabled);
+});
+
 test('explicit access and suggested questions do not start a model request; only same-origin session and chat calls are made', async () => {
   const { ui, calls, examples, connect, ask } = harness();
   examples[0].fire('click');
@@ -133,6 +210,65 @@ test('explicit access and suggested questions do not start a model request; only
   request(calls[1], `${session}/chat`, 'POST', { message: apple });
   assert.equal(ui.question.value, '');
   assert.match(ui.transcript.textContent, /Respuesta de prueba\./);
+});
+
+test('shortcuts only fill drafts and suggestions return after a session reset', async () => {
+  const { ui, calls, examples, connect, ask } = harness();
+  ui.connection.open = true;
+  await connect();
+  assert.equal(ui.connection.open, false);
+  for (const [i, text] of [apple, comparison, 'Compra 5 acciones de MSFT.', '¿Qué noticias recientes hay sobre NVDA?'].entries()) {
+    examples[i].fire('click');
+    assert.equal(ui.question.value, text);
+    assert.equal(ui.question.focused, true);
+    assert.equal(calls.length, 1);
+  }
+  await ask(apple, reply());
+  assert.equal(ui.ideas.open, false);
+  ui.ideas.open = true;
+  examples[2].fire('click');
+  assert.equal(ui.ideas.open, false);
+  assert.equal(ui.question.value, 'Compra 5 acciones de MSFT.');
+  ui.reset.fire('click');
+  assert.equal(ui.ideas.open, true);
+  assert.equal(ui.question.value, '');
+  assert.equal(calls.length, 2);
+});
+
+test('plain Enter submits once; line breaks, composition and repeated keys do not', async () => {
+  const { ui, calls, connect, queue } = harness();
+  await connect();
+  ui.question.value = apple;
+  const enter = options => ui.question.listeners.get('keydown')({ key: 'Enter', preventDefault() {}, ...options });
+  for (const flags of [{ shiftKey: true }, { isComposing: true }, { repeat: true }]) enter(flags);
+  assert.equal(calls.length, 1);
+  queue(reply());
+  await enter({});
+  assert.equal(calls.length, 2);
+  request(calls[1], `${session}/chat`, 'POST', { message: apple });
+});
+
+test('market observations stay dated, literal and separate from the model and private trace', async () => {
+  const { ui, connect, ask, all, calls } = harness();
+  await connect();
+  const trace = [
+    { tool: 'lookup_suitability', status: 'ok', output: { ticker: 'NVDA', max_exposure_usd: 'private' } },
+    { tool: 'market_data', status: 'unavailable', output: { ticker: 'AAPL' } },
+    { tool: 'market_data', status: 'ok', output: { ticker: 'MSFT',
+      quote: { price: '120.05', timestamp: '2026-01-12T15:00:00Z' }, daily: { return_pct: '-2.4', bars: '8' },
+      headlines: [{ source: 'Agency', date: '2026-01-11T11:30:00Z', headline: '<img src=x>' }] } },
+    { tool: 'market_data', status: 'ok', output: { ticker: 'BND', headlines: { status: 'unavailable' } } },
+  ];
+  await ask(comparison, reply({ trace }));
+  const text = ui.transcript.textContent;
+  for (const expected of ['Alpaca', 'USD 120.05', '2026-01-12', '-2.4 %', '8 barras', 'Agency',
+    '2026-01-11', '<img src=x>', 'Noticias: No disponible']) assert.ok(text.includes(expected), expected);
+  assert.doesNotMatch(text, /private|AAPL/);
+  assert.equal(all('img').length + all('a').length, 0);
+  assert.equal(all('p').find(p => p.className === 'reply-text').textContent, 'Respuesta de prueba.');
+  await ask(comparison, reply({ trace, insufficient: true }));
+  assert.equal(all('h3').filter(h => h.textContent === 'Mercado · Alpaca').length, 1);
+  assert.equal(calls.length, 3);
 });
 
 test('turns display untrusted strings literally, only safe citations link, and telemetry keeps zero distinct from missing', async () => {
@@ -272,9 +408,10 @@ test('progress, rejected credentials, chat retry, expired session and reset neve
 test('a pending paper proposal is decided only by an explicit click and then reconciled read-only', async () => {
   const { ui, calls, queue, connect, ask, all } = harness();
   await connect();
-  const proposal = { id: 'abc123', ticker: 'MSFT', qty: 5, limit: '480.10', max_cost: '2400.50',
+  const proposal = { id: 'abc123'.padEnd(32, '0'), ticker: 'MSFT', qty: 5, limit: '480.10', max_cost: '2400.50',
     expires: new Date(Date.now() + 120000).toISOString(), status: 'pending', provider_order_id: null, provider_status: null };
-  await ask('Compra 5 acciones de MSFT.', reply({ proposal, answer: 'Orden: abc123.' }));
+  await ask('Compra 5 acciones de MSFT.', reply({ proposal, answer: `Orden: ${proposal.id}.`,
+    interaction: { outcome: 'proposal_pending', intent: 'paper_order' } }));
   assert.equal(all('p').find(p => p.className === 'reply-text').textContent, 'Orden: [referencia privada].');
   const button = label => all('button').find(node => node.textContent === label);
   assert.ok(ui.transcript.textContent.includes('límite USD 480.10'));
@@ -282,15 +419,15 @@ test('a pending paper proposal is decided only by an explicit click and then rec
 
   queue({ ...proposal, status: 'submitted', provider_order_id: 'alp-1', provider_status: 'accepted' });
   await button('Confirmar compra simulada').fire('click');
-  request(calls.at(-1), `${session}/orders/abc123/decision`, 'POST', { decision: 'confirm' });
+  request(calls.at(-1), `${session}/orders/${proposal.id}/decision`, 'POST', { decision: 'confirm' });
   assert.equal(button('Confirmar compra simulada').disabled, true);
-  assert.equal(button('Cancelar').disabled, true);
+  assert.equal(button('Cancelar propuesta').disabled, true);
   assert.equal(button('Consultar estado').hidden, false);
 
   queue({ ...proposal, status: 'submitted', provider_order_id: 'alp-1', provider_status: 'filled',
     filled_qty: '5', filled_avg_price: '479.95' });
   await button('Consultar estado').fire('click');
-  assert.equal(calls.at(-1).path, `${session}/orders/abc123`);
+  assert.equal(calls.at(-1).path, `${session}/orders/${proposal.id}`);
   assert.equal(calls.at(-1).options.method, 'GET');
   const text = ui.transcript.textContent;
   assert.ok(text.includes('Alpaca: filled') && text.includes('Ejecutadas: 5') && text.includes('USD 479.95'));
@@ -303,41 +440,41 @@ test('a pending paper proposal is decided only by an explicit click and then rec
 test('an uncertain confirmation is never retried by the page', async () => {
   const { calls, queue, connect, ask, all } = harness();
   await connect();
-  const proposal = { id: 'abc124', ticker: 'MSFT', qty: 1, limit: '480.10', max_cost: '480.10',
+  const proposal = { id: 'abc124'.padEnd(32, '0'), ticker: 'MSFT', qty: 1, limit: '480.10', max_cost: '480.10',
     expires: new Date(Date.now() + 120000).toISOString(), status: 'pending' };
-  await ask('Compra 1 acciones de MSFT.', reply({ proposal }));
+  await ask('Compra 1 acciones de MSFT.', reply({ proposal, interaction: { outcome: 'proposal_pending', intent: 'paper_order' } }));
   const button = label => all('button').find(node => node.textContent === label);
   queue({ detail: 'x' }, 503);
   await button('Confirmar compra simulada').fire('click');
   const sent = calls.filter(call => call.path.endsWith('/decision')).length;
   assert.equal(sent, 1);
   assert.equal(button('Confirmar compra simulada').disabled, true);
-  assert.equal(button('Cancelar').disabled, true);
+  assert.equal(button('Cancelar propuesta').disabled, true);
   assert.equal(button('Consultar estado').hidden, false);
 });
 
 test('extended hours are displayed and bound, repeats are inert and traces omit arguments', async () => {
   const { ui, calls, queue, connect, ask, all } = harness();
   await connect();
-  const proposal = { id: 'q', ticker: 'BND', qty: 2, limit: '70.00', max_cost: '140.00',
+  const proposal = { id: 'b'.padEnd(32, '0'), ticker: 'BND', qty: 2, limit: '70.00', max_cost: '140.00',
     expires: new Date(Date.now() + 120000).toISOString(), status: 'pending', extended_hours: true };
-  await ask('Compra 2 BND.', reply({ proposal, trace: [{ tool: 'propose_buy', duration_ms: 3.5,
+  await ask('Compra 2 BND.', reply({ proposal, interaction: { outcome: 'proposal_pending', intent: 'paper_order' }, trace: [{ tool: 'propose_buy', duration_ms: 3.5,
     status: 'ok', arguments: { text: 'private-data' } }] }));
   const button = all('button').find(node => node.textContent.includes('horario extendido'));
   assert.ok(ui.transcript.textContent.includes('propose_buy · ok · 3.5 ms'));
   assert.ok(!ui.transcript.textContent.includes('private-data'));
   queue({ ...proposal, status: 'unknown' });
   await Promise.all([button.fire('click'), button.fire('click')]);
-  request(calls.at(-1), `${session}/orders/q/decision`, 'POST', { decision: 'confirm', extended_hours: true });
+  request(calls.at(-1), `${session}/orders/${proposal.id}/decision`, 'POST', { decision: 'confirm', extended_hours: true });
   assert.equal(calls.length, 3);
 });
 
 test('a stale card cannot send a decision', async () => {
   const { calls, connect, ask, all } = harness();
   await connect();
-  const proposal = { id: 'old', ticker: 'MSFT', qty: 1, limit: '420', max_cost: '420',
+  const proposal = { id: 'd'.padEnd(32, '0'), ticker: 'MSFT', qty: 1, limit: '420.00', max_cost: '420.00',
     expires: '2020-01-01T00:00:00Z', status: 'pending' };
-  await ask('Compra 1 MSFT.', reply({ proposal }));
+  await ask('Compra 1 MSFT.', reply({ proposal, interaction: { outcome: 'proposal_pending', intent: 'paper_order' } }));
   await all('button').find(node => node.textContent === 'Confirmar compra simulada').fire('click');
   assert.equal(calls.length, 2);
 });

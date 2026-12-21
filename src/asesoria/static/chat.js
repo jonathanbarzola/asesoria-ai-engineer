@@ -15,6 +15,23 @@
   const chatStatus = document.querySelector('#chat-status');
   const transcript = document.querySelector('#transcript');
   const examples = document.querySelectorAll('[data-example]');
+  const ideas = document.querySelector('#ideas');
+
+  connection.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && connection.open) {
+      connection.open = false;
+      document.querySelector('#access-toggle').focus();
+    }
+  });
+  connection.addEventListener('focusout', event => {
+    if (event.relatedTarget && !connection.contains(event.relatedTarget)) connection.open = false;
+  });
+  question.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !send.disabled) return composer.requestSubmit();
+  });
 
   const profiles = { conservative: 'Conservador', moderate: 'Moderado', aggressive: 'Agresivo' };
   const disconnected = 'Conéctate al piloto para enviar una consulta.';
@@ -56,6 +73,7 @@
     connectForm.hidden = session !== null;
     reset.hidden = session === null;
     reset.disabled = sending;
+    session?.paper?.busy(sending);
     connect.disabled = token.disabled = risk.disabled = budget.disabled = connecting || session !== null;
     send.disabled = connecting || sending;
     question.readOnly = sending;
@@ -63,6 +81,7 @@
   }
 
   function disconnect(message) {
+    session?.paper?.close('Sesión cerrada. Esta propuesta ya no se puede decidir aquí.');
     if (session) session.bearer = '';
     session = null;
     for (const disable of votesToDisable) disable();
@@ -167,6 +186,35 @@
       documents.append(element('summary', `${citations.length} referencias · ${label}`), list);
       block.append(documents);
     } else block.append(list);
+    return block;
+  }
+
+  function marketEvidence(trace) {
+    const readings = new Map();
+    for (const event of Array.isArray(trace) ? trace : []) {
+      const row = event?.output;
+      if (event?.tool === 'market_data' && event.status === 'ok' &&
+          typeof row?.ticker === 'string' && /^[A-Z]{1,5}$/.test(row.ticker)) {
+        readings.set(row.ticker, row);
+      }
+    }
+    if (!readings.size) return null;
+    const block = element('section', undefined, 'sources market-evidence');
+    block.append(element('h3', 'Mercado · Alpaca'));
+    const list = element('ol');
+    for (const [ticker, { quote, daily, headlines }] of readings) {
+      const item = element('li');
+      const price = /^\d+(?:\.\d+)?$/.test(quote?.price) && Number(quote.price) > 0
+        ? `USD ${quote.price} · ${textValue(quote.timestamp)}` : unavailable;
+      const change = /^-?\d+(?:\.\d+)?$/.test(daily?.return_pct) && /^\d+$/.test(daily?.bars)
+        ? `${daily.return_pct} % entre cierres de ${daily.bars} barras diarias` : unavailable;
+      const latest = Array.isArray(headlines) ? headlines[0] : null;
+      const news = latest?.headline ? `${textValue(latest.date)} · ${textValue(latest.source)}: ${textValue(latest.headline)}` : unavailable;
+      item.append(element('strong', ticker), element('p', `Precio de venta IEX: ${price}`),
+        element('p', `Variación: ${change}`, 'support'), element('p', `Noticias: ${news}`, 'support'));
+      list.append(item);
+    }
+    block.append(list, element('p', 'Datos del turno, no precios garantizados de ejecución.', 'support'));
     return block;
   }
 
@@ -280,9 +328,10 @@
   }
 
   const orderStates = {
-    pending: 'Pendiente de tu decisión', submitting: 'Enviando', submitted: 'Enviada a Alpaca Paper',
-    rejected: 'Rechazada', cancelled: 'Cancelada', expired: 'Vencida',
-    unknown: 'Estado incierto: consulta el estado antes de cualquier otra acción',
+    pending: 'Pendiente de tu decisión', submitting: 'Enviando. No reenvíes la orden.',
+    submitted: 'Enviada a Alpaca Paper. Verifica si se ejecutó.',
+    rejected: 'Compra rechazada', cancelled: 'Propuesta cancelada', expired: 'Propuesta vencida',
+    unknown: 'Estado incierto. No reenvíes la orden. Consulta el estado.',
   };
 
   function orderSummary(order) {
@@ -301,13 +350,22 @@
     const box = element('div', undefined, 'order');
     const extended = proposal.extended_hours === true;
     const terms = extended ? 'incluye horario extendido' : 'solo horario regular';
-    if (!Number.isSafeInteger(proposal.qty) || proposal.qty <= 0 || !proposal.ticker ||
-        !proposal.limit || !proposal.max_cost || !Number.isFinite(Date.parse(proposal.expires))) {
+    current.paper?.close('Revisa la propuesta más reciente. Esta no se confirmó aquí.');
+    const until = Date.parse(proposal.expires);
+    const cents = value => typeof value === 'string' && /^\d{1,4}\.\d{2}$/.test(value)
+      ? Number(value.replace('.', '')) : NaN;
+    const price = cents(proposal.limit);
+    const total = cents(proposal.max_cost);
+    if (typeof proposal.id !== 'string' || !/^[a-f0-9]{32}$/.test(proposal.id) ||
+        !['AAPL', 'MSFT', 'NVDA', 'BND'].includes(proposal.ticker) ||
+        !Number.isSafeInteger(proposal.qty) || proposal.qty < 1 || proposal.qty > 1000 ||
+        !(price > 0 && total === price * proposal.qty && total <= 500000) || !Number.isFinite(until)) {
       return element('p', 'Faltan términos. No se puede confirmar la compra.', 'support');
     }
     box.append(element('h3', 'Revisar compra en Alpaca Paper'));
     box.append(element('p', `${proposal.qty} ${proposal.ticker} · DAY · ${terms} · límite USD ${proposal.limit} `
-      + `por unidad · máximo USD ${proposal.max_cost}. La propuesta vence ${proposal.expires}.`));
+      + `por unidad · máximo USD ${proposal.max_cost}. Vence el `
+      + `${new Date(until).toLocaleString('es-PE', { timeZone: 'America/Lima', hour12: false })} (Lima).`));
     const status = element('p', orderSummary(proposal), 'support');
     status.setAttribute('role', 'status');
     const references = element('details', undefined, 'support');
@@ -325,9 +383,23 @@
     const group = element('div', undefined, 'order-actions');
     const confirmButton = element('button', extended ? 'Confirmar compra simulada con horario extendido'
       : 'Confirmar compra simulada', 'primary');
-    const cancelButton = element('button', 'Cancelar', 'secondary');
+    const cancelButton = element('button', 'Cancelar propuesta', 'secondary');
     const refreshButton = element('button', 'Consultar estado', 'secondary');
     refreshButton.hidden = true;
+    let timer;
+    const controls = {
+      busy(value) { confirmButton.disabled = cancelButton.disabled = value; },
+      close(message) {
+        clearTimeout(timer);
+        this.busy(true);
+        if (current.paper === this) current.paper = null;
+        status.textContent = message;
+      },
+    };
+    current.paper = controls;
+    const expire = () => controls.close('Propuesta vencida. Solicita otra con una cotización vigente.');
+    if (until <= Date.now()) expire();
+    else timer = setTimeout(expire, until - Date.now());
     let busy = false;
     const settle = order => {
       status.textContent = orderSummary(order);
@@ -337,11 +409,10 @@
     };
     const act = async (path, method, body) => {
       if (busy || session !== current || sending) return;
-      if (method === 'POST' && confirmButton.disabled) return;
-      confirmButton.disabled = cancelButton.disabled = true;
-      if (method === 'POST' && Date.now() >= Date.parse(proposal.expires)) {
-        status.textContent = 'La propuesta venció. No se envió ninguna decisión.';
-        return;
+      if (method === 'POST') {
+        if (current.paper !== controls || confirmButton.disabled) return;
+        if (Date.now() >= until) return expire();
+        controls.close('Verificando la decisión…');
       }
       busy = true;
       sending = true;
@@ -361,7 +432,8 @@
         if (session !== current) return;
         if (error.status === 401 || error.status === 403) disconnect(unauthorized);
         else if (error.status === 409) status.textContent = 'Decisión no permitida por los controles del servidor.';
-        else status.textContent = 'No se pudo verificar; no reintentes la compra. Consulta el estado.';
+        else if (error.status === 404 || error.status === 410) disconnect(expired);
+        else status.textContent = 'No se pudo verificar. No reenvíes la orden. Consulta el estado.';
         refreshButton.hidden = error.status === 401 || error.status === 403;
       } finally {
         busy = false;
@@ -384,24 +456,39 @@
     const turn = element('article', undefined, 'turn');
     turn.append(element('h2', 'Tu consulta'), element('p', message, 'question-text'));
     const reply = element('section', undefined, 'reply');
+    const serviceError = result.interaction?.outcome === 'provider_error';
+    const noProposal = result.interaction?.intent === 'paper_order' && !result.proposal;
+    const pending = result.interaction?.outcome === 'proposal_pending' && result.proposal?.status === 'pending';
+    const notice = serviceError ? 'No se pudo completar la consulta al modelo. Intenta de nuevo en un minuto.'
+      : noProposal ? 'No se generó una propuesta. Revisa el perfil, los límites y la disponibilidad de una cotización vigente.'
+      : pending ? 'Revisa los términos antes de decidir. El chat no envía órdenes.' : null;
     const proposalId = result.proposal?.id;
     const answer = typeof proposalId === 'string' && proposalId && typeof result.answer === 'string'
       ? result.answer.replaceAll(proposalId, '[referencia privada]') : result.answer;
-    reply.append(element('h3', 'AsesorIA'), element('p', answer, 'reply-text'));
-    if (result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
-    if (result.proposal?.status === 'pending') {
+    const text = notice && !pending ? `${notice}\n\nEsto no constituye asesoría financiera real.` : answer;
+    reply.append(element('h3', 'AsesorIA'), element('p', text, 'reply-text'));
+    if (!notice && result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
+    if (pending) reply.append(orderDecision(current, result.proposal));
+    else if (result.proposal?.status === 'pending') {
       reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
-      reply.append(orderDecision(current, result.proposal));
     }
-    reply.append(sources(result.citations, result.trace), turnFeedback(current, result.interaction), metrics(result.interaction, result.trace));
+    if (!notice) reply.append(sources(result.citations, result.trace));
+    if (!notice && !result.proposal && result.insufficient === false && result.interaction?.outcome === 'answered') {
+      const market = marketEvidence(result.trace);
+      if (market) reply.append(market);
+    }
+    reply.append(turnFeedback(current, result.interaction), metrics(result.interaction, result.trace));
     turn.append(reply);
     transcript.append(turn);
+    ideas.open = false;
+    turn.scrollIntoView?.({ block: 'start' });
   }
 
   for (const example of examples) {
     example.addEventListener('click', () => {
       if (sending) return;
-      question.value = example.textContent.trim();
+      question.value = example.getAttribute('data-example') || example.textContent.trim();
+      if (transcript.children.length) ideas.open = false;
       question.focus();
     });
   }
@@ -425,6 +512,8 @@
       const path = `/sessions/${pathSegment(result?.session_id)}`;
       session = { path, bearer };
       transcript.textContent = '';
+      ideas.open = true;
+      connection.open = false;
       const dollars = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(profile.budget_usd));
       connectionStatus.textContent = `Sesión activa. ${profiles[profile.risk]} · USD ${dollars}.`;
       chatStatus.textContent = 'Ya puedes enviar una consulta.';
@@ -443,6 +532,7 @@
     if (!session || sending) return;
     disconnect('Sesión reiniciada en este navegador.');
     transcript.textContent = '';
+    ideas.open = true;
     question.value = '';
     chatStatus.textContent = disconnected;
     token.focus();
@@ -473,6 +563,10 @@
       if (session !== current) return;
       if (typeof result?.answer !== 'string' || !result.answer.trim()) throw new Error('Missing answer');
       showTurn(message, result, current);
+      if (result.interaction?.outcome === 'provider_error') {
+        chatStatus.textContent = 'La consulta no se completó. Se conservó el texto y no se reenvió.';
+        return;
+      }
       question.value = '';
       chatStatus.textContent = 'Respuesta recibida.';
     } catch (error) {

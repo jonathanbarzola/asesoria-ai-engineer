@@ -6,7 +6,9 @@ This is a single-operator engineering pilot. **Esto no constituye asesoría fina
 
 [Summary](EXECUTIVE_SUMMARY.md) · [Requirements](REQUIREMENTS_MATRIX.md) · [Architecture and decisions](ARCHITECTURE.md) · [Evaluation](EVALUATION_REPORT.md) · [Latency and cost](PERFORMANCE_REPORT.md) · [Security](SECURITY.md)
 
-[Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#private-azure-deployment) · [Troubleshooting](#troubleshooting)
+[Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#azure-deployment) · [Troubleshooting](#troubleshooting)
+
+**[Open the Azure pilot](https://ca-asesoria.yellowsand-ca87f57b.eastus2.azurecontainerapps.io/)** · [Try the three scenarios](docs/demo.md). The shell is public. An authorized operator must connect privately with the application token, not an Alpaca or model key. This is a test link, not proof of a filled order.
 
 The [original presentation](design/asesoria-defense/01-asesoria.html) describes the earlier hosted pilot. Use the evaluation report for current results.
 
@@ -103,6 +105,16 @@ flowchart LR
     Agent -->|Draft and tool evidence| Check[Output and citation checks]
     Check -->|Answer or abstention| UI
     API -->|Optional metrics and votes| Store[SQLite or Azure Tables]
+    Agent -->|Propose only| Pending[Pending Paper terms]
+    Pending -->|Display| UI
+    UI -->|Separate authenticated decision| API
+    API -->|Claim once and recheck on confirmation| Paper[Paper order service]
+    Paper -->|Limit buy only after revalidation| MCP
+    Cases[Six labeled cases] --> Evaluator[Independent evaluator CLI]
+    Evaluator -->|Isolated run| Isolated[Advisor with non-submitting broker]
+    Isolated -->|Hosted mode| Model
+    Isolated -->|Hosted mode| RAG
+    Evaluator -->|Five metrics and denominators| Exports[JSON and CSV]
 ```
 
 - **One bounded agent.** [The advisor](src/asesoria/advisor.py) permits ten tool calls per turn. An ordinary search returns up to four excerpts. Once per annual risk survey the backend can expand to four additional facets and neighboring context, capped at twenty distinct excerpts. GPT-4.1 mini supports the tool and JSON contracts. We have no comparative benchmark establishing model superiority.
@@ -129,6 +141,10 @@ The **Revisar compra en Alpaca Paper** panel shows quantity, limit, maximum cost
 
 The [original Azure run](evidence/audit/historical/evaluation.json) passed **3/6**. Two final runs with the real model and index, controlled market and a non-submitting broker passed **5/6 and 4/6**. Both runs on ten [additional questions](evidence/audit/holdout-final/run-1/evaluation.json) passed **5/10**. See the [case-by-case comparison](evidence/audit/case_status.csv), [failure analysis](EVALUATION_REPORT.md) and [separate API checks with real market access](evidence/audit/reads-final.json). An accepted citation only establishes its origin. A pending order is not a fill.
 
+**Hosted checkpoint `4c7dd6d`: 5 of 6 passed.** The comparison cited all three instruments. Apple still missed trade risk despite 12 citations. This run used the real model and index in a separate container with a controlled market and zero submission attempts. [JSON summary](evidence/azure/evaluation-4c7dd6d.json) · [CSV metrics](evidence/azure/evaluation-4c7dd6d.csv) · [Limitations](docs/evaluation.md).
+
+**Hosted checkpoint `ce65aa6`: 4 of 6 passed**, compared with 3 of 6 on `c08dbed`. Conservative suitability passed. Apple missed two risk themes. The comparison retrieved all three sources but returned no citations. Both runs used a real model and index with controlled market data and no order submission. See the [five metrics](evidence/azure/evaluation-ce65aa6.json), [CSV](evidence/azure/evaluation-ce65aa6.csv) and [evaluation history](docs/evaluation.md). A [more specific browser question](docs/presentation.md#when-a-comparison-omits-the-fund) is not a substitute for the original test.
+
 ### Run tests and evaluate a real model
 
 ```sh
@@ -146,9 +162,11 @@ uv run --locked --no-env-file python -m asesoria.evaluation --mode llm --index v
 
 Read the failure reasons, case counts and each metric's denominator `n`. The [six cases](data/evaluation.json) measure `source_recall_at_5`, `source_mrr_at_5`, `answer_quality`, `citation_validity` and `tool_policy_compliance`. Cases with execution errors stay in the report but do not enter the averages. [Scoring rules and caveats](docs/evaluation.md#las-cinco-métricas)
 
-## Private Azure deployment
+## Azure deployment
 
 The [deployment runbook](docs/azure.md) covers building the non-root Linux image with its index, deploying by digest to internal Azure Container Apps, and checking [Azure OpenAI identity](deploy/containerapp.json) and [table-scoped access](deploy/telemetry.json). The reference configuration uses managed identity, secret references, internal HTTPS, zero to one replica and disabled trading. **The last ARM inspection differed from this template.** Verify effective ingress, authentication, Paper settings and storage before starting any rehearsal. Do not use the same Paper account from separate databases.
+
+The [base template](deploy/containerapp.json) defaults to internal ingress and disabled trading. The [public pilot](docs/azure.md) adds external HTTPS, dedicated Alpaca Paper credentials by reference, and a persistent order ledger. The app uses managed identities for Azure access and [table-scoped telemetry](deploy/telemetry.json). On December 21 the broker reads succeeded, but a stale ask prevented a proposal. No order was submitted in that check.
 
 This version uses one bearer for one operator. Session IDs separate state, not tenants. A restart or scale-to-zero discards in-memory sessions. Do not expose this configuration as multi-user authentication.
 
