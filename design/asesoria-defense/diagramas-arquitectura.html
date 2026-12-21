@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AsesorIA · Arquitectura técnica</title>
+<!-- Caso técnico independiente para Credicorp Capital.
+     Azure Public Service Icons V25, Microsoft, originales incrustados para identificación.
+     https://learn.microsoft.com/en-us/azure/architecture/icons/
+     Diagramas basados en ARCHITECTURE.md y src/asesoria de la revisión 37650d2.
+     La vista de Azure representa la plantilla de referencia de deploy/containerapp.json. -->
+<style>
+:root {
+  color-scheme: light;
+  --paper:#fdfbf9; --ink:#171417; --mute:#615860; --rule:#e6dfe2;
+  --brand:#e93cac; --deep:#95145d; --primary:#cf2489;
+  --pad:clamp(22px,3.75vw,5.4dvh);
+  --unit:min(1vw,1.8dvh);
+  background:var(--paper); color:var(--ink);
+  font: 100%/1.25 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,p {margin:0}
+body {height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+body::before {
+  content:"";position:absolute;z-index:-1;inset:0;
+  background:radial-gradient(#82617929 .84px,transparent 1px) center/21px 21px;
+  mask-image:linear-gradient(transparent 9%,#000 32%,#000 85%,transparent 96%);
+}
+button {background:transparent;border:none;padding:0;color:inherit;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:.68em;transition:background .18s,color .18s,border-color .18s,transform .18s}
+button:active:not(:disabled) {transform:scale(.96)}
+button:disabled {opacity:.34;cursor:default}
+button:focus-visible,[tabindex]:focus-visible {outline:3px solid var(--deep);outline-offset:3px}
+button svg,header svg,.key svg {width:1.32em;height:1.32em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+header,footer,.heading,.brand,.tools,nav,.pager,.legend,.key {display:flex;align-items:center}
+header,footer {background:#fff;padding:0 var(--pad);justify-content:space-between}
+header {min-height:clamp(60px,calc(5.25 * var(--unit)),105px);border-bottom:1px solid var(--rule)}
+.brand {font-size:clamp(21px,calc(1.73 * var(--unit)),44px);gap:.46em;letter-spacing:-.05em;font-weight:750;line-height:1}
+.brand svg {width:1.16em;height:1.16em;color:var(--brand);stroke-width:3.2;stroke-linecap:square}
+.brand span {font-size:.6em;letter-spacing:-.012em;border-left:1px solid #dcd2d7;margin-left:.58em;padding:.24em 0 .24em 1.2em;color:var(--mute);font-weight:500}
+.tools {gap:.85em;font-size:clamp(13px,calc(1.02 * var(--unit)),22px);font-weight:600}
+.tools button,.pager button {position:relative;border:1px solid #ded6db;height:2.85em;min-width:2.85em;border-radius:50%;background:white}
+.tools .play {border-radius:2em;padding:0 1.22em;overflow:hidden}
+.play svg {width:1em;height:1em;fill:currentColor;stroke:none}
+.play b {position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--brand);transform-origin:left;transform:scaleX(0)}
+.play[aria-pressed=true] {color:var(--deep);background:#fff4fb;border-color:#edb5d6}
+.tools button:hover,.pager button:not(:disabled):hover, .tools button.selected {background:#fbebf5;border-color:#e9a5cd;color:var(--deep)}
+.tools .divider {height:1.45em;width:1px;background:var(--rule);margin:0 .3em}
+main {min-height:0;display:flex;flex-direction:column;position:relative;isolation:isolate}
+.heading {padding:min(2.2vw,3.7dvh) var(--pad) 0;justify-content:space-between;gap:1rem}
+h1 {font-size:clamp(28px,calc(3.1 * var(--unit)),84px);line-height:1.13;font-weight:680;letter-spacing:-.05em}
+.legend {font-size:clamp(12px,calc(.99 * var(--unit)),22px);font-weight:500;gap:1.85em;color:#584e53}
+.key {gap:.66em}
+.key svg {width:2.05em;height:.85em;overflow:visible}
+#mini {display:none}
+#view {flex:1;position:relative;overflow:hidden;margin:1.3dvh max(2vw,calc((100vw - 245dvh) / 2)) 2.25dvh}
+.sheet {position:absolute;inset:0;display:grid;place-items:center;min-width:0;min-height:0}
+.sheet h2 {display:none}
+.map {display:block;width:100%;height:100%;min-height:0;overflow:visible}
+#view.zoom {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-x pan-y}
+#view.zoom .sheet {width:max(150%,1250px);height:max(145%,540px)}
+.map text {fill:var(--ink);pointer-events:none;white-space:pre}
+.map .title {font-weight:650;letter-spacing:-.52px}
+.map .detail {fill:#625960}
+.map .mono {font-family:Consolas,"Liberation Mono",monospace;letter-spacing:-.28px}
+.map .caps {font-weight:700;letter-spacing:1.8px}
+.map .caption {font-weight:530;paint-order:stroke;stroke:var(--paper);stroke-width:8px;stroke-linejoin:round}
+.map .surface {filter:drop-shadow(0 4px 6px #40213509) drop-shadow(0 1px 1px #40213505)}
+.map .jump {cursor:pointer;outline:none}
+.jump .surface {transition:stroke .2s,filter .25s}
+.jump:hover .surface,.jump:focus-visible .surface {stroke:var(--primary);stroke-width:2.5px;filter:drop-shadow(0 5px 10px #be29791c)}
+.jump .link {transition:transform .2s}
+.jump:hover .link,.jump:focus-visible .link {transform:translate(2px,-2px)}
+.signal {pointer-events:none}
+footer {border-top:1px solid var(--rule);gap:2vw;height:clamp(66px,calc(5.75 * var(--unit)),116px)}
+nav {overflow:auto;scrollbar-width:none;flex:1;height:100%;gap:clamp(16px,2.06vw,3.6dvh)}
+nav::-webkit-scrollbar {display:none}
+nav button {font-size:clamp(13px,calc(1.08 * var(--unit)),24px);height:100%;position:relative;color:var(--mute);font-weight:550;letter-spacing:-.012em}
+nav button::after {content:"";position:absolute;top:0;left:0;right:0;background:var(--brand);height:3px;transform:scaleX(0);transition:transform .3s}
+nav button:hover,nav button[aria-current] {color:var(--deep)}
+nav button[aria-current] {font-weight:700}
+nav button[aria-current]::after {transform:scaleX(1)}
+nav button:focus-visible {outline-offset:-3px}
+.pager {font-size:clamp(13px,calc(1.08 * var(--unit)),24px);gap:.75em;white-space:nowrap}
+.pager span {font-size:1.02em;font-weight:500;color:var(--mute);margin-right:.7em;word-spacing:.18em}
+.pager strong {color:var(--ink);font-weight:700}
+.pager #next {background:var(--ink);border-color:var(--ink);color:white}
+.pager #next:not(:disabled):hover {background:var(--deep);border-color:var(--deep)}
+[hidden] {display:none!important}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .arrive {animation:enter .45s cubic-bezier(.22,.76,.28,1) both}
+  .leave {animation:exit .25s ease-in both;pointer-events:none}
+  .arrive .node {animation:raise .42s cubic-bezier(.16,.75,.36,1) var(--delay) backwards}
+  .arrive .wire {animation:draw .66s ease-out .12s backwards}
+  .arrive .signal {animation:light .4s .62s backwards}
+  .arrive .hop {animation:hop 11.8s linear var(--phase) infinite}
+  @keyframes hop {0%,9%{opacity:1} 14%,94%{opacity:.69}}
+  .halo {animation:halo 5.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .orbit {animation:spin 36s linear infinite;transform-box:fill-box;transform-origin:center}
+  .pulse {animation:pulse 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes enter {from{opacity:0;transform:translateX(var(--travel))} to{opacity:1;transform:none}}
+  @keyframes exit {to{opacity:0;transform:translateX(var(--travel))}}
+  @keyframes raise {from{opacity:0;transform:translateY(9px)}}
+  @keyframes draw {from{stroke-dasharray:1;stroke-dashoffset:1}}
+  @keyframes light {from{opacity:0}}
+  @keyframes spin {to{transform:rotate(360deg)}}
+  @keyframes halo {50%{transform:scale(1.065);opacity:.56}}
+  @keyframes pulse {50%{transform:scale(.78);opacity:.7}}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important;animation:none!important}
+  .signal {display:none}
+}
+@media screen and (max-width:1000px) {
+  :root {--pad:2.7vw}
+  .legend {font-size:11px;gap:1.21em}
+  .pager span {margin-right:.1em}
+  #view {margin-inline:1vw}
+}
+@media screen and (max-width:720px), screen and (max-height:540px) {
+  header {min-height:44px}
+  .brand {font-size:18px}
+  .tools,.pager,nav button {font-size:12px}
+  .tools,.pager {gap:.45em}
+  .tools button,.pager button {min-width:2.55em;height:2.55em}
+  .heading {padding-top:1.8dvh}
+  h1 {font-size:clamp(19px,2.9vw,27px)}
+  .legend {font-size:10px}
+  footer {height:44px;gap:2.5vw}
+  #view {margin-block:.7dvh 1.5dvh}
+  .brand span,.tools .divider {display:none}
+}
+@media screen and (max-width:700px) {
+  .legend {display:none}
+  .play span {display:none}
+  .tools .play {padding:0}
+  .pager span {font-size:11px}
+}
+@media screen and (orientation:portrait) {
+  h1 {font-size:clamp(23px,5vw,38px)}
+  .heading {padding-block:3dvh 1.5dvh;flex-wrap:wrap}
+  .legend {display:flex;font-size:clamp(10px,2.55vw,15px)}
+  .heading {row-gap:.8rem}
+  #mini {
+    position:relative;display:block;align-self:center;
+    width:min(94vw,52dvh);aspect-ratio:1500/610;flex:none;overflow:hidden;
+    background:white;border-radius:8px;box-shadow:0 0 0 1px var(--rule);
+    cursor:ew-resize;touch-action:none;user-select:none;
+  }
+  #mini svg {opacity:.86;pointer-events:none}
+  #mini i {position:absolute;inset:0 auto 0 0;border:2px solid var(--brand);background:#e93cac0b;border-radius:7px;pointer-events:none}
+  #view {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;container-type:size;scrollbar-color:#bc8ba7 transparent}
+  #view .sheet {width:max(900px,145vw,242cqh);height:max(366px,100%)}
+  #view.zoom .sheet {width:max(1500px,183vw,280cqh);height:max(610px,100%,74.4vw,114cqh)}
+  header,footer {min-height:58px}
+  .brand span {display:none}
+}
+@page {size:landscape;margin:9mm}
+@media print {
+  body,main,#view,.sheet {display:block!important;position:static!important;overflow:visible!important;margin:0!important;height:auto!important;width:100%!important}
+  body:before,header,footer,.heading,.signal {display:none!important}
+  .sheet {break-after:page;break-inside:avoid}
+  .sheet:last-child {break-after:auto}
+  .sheet h2 {display:block;font-size:24pt;margin:1.5cm 0 .5cm;letter-spacing:-.04em}
+  .map {height:auto;width:100%}
+  .map .surface {filter:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V9m6 11V5m6 12V8m6 5V3"/></svg>AsesorIA<span>Credicorp Capital</span></div>
+  <div class="tools">
+    <button class="play" id="play" aria-label="Reproducir recorrido" aria-pressed="false" title="Reproducir el recorrido (espacio)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3Q4 1 6 2L18 9Q19.5 10 18 11L6 18Q4 19 4 17Z"/></svg><span>Reproducir</span><b></b></button>
+    <i class="divider"></i>
+    <button id="zoom" aria-label="Ampliar diagrama" title="Ampliar diagrama (Z)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5m-14-10.5h7m-3.5-3.5v7"/></svg></button>
+    <button id="full" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="heading">
+    <h1 id="heading" aria-live="polite" aria-atomic="true">Arquitectura general</h1>
+    <div class="legend">
+      <span class="key"><svg viewBox="0 0 32 12" style="color:#d62691"><path d="M1 6h29m-5-5 5 5-5 5"/></svg>Flujo principal</span>
+      <span class="key"><svg viewBox="0 0 32 12" style="color:#736877"><path d="M1 6h29m-5-5 5 5-5 5"/></svg>Datos</span>
+      <span class="key"><svg viewBox="0 0 32 12" style="color:#736877"><path d="M1 6h29" stroke-dasharray="4 5"/><path d="m25 1 5 5-5 5"/></svg>Condicional</span>
+    </div>
+  </div>
+  <div id="mini" aria-hidden="true"><svg viewBox="0 0 1500 610" class="map"><use/></svg><i></i></div>
+  <div id="view"><noscript>Activa JavaScript para mostrar los diagramas SVG sin conexión.</noscript></div>
+</main>
+<footer>
+  <nav aria-label="Diagramas"></nav>
+  <div class="pager">
+    <span id="count"></span>
+    <button id="prev" aria-label="Diagrama anterior" title="Anterior (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="Diagrama siguiente" title="Siguiente (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </div>
+</footer>
+<script>
+'use strict';
+const azure = {
+  "azure": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNNS4zMzQ5MiAxLjM3NDkxQzUuNDQ3MTcgMS4wNDIyOSA1Ljc1OTA5IDAuODE4MzU5IDYuMTEwMTQgMC44MTgzNTlIMTEuMjVMNS45MTUxMyAxNi42MjU1QzUuODAyODcgMTYuOTU4MSA1LjQ5MDk1IDE3LjE4MiA1LjEzOTkxIDE3LjE4MkgxLjEzOTY4QzAuNTc5OTM2IDE3LjE4MiAwLjE4NTQ2NiAxNi42MzI1IDAuMzY0NDYxIDE2LjEwMjJMNS4zMzQ5MiAxLjM3NDkxWiIgZmlsbD0idXJsKCNwYWludDBfbGluZWFyXzYxMDJfMTM0NDY5KSIgLz48cGF0aCBkPSJNMTMuNTUxNyAxMS40NTQ2SDUuNDUxMjZDNS4xMTA5IDExLjQ1NDYgNC45NDY1NyAxMS44NzE1IDUuMTk1MzkgMTIuMTAzN0wxMC40MDA1IDE2Ljk2MThDMTAuNTUyIDE3LjEwMzIgMTAuNzUxNSAxNy4xODE5IDEwLjk1ODcgMTcuMTgxOUgxNS41NDUzTDEzLjU1MTcgMTEuNDU0NloiIGZpbGw9IiMwMDc4RDQiIC8+PHBhdGggZD0iTTYuMTEwMTQgMC44MTgzNTlDNS43NTkwOSAwLjgxODM1OSA1LjQ0NzE3IDEuMDQyMjkgNS4zMzQ5MiAxLjM3NDkxTDAuMzY0NDYxIDE2LjEwMjJDMC4xODU0NjYgMTYuNjMyNSAwLjU3OTkzNiAxNy4xODIgMS4xMzk2OCAxNy4xODJINS4xMzk5MUM1LjQ5MDk1IDE3LjE4MiA1LjgwMjg3IDE2Ljk1ODEgNS45MTUxMyAxNi42MjU1TDYuOTAzMjcgMTMuNjk3NkwxMC40MDA1IDE2Ljk2MTdDMTAuNTUyIDE3LjEwMzIgMTAuNzUxNSAxNy4xODE4IDEwLjk1ODggMTcuMTgxOEgxNS41NDU0TDEzLjU1MTcgMTEuNDU0NUg3LjY2MDMyTDExLjI1IDAuODE4MzU5SDYuMTEwMTRaIiBmaWxsPSJ1cmwoI3BhaW50MV9saW5lYXJfNjEwMl8xMzQ0NjkpIiAvPjxwYXRoIGQ9Ik0xMi42NjUgMS4zNzQ3OEMxMi41NTI4IDEuMDQyMTcgMTIuMjQwOSAwLjgxODIzNyAxMS44ODk4IDAuODE4MjM3SDYuMTM2MjlINi4xNjI1NEM2LjUxMzU4IDAuODE4MjM3IDYuODI1NTEgMS4wNDIxNyA2LjkzNzc2IDEuMzc0NzhMMTEuOTA4MiAxNi4xMDIxQzEyLjA4NzIgMTYuNjMyNCAxMS42OTI3IDE3LjE4MTkgMTEuMTMzIDE3LjE4MTlIMTEuMDQ1NEgxNi44NjAzQzE3LjQyIDE3LjE4MTkgMTcuODE0NSAxNi42MzI0IDE3LjYzNTUgMTYuMTAyMUwxMi42NjUgMS4zNzQ3OFoiIGZpbGw9InVybCgjcGFpbnQyX2xpbmVhcl82MTAyXzEzNDQ2OSkiIC8+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJwYWludDBfbGluZWFyXzYxMDJfMTM0NDY5IiB4MT0iNi4wNzUxMiIgeTE9IjEuMzg0NzYiIHgyPSIwLjczODE3OCIgeTI9IjE3LjE1MTQiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjMTE0QThCIiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA2NjlCQyIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQxX2xpbmVhcl82MTAyXzEzNDQ2OSIgeDE9IjEwLjM0MDIiIHkxPSIxMS40NTY0IiB4Mj0iOS4xMDciIHkyPSIxMS44NzM0IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1vcGFjaXR5PSIwLjMiIC8+PHN0b3Agb2Zmc2V0PSIwLjA3MTE3NjgiIHN0b3Atb3BhY2l0eT0iMC4yIiAvPjxzdG9wIG9mZnNldD0iMC4zMjEwMzEiIHN0b3Atb3BhY2l0eT0iMC4xIiAvPjxzdG9wIG9mZnNldD0iMC42MjMwNTMiIHN0b3Atb3BhY2l0eT0iMC4wNSIgLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3Atb3BhY2l0eT0iMCIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0icGFpbnQyX2xpbmVhcl82MTAyXzEzNDQ2OSIgeDE9IjkuNDU4NTgiIHkxPSIxLjM4NDY3IiB4Mj0iMTUuMzE2OCIgeTI9IjE2Ljk5MjYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjM0NDQkY0IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI4OTJERiIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz4=",
+  "openai": "data:image/svg+xml;base64,PHN2ZyBpZD0idXVpZC1hZGJkYWU4ZS01YTQxLTQ2ZDEtOGMxOC1hYTczY2RiZmVlMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0idXVpZC0yYTc0MDdhYS1iNzg3LTQ4ZGQtYTk2YS0wZDgxYWI2ZTkzYmIiIGN4PSItNjcuOTgxIiBjeT0iNzkzLjE5OSIgcj0iLjQ1IiBncmFkaWVudFRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNzkzOS4wMyAyMDM2OC4wMjkpIHJvdGF0ZSg0NSkgc2NhbGUoMjUuMDkxIC0zNC4xNDkpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjODNiOWY5IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwNzhkNCIgLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJtMCwyLjd2MTIuNmMwLDEuNDkxLDEuMjA5LDIuNywyLjcsMi43aDEyLjZjMS40OTEsMCwyLjctMS4yMDksMi43LTIuN1YyLjdjMC0xLjQ5MS0xLjIwOS0yLjctMi43LTIuN0gyLjdDMS4yMDksMCwwLDEuMjA5LDAsMi43Wk0xMC44LDB2My42YzAsMy45NzYsMy4yMjQsNy4yLDcuMiw3LjJoLTMuNmMtMy45NzYsMC03LjE5OSwzLjIyMi03LjIsNy4xOTh2LTMuNTk4YzAtMy45NzYtMy4yMjQtNy4yLTcuMi03LjJoMy42YzMuOTc2LDAsNy4yLTMuMjI0LDcuMi03LjJaIiBmaWxsPSJ1cmwoI3V1aWQtMmE3NDA3YWEtYjc4Ny00OGRkLWE5NmEtMGQ4MWFiNmU5M2JiKSIgc3Ryb2tlLXdpZHRoPSIwIiAvPjwvc3ZnPg==",
+  "registry": "data:image/svg+xml;base64,PHN2ZyBpZD0iZTlmN2JhNzMtNTZiOC00ODY0LTk2ZmYtZGNlODBiZWY3MjlhIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJkZjI3ZGM2LTAyNWMtNDgwNS04YmZkLTNhMDVkZWZkM2ZiZCIgeDE9IjguNjM3IiB5MT0iLTEuOTkxIiB4Mj0iOC42MzciIHkyPSIxNi43MzkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1ZWEwZWYiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDA3OGQ0IiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJmY2Q2YzZjNy1lMmViLTRhMzItYjkxNC0zYTg0ODU1ODVhMWIiIHgxPSIxMi45NiIgeTE9IjguNTYxIiB4Mj0iMTIuOTYiIHkyPSI2LjE0MSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgxLCAwLCAwLCAtMSwgMCwgMjApIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzMzMTMyIiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzViNWE1YyIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJNNy40Myw4LjE3OGwyLjU4OS0xLjU3Myw3LjI1NSwyLjczMUEzLjY2NCwzLjY2NCwwLDAsMCwxNi4yMyw3LjQ5bC0uMDEtLjA1QTQuMTk0LDQuMTk0LDAsMCwwLDE0LDYuMzJhNC45MSw0LjkxLDAsMCwwLTUuMS00LjdBNS4wNzEsNS4wNzEsMCwwLDAsNC4wNiw0LjkxLDQuNjIxLDQuNjIxLDAsMCwwLDAsOS4zOWE0LjczLDQuNzMsMCwwLDAsNC44OSw0LjU0SDcuNDNaIiBmaWxsPSJ1cmwoI2JkZjI3ZGM2LTAyNWMtNDgwNS04YmZkLTNhMDVkZWZkM2ZiZCkiIC8+PHBvbHlnb24gcG9pbnRzPSIxMC4wNyA3LjE1OSAxMC4wOCAxMS40MzkgMTcuOTkgMTMuMTE5IDE3Ljk5IDEwLjEzOSAxMC4wNyA3LjE1OSIgZmlsbD0iIzc2NzY3NiIgLz48cG9seWxpbmUgcG9pbnRzPSIxMC4wNyA3LjE1OSA3LjkzIDguNDU5IDcuOTMgMTIuNDM5IDEwLjA4IDExLjQzOSIgZmlsbD0iIzk5OSIgLz48cG9seWdvbiBwb2ludHM9IjEzLjY4IDExLjQ5OSAxNC40IDExLjY5OSAxNC40IDkuMzY5IDEzLjY4IDkuMTE5IDEzLjY4IDExLjQ5OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEyLjk2IDguODg5IDEyLjI0IDguNjI5IDEyLjI0IDExLjExOSAxMi45NiAxMS4zMTkgMTIuOTYgOC44ODkiIGZpbGw9IiNhM2EzYTMiIC8+PHBvbHlnb24gcG9pbnRzPSIxNS4xMiAxMS44ODkgMTUuODIgMTIuMDc5IDE1Ljg0IDkuODU5IDE1LjEyIDkuNjE5IDE1LjEyIDExLjg4OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEwLjgxIDEwLjc0OSAxMS41MyAxMC45MjkgMTEuNTMgOC4zOTkgMTAuODEgOC4xNTkgMTAuODEgMTAuNzQ5IiBmaWxsPSIjYTNhM2EzIiAvPjxwb2x5Z29uIHBvaW50cz0iMTcuMjcgMTAuMzQ5IDE2LjU1IDEwLjA5OSAxNi41NSAxMi4yNjkgMTcuMjcgMTIuNDY5IDE3LjI3IDEwLjM0OSIgZmlsbD0iI2EzYTNhMyIgLz48cGF0aCBpZD0iZWYwZDFiNTQtYTFlNy00Y2I5LWE0ZTUtOGE4NTE4ZTdjMTI3IiBkPSJNOC42NiwxMS4zNjlsLS4zNi4yMVY4Ljc0OWwuMzYtLjE5Wm0uNzEtMy4yMkw5LDguMzg5djIuNzVsLjM3LS4yWiIgZmlsbD0iI2IzYjNiMyIgLz48cG9seWdvbiBwb2ludHM9IjE3Ljk5IDEzLjExOSAxNS44MyAxMy44NTkgNy45MyAxMi40MzkgMTAuMDggMTEuNDM5IDE3Ljk5IDEzLjExOSIgZmlsbD0idXJsKCNmY2Q2YzZjNy1lMmViLTRhMzItYjkxNC0zYTg0ODU1ODVhMWIpIiAvPjxwb2x5Z29uIHBvaW50cz0iMTcuOTkgMTYuMTY5IDEwLjA0IDE3LjY3OSAxMC4wOCAxMi4wODkgMTcuOTkgMTMuNTU5IDE3Ljk5IDE2LjE2OSIgZmlsbD0iIzc2NzY3NiIgLz48cG9seWdvbiBwb2ludHM9IjEwLjgxIDE2Ljc1OSAxMC44MSAxMy4yMDkgMTEuNTMgMTMuMjk5IDExLjUzIDE2LjYzOSAxMC44MSAxNi43NTkiIGZpbGw9IiNhM2EzYTMiIC8+PHBvbHlnb24gcG9pbnRzPSIxMi45NiAxNi4zOTkgMTIuMjQgMTYuNTI5IDEyLjI0IDEzLjM4OSAxMi45NiAxMy40OTkgMTIuOTYgMTYuMzk5IDEyLjk2IDE2LjM5OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEzLjY4IDE2LjI4OSAxMy42OCAxMy41NjkgMTQuNCAxMy42NTkgMTQuNCAxNi4xNTkgMTMuNjggMTYuMjg5IiBmaWxsPSIjYTNhM2EzIiAvPjxwb2x5Z29uIHBvaW50cz0iMTUuODMgMTUuOTA5IDE1LjEyIDE2LjAzOSAxNS4xMiAxMy43NDkgMTUuODMgMTMuODU5IDE1LjgzIDE1LjkwOSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjE3LjI5IDE1LjY3OSAxNi41NSAxNS44MDkgMTYuNTUgMTMuOTI5IDE3LjI0IDE0LjAxOSAxNy4yOSAxNS42NzkiIGZpbGw9IiNhM2EzYTMiIC8+PHBhdGggaWQ9ImI5ZjI1ZWI0LTRjODgtNDVjMi1iYzRkLWY5OTI3NTdkN2UwZSIgZD0iTTcuOTMsMTYuNHYtMy4yNmwyLjE2LTF2NS42WiIgZmlsbD0iIzk5OSIgLz48cGF0aCBpZD0iZWI5MjAwYTctNDY5My00NDI3LWJkYWUtYjMzY2U5MGZmN2YyIiBkPSJNOC42MSwxNi4zODlsLS4zMi0uMTZ2LTIuNzZsLjMyLS4xNVptLjc3LTMuNDUtLjM4LjE5djMuNDhsLjM3LjE5di0zLjg2WiIgZmlsbD0iI2IzYjNiMyIgLz48L3N2Zz4=",
+  "container-apps": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIyN2YxYWQwLTdkMTEtNDI0Ny05ZGEzLTkxYmNlNjIxMWYzMiIgeDE9IjguNzk4IiB5MT0iOC43MDMiIHgyPSIxNC42ODMiIHkyPSI4LjcwMyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4wMDEiIHN0b3AtY29sb3I9IiM3NzNhZGMiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNTUyZjk5IiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJiMmY5MjExMi00Y2E5LTRiMTctYTAxOS1jOWYyNmMxYTRhOGYiIHgxPSI1Ljc2NCIgeTE9IjMuNzc3IiB4Mj0iNS43NjQiIHkyPSIxMy43OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2E2N2FmNCIgLz48c3RvcCBvZmZzZXQ9IjAuOTk5IiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGlkPSJiOGEwNDg2YS01NTAxLTRkOTItYjU0MC1hNzY2YzRiM2I1NDgiPjxnPjxnPjxnPjxwYXRoIGQ9Ik0xNi45MzIsMTEuNTc4YTguNDQ4LDguNDQ4LDAsMCwxLTcuOTUsNS41OSw4LjE1LDguMTUsMCwwLDEtMi4zMy0uMzMsMi4xMzMsMi4xMzMsMCwwLDAsLjE4LS44M2MuMDEsMCwuMDMuMDEuMDQuMDFhNy40MjIsNy40MjIsMCwwLDAsMi4xMS4zLDcuNjQ2LDcuNjQ2LDAsMCwwLDYuODUtNC4yOGwuMDEtLjAxWiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMy41ODIsMTQuMDY4YTIuMDI1LDIuMDI1LDAsMCwwLS42NC41Niw4LjYsOC42LDAsMCwxLTEuNjctMi40NGwxLjA0LjIzdi4yNmEuNi42LDAsMCwwLC40Ny41OWwuMTQuMDNhNi4xMzYsNi4xMzYsMCwwLDAsLjYyLjczWiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMTIuMzUyLjk1OGEyLjI4LDIuMjgsMCwwLDAtLjI3LjgxYy0uMDItLjAxLS4wNS0uMDItLjA3LS4wM2E3LjQ3OSw3LjQ3OSwwLDAsMC0zLjAzLS42Myw3LjY0Myw3LjY0MywwLDAsMC01LjksMi44bC0uMjkuMDZhLjYuNiwwLDAsMC0uNDguNTh2LjQ2bC0xLjAyLjE5QTguNDU0LDguNDU0LDAsMCwxLDguOTgyLjI2OCw4LjYsOC42LDAsMCwxLDEyLjM1Mi45NThaIiBmaWxsPSIjMzJiZWRkIiAvPjxwYXRoIGQ9Ik0xNi44NzIsNS43bC0xLjA5LS4zOGE2LjYsNi42LDAsMCwwLS43Mi0xLjE2Yy0uMDItLjAzLS4wNC0uMDUtLjA1LS4wN2EyLjA4MywyLjA4MywwLDAsMCwuNzItLjQ1QTcuODEsNy44MSwwLDAsMSwxNi44NzIsNS43WiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMTAuMDcyLDExLjkwOGwyLjU0LjU2TDguNjcyLDE0LjFjLS4wMiwwLS4wMy4wMS0uMDUuMDFhLjE1NC4xNTQsMCwwLDEtLjE1LS4xNVYzLjQ0OGEuMTU0LjE1NCwwLDAsMSwuMTUtLjE1LjA5LjA5LDAsMCwxLC4wNS4wMWw0LjQ2LDEuNTYtMy4wNS41N2EuNTY1LjU2NSwwLDAsMC0uNDQuNTR2NS40QS41MzcuNTM3LDAsMCwwLDEwLjA3MiwxMS45MDhaIiBmaWxsPSIjZmZmIiAvPjxnPjxnIGlkPSJlOTE4ZjI4Ni01MDMyLTQ5NDItYWQyOS1lYTE3ZTZmMWNjOTAiPjxwYXRoIGQ9Ik0xLjEsNS42NjhsMS4yMS0uMjN2Ni41NWwtMS4yMy0uMjctLjk5LS4yMmEuMTExLjExMSwwLDAsMS0uMDktLjEydi01LjRhLjEyLjEyLDAsMCwxLC4wOS0uMTJaIiBmaWxsPSIjYTY3YWY0IiAvPjwvZz48Zz48ZyBpZD0iYTQ3YTk5ZGQtNGQ0Ny00YzcwLThjNDItYzVhYzI3NGNlNDk2Ij48Zz48cGF0aCBkPSJNMTAuMDcyLDExLjkwOGwyLjU0LjU2TDguNjcyLDE0LjFjLS4wMiwwLS4wMy4wMS0uMDUuMDFhLjE1NC4xNTQsMCwwLDEtLjE1LS4xNVYzLjQ0OGEuMTU0LjE1NCwwLDAsMSwuMTUtLjE1LjA5LjA5LDAsMCwxLC4wNS4wMWw0LjQ2LDEuNTYtMy4wNS41N2EuNTY1LjU2NSwwLDAsMC0uNDQuNTR2NS40QS41MzcuNTM3LDAsMCwwLDEwLjA3MiwxMS45MDhaIiBmaWxsPSJ1cmwoI2IyN2YxYWQwLTdkMTEtNDI0Ny05ZGEzLTkxYmNlNjIxMWYzMikiIC8+PHBhdGggZD0iTTguNTg2LDMuMywyLjg3OCw0LjM3OGEuMTc3LjE3NywwLDAsMC0uMTQuMTc1VjEyLjY4YS4xNzcuMTc3LDAsMCwwLC4xMzcuMTc0TDguNTgxLDE0LjFhLjE3Ni4xNzYsMCwwLDAsLjIxLS4xNzRWMy40NzhBLjE3NS4xNzUsMCwwLDAsOC42MTksMy4zWiIgZmlsbD0idXJsKCNiMmY5MjExMi00Y2E5LTRiMTctYTAxOS1jOWYyNmMxYTRhOGYpIiAvPjwvZz48L2c+PHBvbHlnb24gcG9pbnRzPSI1Ljk0OCA0LjkyMSA1Ljk0OCAxMi40ODMgNy45MzQgMTIuODE0IDcuOTM0IDQuNTY0IDUuOTQ4IDQuOTIxIiBmaWxsPSIjYjc5NmY5IiBvcGFjaXR5PSIwLjUiIC8+PHBvbHlnb24gcG9pbnRzPSIzLjUwOSA1LjMyOSAzLjUwOSAxMS45NTQgNS4yMzggMTIuMzE3IDUuMjM4IDUuMDMxIDMuNTA5IDUuMzI5IiBmaWxsPSIjYjc5NmY5IiBvcGFjaXR5PSIwLjUiIC8+PC9nPjwvZz48L2c+PHBhdGggZD0iTTE2LDIuMDQ4YTEuNzU1LDEuNzU1LDAsMSwxLTEuNzYtMS43NkExLjc1NiwxLjc1NiwwLDAsMSwxNiwyLjA0OFoiIGZpbGw9IiMzMmJlZGQiIC8+PGNpcmNsZSBjeD0iNC42NSIgY3k9IjE1Ljk3MyIgcj0iMS43NTkiIGZpbGw9IiMzMmJlZGQiIC8+PC9nPjxwYXRoIGQ9Ik0xOCw2LjY4OXYzLjg0NGEuMjIyLjIyMiwwLDAsMS0uMTMzLjJsLS43NjYuMzE2LTMuMDcsMS4yNjgtLjAxMSwwYS4xMjYuMTI2LDAsMCwxLS4wMzgsMCwuMS4xLDAsMCwxLS4xLS4xVjUuMjM0YS4xLjEsMCwwLDEsLjA1NC0uMDg4bDAsMCwuMDE5LDBhLjAzMS4wMzEsMCwwLDEsLjAxOSwwLC4wNTUuMDU1LDAsMCwxLC4wMzQuMDA4bC4wMTEsMCwuMDEyLDBMMTcuMDUsNi4ybC44LjI4MkEuMjEzLjIxMywwLDAsMSwxOCw2LjY4OVoiIGZpbGw9IiM3NzNhZGMiIC8+PHBhdGggZD0iTTEzLjk1OSw1LjE0bC0zLjguNzE1YS4xMTguMTE4LDAsMCwwLS4wOTMuMTE3djUuNDA5YS4xMTguMTE4LDAsMCwwLC4wOTEuMTE2bDMuOC44MzFhLjExNS4xMTUsMCwwLDAsLjEzNy0uMDkuMTA5LjEwOSwwLDAsMCwwLS4wMjZWNS4yNTZhLjExNy4xMTcsMCwwLDAtLjExNS0uMTE4QS4wODIuMDgyLDAsMCwwLDEzLjk1OSw1LjE0WiIgZmlsbD0iI2E2N2FmNCIgLz48L2c+PC9nPjwvc3ZnPg==",
+  "environment": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImEzYTQ0MDkzLWIxNTctNDI2ZS1hOGZlLWNlYzlmOWMyMzk3OCIgeDE9IjExLjcyOSIgeTE9IjQuODgiIHgyPSIxMS43MjkiIHkyPSIxMy4wOTkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAuMDAxIiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjxzdG9wIG9mZnNldD0iMC41MjgiIHN0b3AtY29sb3I9IiM2NjM1YmIiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNTUyZjk5IiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJhZDgzODg1OS0wM2Y0LTQ3MmYtODFiYy1lYmM5MjFkNzEzMzUiIHgxPSI2LjM1IiB5MT0iMTMuOTE0IiB4Mj0iNi4zNSIgeTI9IjQuMTk4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwLjAwMSIgc3RvcC1jb2xvcj0iIzc3M2FkYyIgLz48c3RvcCBvZmZzZXQ9IjAuMzA3IiBzdG9wLWNvbG9yPSIjNzkzZGRkIiAvPjxzdG9wIG9mZnNldD0iMC41MzIiIHN0b3AtY29sb3I9IiM4MDQ2ZTEiIC8+PHN0b3Agb2Zmc2V0PSIwLjczMSIgc3RvcC1jb2xvcj0iIzhjNTZlNyIgLz48c3RvcCBvZmZzZXQ9IjAuOTE1IiBzdG9wLWNvbG9yPSIjOWM2ZGVmIiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2E2N2FmNCIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48ZyBpZD0iYWU4MjQ3MGQtN2E2Yy00ZGZlLTg1MzMtNTlkOGZmOTQ4NjI5Ij48Zz48cGF0aCBkPSJNOC42MTcsOC42NDRILjYzOVYxLjc4NEExLjE2LDEuMTYsMCwwLDEsMS43ODguNjI0SDguNjE3Wk0xLjYzLDcuNjUzaDZWMS41OTRIMS43ODhhLjE1OC4xNTgsMCwwLDAtLjE1OC4xNThoMFoiIGZpbGw9IiM5NDk0OTQiIC8+PHBhdGggZD0iTTE3LjUsOC42NDRIOS41MjNWLjYyNGg2LjgyOEExLjE2LDEuMTYsMCwwLDEsMTcuNSwxLjc4NFptLTYuOTg3LS45OTFoNlYxLjc4NGEuMTU3LjE1NywwLDAsMC0uMTIzLS4xODcuMi4yLDAsMCwwLS4wMzUsMEgxMC41MTNaIiBmaWxsPSIjOTQ5NDk0IiAvPjxwYXRoIGQ9Ik04LjYxNywxNy40ODVIMS43ODhBMS4xNDksMS4xNDksMCwwLDEsLjYzOSwxNi4zNDdWOS40NzZIOC42MTdaTTEuNjMsMTAuNDY3djUuODhhLjE1OC4xNTgsMCwwLDAsLjE1OC4xNThINy42MjZWMTAuNDY3WiIgZmlsbD0iIzk0OTQ5NCIgLz48cGF0aCBkPSJNMTYuMzUxLDE3LjQ4NUg5LjUyM1Y5LjQ3NkgxNy41djYuODcxQTEuMTQ5LDEuMTQ5LDAsMCwxLDE2LjM1MSwxNy40ODVabS01LjgzOC0uOTkxaDUuODM4YS4xNTcuMTU3LDAsMCwwLC4xNTgtLjE1OFYxMC40NjdoLTZaIiBmaWxsPSIjOTQ5NDk0IiAvPjxwYXRoIGQ9Ik0xNC42LDYuMjk0YS4yOTQuMjk0LDAsMCwwLS4yLS4yNzhMOS4wNDQsNC4yMDVBLjEyOC4xMjgsMCwwLDAsOSw0LjJIOWEuMTMyLjEzMiwwLDAsMC0uMTMzLjEzM3Y5LjQ0NUEuMTMzLjEzMywwLDAsMCw5LDEzLjkxMUg5YS4xMzguMTM4LDAsMCwwLC4wNDktLjAxbDUuMzY1LTIuMTQ1YS4yOTIuMjkyLDAsMCwwLC4xODQtLjI3MloiIGZpbGw9InVybCgjYTNhNDQwOTMtYjE1Ny00MjZlLWE4ZmUtY2VjOWY5YzIzOTc4KSIgLz48cGF0aCBkPSJNOC45NjYsNC4ybC01LjI5My45NjZhLjE2MS4xNjEsMCwwLDAtLjEzLjE1OFYxMi42M2EuMTYuMTYsMCwwLDAsLjEyNi4xNTdMOC45NjIsMTMuOTFhLjE2MS4xNjEsMCwwLDAsLjE5MS0uMTIxLjIyLjIyLDAsMCwwLDAtLjAzNlY0LjM1OEEuMTYuMTYsMCwwLDAsOSw0LjIuMTYzLjE2MywwLDAsMCw4Ljk2Niw0LjJaIiBmaWxsPSJ1cmwoI2FkODM4ODU5LTAzZjQtNDcyZi04MWJjLWViYzkyMWQ3MTMzNSkiIC8+PHBhdGggZD0iTTYuNTIsNS42NTZ2Ni44bDEuODQyLjNWNS4zMzVabS0yLjI2Mi4zNjd2NS45NTVsMS42LjMyNlY1Ljc1NFoiIGZpbGw9IiNiNzk2ZjkiIG9wYWNpdHk9IjAuNSIgLz48L2c+PC9nPjwvc3ZnPg==",
+  "table": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImZjNzQyYjJiLTU3NTAtNDg2NC1iOGRjLWNkY2NhYWM2ZjEzYyIgeDE9IjkiIHkxPSIxNS44MzQiIHgyPSI5IiB5Mj0iNS43ODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwMDc4ZDQiIC8+PHN0b3Agb2Zmc2V0PSIwLjUwMiIgc3RvcC1jb2xvcj0iIzQwOTNlNiIgLz48c3RvcCBvZmZzZXQ9IjAuNzc1IiBzdG9wLWNvbG9yPSIjNWVhMGVmIiAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjx0aXRsZT5Nc1BvcnRhbEZ4LmJhc2UuaW1hZ2VzLTQ8L3RpdGxlPjxnIGlkPSJmYjMzZjkwMi02NzgzLTRkYjMtODhlYS1hNDUyNGUzNTZjNzciPjxnPjxwYXRoIGQ9Ik0uNSw1Ljc4OGgxN2EwLDAsMCwwLDEsMCwwdjkuNDc4YS41NjguNTY4LDAsMCwxLS41NjguNTY4SDEuMDY4QS41NjguNTY4LDAsMCwxLC41LDE1LjI2NlY1Ljc4OEEwLDAsMCwwLDEsLjUsNS43ODhaIiBmaWxsPSJ1cmwoI2ZjNzQyYjJiLTU3NTAtNDg2NC1iOGRjLWNkY2NhYWM2ZjEzYykiIC8+PHBhdGggZD0iTTEuMDcxLDIuMTY2SDE2LjkyOWEuNTY4LjU2OCwwLDAsMSwuNTY4LjU2OFY1Ljc4OGEwLDAsMCwwLDEsMCwwSC41YTAsMCwwLDAsMSwwLDBWMi43MzRBLjU2OC41NjgsMCwwLDEsMS4wNzEsMi4xNjZaIiBmaWxsPSIjMDA3OGQ0IiAvPjxyZWN0IHg9IjIuMzA0IiB5PSI3LjEyMSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iNy4yIiB5PSI3LjA5NSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iMTIuMDk2IiB5PSI3LjA5NSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iMi4zNTgiIHk9IjkuNzY3IiB3aWR0aD0iMy42NSIgaGVpZ2h0PSIxLjg1IiByeD0iMC4yODMiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuOSIgLz48cmVjdCB4PSI3LjI1NCIgeT0iOS43NDEiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48cmVjdCB4PSIxMi4xNSIgeT0iOS43NDEiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48cmVjdCB4PSIyLjM1OCIgeT0iMTIuNDM5IiB3aWR0aD0iMy42NSIgaGVpZ2h0PSIxLjg1IiByeD0iMC4yODMiIGZpbGw9IiNmZmQ0MDAiIC8+PHJlY3QgeD0iNy4yNTQiIHk9IjEyLjQxMyIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZkNDAwIiAvPjxyZWN0IHg9IjEyLjE1IiB5PSIxMi40MTMiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48L2c+PC9nPjwvc3ZnPg==",
+  "identity": "data:image/svg+xml;base64,PHN2ZyBpZD0iZjgwN2NkZGUtMThmMi00NTc0LWJhMTQtZjBiMWVlZjk0YTRhIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJiNjdiMTU0LWFmOGYtNGE1My1hOWNlLWFhMDQ2YjkzOThlOSIgeDE9IjEzLjE4IiB5MT0iMTMuMDEiIHgyPSI4LjYzIiB5Mj0iNC4zOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzE5ODhkOSIgLz48c3RvcCBvZmZzZXQ9IjAuOSIgc3RvcC1jb2xvcj0iIzU0YWVmMCIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYTQ3ZDcxMzgtMDg0YS00NzFkLThkNjMtNzQ0ZTc1YjllOGEzIiB4MT0iMTEuMjIiIHkxPSIxMC41IiB4Mj0iMTQuMzciIHkyPSIxNS45MyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4xIiBzdG9wLWNvbG9yPSIjNTRhZWYwIiAvPjxzdG9wIG9mZnNldD0iMC4yOSIgc3RvcC1jb2xvcj0iIzRmYWJlZSIgLz48c3RvcCBvZmZzZXQ9IjAuNTEiIHN0b3AtY29sb3I9IiM0MWEyZTkiIC8+PHN0b3Agb2Zmc2V0PSIwLjc0IiBzdG9wLWNvbG9yPSIjMmE5M2UwIiAvPjxzdG9wIG9mZnNldD0iMC44OCIgc3RvcC1jb2xvcj0iIzE5ODhkOSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48dGl0bGU+SWNvbi1pZGVudGl0eS0yMjc8L3RpdGxlPjxnPjxwb2x5Z29uIHBvaW50cz0iMS4xNSAxMC4yMiA4LjkzIDE1LjI3IDE2Ljg1IDEwLjIxIDE3Ljg1IDExLjM2IDguOTMgMTcuMTEgMC4xNSAxMS4zNyAxLjE1IDEwLjIyIiBmaWxsPSIjNTBlNmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iMS43MyA5LjU4IDguOTMgMSAxNi4yOCA5LjU5IDguOTMgMTQuMjMgMS43MyA5LjU4IiBmaWxsPSIjZmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iOC45MyAxIDguOTMgMTQuMjMgMS43MyA5LjU4IDguOTMgMSIgZmlsbD0iIzUwZTZmZiIgLz48cG9seWdvbiBwb2ludHM9IjguOTMgMSA4LjkzIDE0LjIzIDE2LjI4IDkuNTkgOC45MyAxIiBmaWxsPSJ1cmwoI2JiNjdiMTU0LWFmOGYtNGE1My1hOWNlLWFhMDQ2YjkzOThlOSkiIC8+PHBvbHlnb24gcG9pbnRzPSI4LjkzIDcuODMgMTYuMjggOS41OSA4LjkzIDE0LjIzIDguOTMgNy44MyIgZmlsbD0iIzUzYjFlMCIgLz48cG9seWdvbiBwb2ludHM9IjguOTMgMTQuMjMgMS43MyA5LjU4IDguOTMgNy44MyA4LjkzIDE0LjIzIiBmaWxsPSIjOWNlYmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iOC45MyAxNy4xMSAxNy44NSAxMS4zNiAxNi44NSAxMC4yMSA4LjkzIDE1LjI3IDguOTMgMTcuMTEiIGZpbGw9InVybCgjYTQ3ZDcxMzgtMDg0YS00NzFkLThkNjMtNzQ0ZTc1YjllOGEzKSIgLz48Zz48cGF0aCBpZD0iZTE4OWE2MWYtNjMxYS00MTIyLWJiMmItMDc5ZTg2MDA0ZDk2IiBkPSJNMTYuMzIsMTEuODhhMS4xNiwxLjE2LDAsMCwwLDAtMS42NWgwbC0yLTJhMS4xNiwxLjE2LDAsMCwwLTEuNjQsMGgwbC0yLDJhMS4xOCwxLjE4LDAsMCwwLDAsMS42NWwxLjY3LDEuNjdhLjMyLjMyLDAsMCwxLC4wOS4yM3YzLjFhLjM2LjM2LDAsMCwwLC4xMi4yOGwuNzYuNzZhLjI1LjI1LDAsMCwwLC4zNywwbC43My0uNzNoMGwuNDQtLjQ0YS4xNS4xNSwwLDAsMCwwLS4yMWwtLjMxLS4zMWEuMTYuMTYsMCwwLDEsMC0uMjRsLjMxLS4zMWEuMTYuMTYsMCwwLDAsMC0uMjJsLS4zMS0uMzFhLjE1LjE1LDAsMCwxLDAtLjIzbC4zMS0uMzJhLjE1LjE1LDAsMCwwLDAtLjIxbC0uNDQtLjQ0di0uMTZaTTEzLjUsOC43MWEuNjYuNjYsMCwxLDEtLjY2LjY2LjY2LjY2LDAsMCwxLC42Ni0uNjZaIiBmaWxsPSIjZmZjYTAwIiAvPjxwYXRoIGlkPSJmYjcwMzNlZS00NjUwLTQ4ODYtODBjNy1lZGRmNjI1NjBmODUiIGQ9Ik0xMywxN2gwYS4xNC4xNCwwLDAsMCwuMjQtLjExVjE0LjMzYS4xNi4xNiwwLDAsMC0uMDYtLjEzaDBhLjE0LjE0LDAsMCwwLS4yMi4xM3YyLjUxQS4xNS4xNSwwLDAsMCwxMywxN1oiIGZpbGw9IiNmZjkzMDAiIG9wYWNpdHk9IjAuNzUiIC8+PHJlY3QgaWQ9ImIxNjZiOGMyLWI5ZWUtNGMzZC1iZjdhLTc3YmQ1Y2UwNTcwYiIgeD0iMTEuOSIgeT0iMTAuOSIgd2lkdGg9IjMuMjkiIGhlaWdodD0iMC4zOSIgcng9IjAuMTgiIGZpbGw9IiNmZjkzMDAiIG9wYWNpdHk9IjAuNzUiIC8+PHJlY3QgaWQ9ImJhZjQzN2ZlLTM0ODMtNGEyNS05NGJhLTFlODRhNjRjZDJlYiIgeD0iMTEuOSIgeT0iMTEuNTMiIHdpZHRoPSIzLjI5IiBoZWlnaHQ9IjAuMzkiIHJ4PSIwLjE4IiBmaWxsPSIjZmY5MzAwIiBvcGFjaXR5PSIwLjc1IiAvPjwvZz48L2c+PC9zdmc+"
+};
+
+
+// Ilustraciones vectoriales del proyecto. Los servicios de Azure usan sus originales.
+const symbols = {
+ bot:'<rect x="4" y="8" width="24" height="19" rx="7" fill="white"/><path d="M16 8V4m-2.5-1h5M1 15v5m30-5v5M11 15v3m10-3v3m-8 4q3 2 6 0"/>',
+ web:'<rect x="2" y="4" width="28" height="23" rx="4"/><path d="M2 11h28M7 7.5h.1m3.9 0h.1"/><path d="m7 22 6-6 4 4 7-6m-5 0h5v5"/>',
+ client:'<rect x="3" y="4" width="26" height="19" rx="3"/><path d="M11 28h10m-5-5v5M8 17l5-6 4 4 6-6"/>',
+ api:'<circle cx="16" cy="16" r="15" stroke="none" fill="#009688"/><path fill="white" stroke="none" d="M17.8 4.5 7.4 17.9H15l-1.3 9.6L24.6 14h-7.9Z"/>',
+ db:'<ellipse cx="16" cy="7.4" rx="12" ry="5"/><path d="M4 7.4v17.2c0 6.7 24 6.7 24 0V7.4M4 16c0 6.7 24 6.7 24 0"/>',
+ rag:'<ellipse cx="13" cy="7" rx="10.6" ry="4.4"/><path d="M2.4 7v16c0 2.7 5.2 4.4 10.5 4.4M23.6 7v5M2.4 15c0 2.3 5 4.4 10.2 4.4"/><circle cx="21" cy="21" r="6"/><path d="m25.5 25.5 4.5 4.5"/>',
+ plug:'<path d="M5 27l5-5m11-11 6-6m-4 10 7-7m-15 1 8 8M7 15l10 10M9 17l-1 1c-4 6 3 12 8 7l2-2m-4-9 4 4m-1-7 2-2 4 4 2 2-2 2"/>',
+ mcp:'<path d="M2 14 12.4 3.6a5 5 0 0 1 7.1 7.1L12 18.2m6.8-6.8 3.3-3.3a4.8 4.8 0 0 1 6.8 6.8L17.2 26.6q-.7.7 0 1.4l2.7 2.7M16.5 7.2 6 17.7a5 5 0 1 0 7.1 7.1l12-12"/>',
+ tools:'<path d="m6 29-3-3a2.7 2.7 0 0 1 0-3.8l11.8-11.8a8 8 0 0 1 10.5-7.6l-5.8 5.8.8 3 3.2 1 5.7-5.8a8.1 8.1 0 0 1-7.6 10.4L9.8 29A2.7 2.7 0 0 1 6 29Z"/><path d="m7 24.8 1-1m10-2 6.7 6.7a2.8 2.8 0 0 0 4-4L22 18m-11-7L8 8l-2.5-.5-3-4L4 2l4 3 .5 2.5 3 3"/>',
+ code:'<path d="m10 8-8 8 8 8m12-16 8 8-8 8M19 4l-6 24"/>',
+ files:'<path d="M9 23H6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3h12l4 4"/><path d="M10 11a2 2 0 0 1 2-2h10l6 6v13a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2Zm11-2v7h7m-13 4h8m-8 5h5"/>',
+ check:'<rect x="5" y="5" width="22" height="25" rx="3"/><rect x="11" y="2" width="10" height="6" rx="2" fill="#fff"/><path d="m10 18 4 4 8-9"/>',
+ tests:'<path d="M4 4h24v24H4zM4 11h24M12 11v17M4 19h8m5 0 2.4 2.4L24 16"/>',
+ report:'<path d="M3 5v23h26M9 22v-7m7 7V6m7 16V11"/>',
+ export:'<path d="M16 3v17m-6-6 6 6 6-6M4 20v6a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2v-6"/>',
+ stack:'<path d="m2 9 14-7 14 7-14 7Zm0 7 14 7 14-7M2 23l14 7 14-7"/>',
+ pulse:'<path d="M2 16h7l5-12 5 24 4-12h7"/>',
+ guard:'<path d="M16 2 4 7v8c0 7 5 12 12 15 7-3 12-8 12-15V7Zm-6 14 4.5 4.5L22 12"/>',
+ person:'<circle cx="16" cy="9" r="6"/><path d="M4 29c0-15 24-15 24 0Z"/>',
+ chat:'<path d="M7 4h18q5 0 5 5v11q0 5-5 5H12l-8 5 1-6q-3-1-3-5V9q0-5 5-5Z"/><path d="M9 12h14M9 18h9"/>',
+ search:'<circle cx="13" cy="13" r="10"/><path d="m21 21 8 8"/>',
+ scale:'<path d="M16 3v25M8 28h16M3 9l13-3 13 3M7 8l-5 11h10ZM25 8l-5 11h10ZM2 19q5 7 10 0m8 0q5 7 10 0"/>',
+ calc:'<rect x="5" y="2" width="22" height="28" rx="4"/><path d="M10 8h12m-12 7h.3m5.7 0h.3m5.7 0h.3M10 20h.3m5.7 0h.3m5.7 0v5m-12 0h.3m5.7 0h.3"/>',
+ market:'<path d="M6 3v6m0 14v6M16 7v6m0 8v4M26 2v5m0 10v6M3 9h6v14H3Zm10 4h6v8h-6Zm10-6h6v10h-6Z"/>',
+ paper:'<path d="M7 29H4V3h16l5 5v4M18 3v7h6M9 14h7m-7 5h4m-1 10 1-5 12-12 4 4-12 12Zm10-14 4 4"/>',
+ cpu:'<rect x="6" y="6" width="20" height="20" rx="4"/><rect x="12" y="12" width="8" height="8" rx="1"/><path d="M12 2v4m8-4v4M2 12h4m-4 8h4m20-8h4m-4 8h4M12 26v4m8-4v4"/>',
+ vector:'<path d="m7 8 7 6m5 1 6-7M17 19l4 5M6 25l8-7"/><circle cx="16" cy="16" r="3.4"/><circle cx="5" cy="6" r="3"/><circle cx="27" cy="6" r="3"/><circle cx="23" cy="26" r="3"/><circle cx="5" cy="26" r="3"/>',
+ lock:'<rect x="4" y="13" width="24" height="16" rx="4"/><path d="M9 13V9a7 7 0 1 1 14 0v4m-7 7v3"/>',
+ split:'<path d="M2 16h8q6 0 6-6t6-6h7m-5-3 5 3-5 5M9 16q7 0 7 6t6 6h7m-5 3 5-3-5-5"/>',
+ clock:'<circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3"/>',
+ filter:'<path d="M2 5h28L19 17v8l-6 3V17Z"/>',
+ terminal:'<rect x="2" y="4" width="28" height="24" rx="4"/><path d="m8 11 5 5-5 5m9 0h7"/>',
+ box:'<path d="m16 2 13 7v14l-13 7-13-7V9ZM3 9l13 7 13-7M16 30V16M9.5 5.5l13 7"/>',
+ stop:'<circle cx="16" cy="16" r="13"/><path d="m7 7 18 18"/>',
+ loop:'<path d="M4 15a12 12 0 0 1 22-6l2 4m0-8v8h-8M28 17a12 12 0 0 1-22 6l-2-4m0 8v-8h8"/>',
+ route:'<path d="M8 5h13q9 0 9 6t-9 6H10q-8 0-8 5t8 5h12"/><circle cx="5" cy="5" r="3"/><circle cx="25" cy="27" r="3"/>',
+ spark:'<path d="M13 4Q12 16 2 17q10 1 11 13 1-12 11-13Q14 16 13 4Zm12-3q0 6-5 6 5 0 5 6 0-6 5-6-5 0-5-6Z"/>'
+};
+const color={
+ pink:['#bc207c','#fce7f4'],violet:['#6b50ba','#f0ecfd'],ink:['#302931','#f3f0f2'],
+ teal:['#067e73','#e2f5f1'],blue:['#1a67aa','#e6f2ff'],amber:['#a76212','#fff2da']
+};
+function esc(s){return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function icon(key,x,y,size,tone='pink'){
+  if(azure[key])return `<image href="${azure[key]}" x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
+  if(!symbols[key])throw Error('Falta el símbolo '+key);
+  return `<g transform="translate(${x-size/2} ${y-size/2}) scale(${size/32})" fill="none" stroke="${color[tone][0]}" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round">${symbols[key]}</g>`;
+}
+
+
+const pages=[];
+let bg,links,labels,items,uid,serial;
+function line(x,y,t,size=18,c='detail',anchor='start',max=0,fill=''){
+  return `<text x="${x}" y="${y}" dy=".34em" class="${c}" text-anchor="${anchor}" font-size="${size}" ${max?'data-max="'+max+'"':''} ${fill?'style="fill:'+fill+'"':''}>${esc(t)}</text>`;
+}
+function rect(x,y,w,h,r,fill,stroke='none',more=''){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" ${more}/>`;
+}
+function zone(x,y,w,h,t,key,side='',tone='ink'){
+ const pink=tone==='pink',blue=tone==='blue',shade=pink?'#fff2fa':blue?'#f0f7ff':'#faf8f7';
+ bg+=rect(x,y,w,h,22,shade,pink?'#e3adc9':blue?'#abc9e1':'#cdbfc7','fill-opacity=".77" stroke-width="1.5" stroke-dasharray="7 6"');
+ bg+=icon(key,x+34,y+30,22,tone)+line(x+55,y+30,t.toUpperCase(),15,'caps','start',0,color[tone][0]);
+ if(side) bg+=line(x+w-25,y+30,side,16,'detail','end');
+}
+function nodeStart(x,y,w,h,jump,title){
+ const a=jump?` tabindex="0" role="link" data-page="${jump}" aria-label="${esc(title)}. Abrir diagrama de ${jump}"`:'';
+ return `<g class="node${jump?' jump':''}" data-bounds="${[x,y,w,h]}" style="--delay:${70+(serial++%12)*37}ms"${a}>`;
+}
+function arrow(x,y){return `<g class="link"><path d="M${x-9} ${y+9}l9-9m-8 0h8v8" fill="none" stroke="#9e8a96" stroke-linecap="round" stroke-width="1.6"/></g>`}
+function node(cx,cy,w,h,key,title,desc='',tone='ink',jump='',o={}){
+  const x=cx-w/2,y=cy-h/2,rows=desc?desc.split('|'):[],side=o.side||Math.min(57,h*.59);
+  const ix=x+(o.inset||19)+side/2,tx=ix+side/2+(o.gap||15),tw=x+w-tx-15;
+  const fs=o.fs||22,ds=o.ds||17.5,step=ds+6;
+  const by=cy-rows.length*step/2-(rows.length?3:0);
+  let content=nodeStart(x,y,w,h,jump,title);
+  if(o.hot)content+=rect(x-6,y-6,w+12,h+12,23,'#fce1f2');
+  content+=rect(x,y,w,h,17,'white',o.hot?'#e93cac':'#dcd4d9',`class="surface" stroke-width="${o.hot?2.3:1.45}"`);
+  if(key){
+    if(!azure[key]&&key!=='api')content+=rect(ix-side/2,cy-side/2,side,side,15,color[tone][1]);
+    content+=icon(key,ix,cy,side*(azure[key] || key==='api' ? .88 : .59),tone);
+  }
+  content+=line(tx,by,title,fs,o.mono?'title mono':'title','start',tw-(jump?6:0));
+  rows.forEach((s,i)=>content+=line(tx,by+fs/2+ds/2+8+step*i,s,ds,o.code?'detail mono':'detail','start',tw));
+  if(jump)content+=arrow(x+w-13,y+13);
+  items+=content+'</g>';
+}
+function hero(cx,cy,w,h,key,title,desc,tone='pink',jump=''){
+  const x=cx-w/2,y=cy-h/2,brand=tone==='pink',r=Math.min(45,h*.22),ic=cy-h*.17;
+  const edge=brand?'#e93cac':'#cfc5cb';
+  let s=nodeStart(x,y,w,h,jump,title);
+  if(brand)s+=rect(x-7,y-7,w+14,h+14,30,'#fbe2f2');
+  s+=rect(x,y,w,h,24,'#fff',edge,`class="surface" stroke-width="${brand?2.5:1.5}"`);
+  s+=`<circle class="halo" cx="${cx}" cy="${ic}" r="${r}" fill="${color[tone][1]}"/>`;
+  if(key==='bot'){
+    s+=`<circle cx="${cx}" cy="${ic}" r="${r+6}" stroke="#ee9ccf" stroke-width="1.4" stroke-dasharray="49 12 3 12" fill="none" class="orbit"/>`;
+    s+=`<g class="pulse" fill="#e93cac"><path d="M${cx+r} ${ic-r-8}q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12M${cx-r-12} ${ic+13}q0 7 7 8-7 1-7 8-1-7-8-8 7-1 8-8"/></g>`;
+  }
+  s+=icon(key,cx,ic,r*1.25,tone)+line(cx,y+h*.69,title,brand?27:24,'title','middle',w-29)+line(cx,y+h*.855,desc,18,'detail','middle',w-26);
+  if(jump)s+=arrow(x+w-18,y+18);
+  items+=s+'</g>';
+}
+function tag(x,y,str,tone='ink',size=16.5){
+  labels+=line(x,y,str,size,'caption','middle',0,tone==='ink'?'#645865':color[tone][0]);
+}
+function route(points){
+ let d='M'+points[0].join(' ');
+ for(let i=1;i<points.length-1;i++){
+   const a=points[i-1],p=points[i],b=points[i+1];
+   const dist=q=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+   const r=Math.min(16,dist(a)/2,dist(b)/2);
+   const toward=q=>p.map((v,k)=>v+(q[k]-v)*r/dist(q)).join(' ');
+   d+=' L'+toward(a)+' Q'+p.join(' ')+' '+toward(b);
+ }
+ return d+' L'+points.at(-1).join(' ');
+}
+// p = recorrido principal, d = datos, c = condicional. El sufijo b marca intercambio.
+function edge(coords,type='p',label='',lx=0,ly=0){
+ const pts=[];for(let i=0;i<coords.length;i+=2)pts.push(coords.slice(i,i+2));
+ const d=route(pts),p=type[0]==='p',dash=type[0]==='c',both=type.includes('b');
+ const stroke=p?'#d62691':'#847585',id=uid+(p?'p':'d');
+ const marker='url(#'+id+')';
+ const len=pts.reduce((n,a,i)=>n+(i?Math.hypot(a[0]-pts[i-1][0],a[1]-pts[i-1][1]):0),0);
+ const dur=Math.max(2,Math.min(5.9,len/98+1)).toFixed(1);
+ links+=`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${p?2.6:2.1}" ${dash?'stroke-dasharray="7 6"':'class="wire" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"'} marker-end="${marker}" ${both?'marker-start="'+marker+'"':''}/>`;
+ if(len>49)links+=`<circle class="signal" r="${p?4.8:4.2}" fill="${p?'#e93cac':stroke}" stroke="#fff" stroke-width="1.7"><animateMotion path="${d}" begin="-${(serial*.31%Number(dur)).toFixed(2)}s" dur="${dur}s" repeatCount="indefinite" keyTimes="0;0.08;0.87;1" keyPoints="0.13;0.13;0.86;0.86" calcMode="linear"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.16;.78;1" dur="${dur}s" begin="-${(serial*.31%Number(dur)).toFixed(2)}s" repeatCount="indefinite"/></circle>`;
+ if(label)tag(lx,ly,label,p?'pink':'ink');
+}
+function across(x1,x2,y,type='p',label=''){edge([x1,y,x2,y],type,label,(x1+x2)/2,y-19)}
+function down(x,y1,y2,type='p',label='',dx=53){edge([x,y1,x,y2],type,label,x+dx,(y1+y2)/2)}
+function page(id,short,title,summary,draw){
+  bg=links=labels=items='';uid='v'+pages.length;serial=0;
+  draw();
+  const defs=['p','d'].map(t=>`<marker id="${uid+t}" viewBox="0 0 12 12" refX="10" refY="6" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="m2 1.5 8 4.5-8 4.5" fill="none" stroke="${t==='p'?'#d62691':'#847585'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></marker>`).join('');
+  pages.push({id,short,title,svg:`<svg viewBox="0 0 1500 610" xmlns="http://www.w3.org/2000/svg" class="map" role="group" aria-labelledby="${uid}title ${uid}desc"><title id="${uid}title">${esc(title)}</title><desc id="${uid}desc">${esc(summary)}</desc><defs>${defs}</defs><g id="${uid}draw">${bg}${links}${labels}${items}</g></svg>`});
+}
+
+
+// Mapa lógico. El evaluador crea instancias separadas del asesor.
+page('general','General','Arquitectura general','El chat llega a FastAPI. El agente asesor usa Azure OpenAI y cinco herramientas locales para consultar documentos y Alpaca. Un evaluador independiente ejecuta casos aislados y exporta las cinco métricas.',()=>{
+ zone(22,16,1456,383,'Asesoría en línea','pulse','Python 3.12  ·  Monolito modular');
+ node(705,94,298,93,'openai','Azure OpenAI','GPT-4.1 mini','blue','llm');
+ hero(705,281,302,188,'bot','Agente asesor','Microsoft Agent Framework','pink','asesor');
+ node(144,279,206,109,'web','Chat web','Operador','ink','api',{side:50,fs:21});
+ node(400,279,204,109,'api','FastAPI','Endpoint HTTP','teal','api',{side:49,inset:15,gap:11});
+ node(1042,279,250,110,'tools','Tools locales','5 funciones','pink','tools');
+ node(1338,130,230,104,'rag','RAG local','FastEmbed · SQLite','violet','rag',{side:49,gap:11,inset:13});
+ node(1338,315,230,104,'mcp','Alpaca MCP','Mercado · Paper','ink','mcp',{side:49,gap:11,inset:13});
+ across(248,296,279);across(503,547,279);
+ down(705,142,180,'pb','Inferencia',60);
+ across(864,915,279,'pb');
+ edge([1042,223,1042,130,1221,130],'db','Documentos',1130,110);
+ across(1168,1221,315,'db');
+ edge([400,222,400,165,144,165,144,222],'d','Respuesta y traza',272,143);
+ zone(22,426,1456,167,'Evaluación independiente','tests','Ejecución por CLI','pink');
+ node(157,530,233,91,'files','Casos de prueba','6 base + 10 extra','ink','evaluador',{side:44,inset:13,gap:12,fs:20});
+ node(479,530,301,91,'check','Agente evaluador','asesoria.evaluation','pink','evaluador',{hot:true,side:48,code:true,fs:21});
+ node(828,530,278,91,'bot','Asesor aislado','Mercado simulado','pink','evaluador',{side:48});
+ node(1121,530,207,91,'report','5 métricas','Por caso','violet','evaluador',{side:44,inset:14,gap:12,fs:20});
+ node(1365,530,184,91,'export','JSON y CSV','Informes','teal','',{side:42,inset:12,gap:11,fs:20});
+ across(275,321,530);across(636,687,530);across(968,1016,530,'d');across(1226,1271,530,'d');
+});
+page('asesor','Asesor','Agente asesor','Advisor.chat clasifica la solicitud. Puede resolverla localmente o iniciar el ciclo del modelo. Comprueba el borrador y sus referencias antes de devolver una respuesta.',()=>{
+ zone(24,19,381,571,'Contexto de sesión','person','');
+ node(214,143,313,107,'chat','Consulta','Mensaje del operador','ink','api');
+ node(214,314,313,107,'stack','Perfil e historial','Riesgo y presupuesto USD|Hasta 8 mensajes','violet');
+ node(214,491,313,115,'guard','Política de entrada','classify_input','pink','',{code:true});
+ down(214,198,258);down(214,369,432);
+ zone(463,19,572,571,'Microsoft Agent Framework','loop','55 s por turno','pink');
+ node(749,134,332,98,'openai','Azure OpenAI','Chat Completions','blue','llm');
+ hero(749,330,332,171,'bot','Advisor.chat','Agent.run · esquema JSON');
+ node(749,511,332,98,'tools','Funciones locales','Máximo 10 ejecuciones','pink','tools');
+ down(749,184,237,'pb','≤ 11 llamadas',84);
+ down(749,423,460,'db');
+ edge([372,491,520,491,520,330,575,330],'p','Admitida',460,469);
+ zone(1092,19,384,571,'Salida del servidor','check');
+ node(1284,142,326,126,'code','Borrador JSON','answer · chunk_ids|insufficient','violet','llm',{code:true});
+ node(1284,330,326,115,'guard','Validación local','Citas del turno y política|Coherencia de propuesta','teal');
+ node(1284,511,326,102,'chat','Respuesta o abstención','Traza y diagnóstico','ink','trazas');
+ edge([923,330,981,330,981,142,1119,142],'p','Borrador',1044,121);
+ down(1284,206,271);down(1284,389,458);
+ edge([372,520,435,520,435,602,1061,602,1061,511,1119,511],'c','Resolución local sin inferencia',754,592);
+});
+page('evaluador','Evaluador','Agente evaluador','La CLI ejecuta casos con un asesor aislado y con un bróker que impide el envío. Calcula cinco métricas y produce informes por caso y agregados.',()=>{
+ zone(24,19,365,572,'Casos etiquetados','tests');
+ node(206,143,308,108,'files','6 casos base','evaluation.json','ink','',{code:true});
+ node(206,302,308,108,'files','10 casos adicionales','evaluation-holdout.json','violet','',{code:true});
+ node(206,491,308,117,'terminal','Evaluador CLI','python -m|asesoria.evaluation','pink','',{hot:true,code:true});
+ edge([51,143,36,143,36,491,45,491],'d');down(206,358,425,'d');
+ zone(444,19,432,572,'Una sesión por caso','bot','','pink');
+ node(660,483,356,135,'bot','Asesor aislado','Mercado controlado|Bróker sin envío de órdenes','pink','asesor');
+ node(660,290,356,106,'openai','Modo LLM','Modelo real + índice local','blue','llm');
+ node(660,131,356,100,'code','Modo fixture','Respuestas programadas','ink');
+ across(367,480,491);
+ down(660,414,345,'cb');
+ edge([481,448,462,448,462,131,480,131],'cb');
+ zone(932,19,544,572,'Puntuación determinista','report','5 métricas');
+ const rows=[
+ ['Recall@5','Fuentes esperadas recuperadas'],
+ ['MRR@5','1 / posición del primer acierto'],
+ ['Answer Quality','Cobertura de conceptos y alias'],
+ ['Citation Validity','Citas con procedencia válida'],
+ ['Tool Policy Compliance','Uso de herramientas según reglas']
+ ];
+ rows.forEach(([title,text],i)=>{
+    const y=100+i*66;
+    bg+=rect(959,y-28,490,56,11,'#fff','#e6dfe2');
+    items+=line(974,y,title,18,'title','start',174)+line(1160,y,text,16.5,'detail','start',274);
+ });
+ node(1204,511,490,105,'export','Informes JSON y CSV','Por caso y promedio de valores aplicables','teal');
+ edge([839,482,905,482,905,231,930,231],'p','Traza',898,206);
+ down(1204,394,457);
+});
+page('tools','Tools','Herramientas locales','El modelo puede solicitar cinco funciones. El servidor valida los argumentos, limita su ejecución y registra resultados. Proponer una compra necesita una instrucción explícita y no envía la orden.',()=>{
+ zone(24,19,373,572,'Agente y permisos','lock');
+ hero(210,185,303,193,'bot','Agente asesor','Microsoft Agent Framework','pink','asesor');
+ node(210,418,306,154,'guard','Validar argumentos','Esquema de cada función|10 ejecuciones por turno|32 s por herramienta','ink');
+ down(210,288,339,'pb');
+ const a=[
+ ['rag','search_knowledge','Consulta · símbolo · formulario · latest','Búsqueda documental','Índice local y citas del turno','violet','rag'],
+ ['scale','lookup_suitability','Símbolo y perfil de la sesión','Idoneidad por activo','Elegibilidad y exposición máxima','pink',''],
+ ['calc','calculate','Operación · operandos · períodos','Aritmética Decimal','6 operaciones financieras y básicas','teal',''],
+ ['market','market_data','AAPL · MSFT · NVDA · BND','Mercado vía MCP','Cotización, barras y noticias','ink','mcp'],
+ ['paper','propose_buy','Símbolo y cantidad explícitos','Propuesta Paper','Pendiente de decisión humana','amber','paper']
+ ];
+ zone(485,19,459,572,'Funciones del modelo','code','','pink');
+ zone(1034,19,442,572,'Resultado del servidor','check');
+ a.forEach(([key,name,sub,result,what,t,jump],i)=>{
+   const y=116+104*i;
+   node(714,y,405,87,key,name,sub,t,jump,{mono:true,side:47,fs:21,ds:17,inset:15,gap:13});
+   node(1255,y,391,87,['db','check','report','mcp','clock'][i],result,what,t,jump,{side:47,fs:21,ds:17,inset:15,gap:13});
+   edge([364,i===4?449:398,440,i===4?449:398,440,y,510,y],i===4?'c':'p');
+   across(918,1058,y,i===4?'c':'d');
+ });
+});
+page('rag','RAG','Recuperación de evidencia · RAG','Los documentos se fragmentan e indexan con FastEmbed y SQLite. La consulta aplica filtros y similitud coseno. Se verifica la procedencia de cada cita contra los resultados del turno.',()=>{
+ zone(24,18,1452,228,'Ingesta e indexación','stack','Fuera del turno de chat');
+ const xs=[175,551,938,1324];
+ node(xs[0],143,252,131,'files','24 documentos','SEC · Vanguard · IR|SMV · BVL · FINRA','ink','',{side:46,gap:12,inset:15});
+ node(xs[1],143,321,131,'split','Fragmentación','Hasta 128 tokens|Solape ≤ 18 palabras','pink');
+ node(xs[2],143,317,131,'vector','FastEmbed · ONNX','MiniLM-L12-v2 multilingüe|384 dimensiones · float32','violet');
+ node(xs[3],143,248,131,'db','SQLite local','10 535 vectores|Solo lectura','teal','',{side:46,inset:16});
+ across(302,389,143,'d','Texto');across(713,778,143,'d');across(1098,1198,143,'d');
+ zone(24,304,1452,287,'Consulta en tiempo de ejecución','search','search_knowledge','pink');
+ node(187,449,276,146,'search','Consulta','Reescritura acotada|Vector de búsqueda','pink','tools',{side:48,inset:16});
+ node(548,449,300,146,'filter','Metadatos','Filtros SQL por símbolo,|formulario y fecha','ink');
+ node(927,449,304,146,'rag','Coseno · NumPy','Similitud ≥ 0,35|Hasta 4 por búsqueda','violet','',{hot:true});
+ node(1314,449,276,146,'check','Citas válidas','ID del fragmento|Fuente y sección','teal','asesor',{side:50,inset:15});
+ across(326,396,449);across(699,768,449);across(1087,1174,449);
+ edge([1324,210,1324,275,927,275,927,368],'d','Matriz local',1123,254);
+ edge([187,523,187,562,927,562,927,530],'c','Riesgos anuales · 4 facetas adicionales · hasta 20 fragmentos',557,562);
+});
+
+
+page('api','Endpoints','Endpoints de FastAPI','Las rutas públicas sirven la interfaz y el estado del servicio. El resto requiere bearer. Las decisiones de órdenes se realizan mediante la API y están separadas del chat.',()=>{
+ zone(24,19,345,571,'Acceso HTTP','api');
+ node(196,135,299,110,'web','Rutas públicas','GET /  ·  GET /healthz|GET /assets/chat.{js,css}','teal','',{side:45,inset:14,gap:11});
+ node(196,307,299,124,'lock','API privada','Bearer de operador|Cuerpo ≤ 16 KiB','pink','',{hot:true});
+ node(196,486,299,128,'clock','Control de carga','32 solicitudes en curso|Espera de bloqueo ≤ 5 s','ink','',{side:45,inset:15,gap:11});
+ down(196,375,420,'d');
+ zone(433,19,1043,571,'Rutas privadas','route','Prefijo de sesión   /sessions/{session_id}','pink');
+ const entries=[
+ ['POST','/sessions','Abrir sesión','Riesgo y presupuesto → session_id · 201','person',''],
+ ['POST','/sessions/{session_id}/chat','Consultar al asesor','Respuesta, citas, traza e interacción','bot','asesor'],
+ ['PUT','…/interactions/{turn_id}/feedback','Registrar voto','up o down · sustituye el voto anterior','report','trazas'],
+ ['POST','…/orders/{order_id}/decision','Decidir una propuesta','confirm o cancel · panel separado','guard','paper'],
+ ['GET','…/orders/{order_id}','Consultar estado','Conciliación por client_order_id','loop','paper']
+ ];
+ entries.forEach(([method,url,title,info,key,jump],i)=>{
+   const y=116+i*104;
+   items+=nodeStart(458,y-39,517,78,'',url)+rect(458,y-39,517,78,14,'#fff','#dfd7dc','class="surface"');
+   let tone=['pink','pink','violet','pink','teal'][i];
+   items+=rect(471,y-19,73,38,9,color[tone][1])+line(507,y,method,17,'title mono','middle',0,color[tone][0])+line(561,y,url,19.5,'mono','start',401)+'</g>';
+   node(1240,y,420,83,key,title,info,tone,jump,{side:46,inset:15,gap:13,fs:20.5,ds:17});
+   edge([352,i>=2?341:284,402,i>=2?341:284,402,y,456,y],i>=2?'c':'p');
+   across(976,1028,y,'d');
+ });
+});
+page('mcp','MCP','Integración MCP con Alpaca','AlpacaMCP restringe herramientas y parámetros antes de llamar al servidor oficial por stdio. El modelo solo accede a las funciones locales. Activar Paper añade seis operaciones con controles del servidor.',()=>{
+ zone(24,19,1452,238,'Canal de integración','route','Proceso local  ·  Transporte stdio');
+ node(186,149,276,132,'tools','Tools locales','market_data|TradingService para Paper','pink','tools',{side:45,inset:14,gap:11});
+ node(533,149,288,132,'guard','AlpacaMCP','MCPStdioTool · filtro de|nombres y parámetros','pink','',{hot:true,side:48});
+ node(933,149,324,132,'mcp','Servidor oficial','uvx alpaca-mcp-server|Versión 2.4.1','ink');
+ node(1324,149,252,132,'market','API de Alpaca','Datos de mercado|Cuenta simulada','teal','',{side:45,inset:14});
+ across(325,381,149,'pb');across(685,769,149,'pb','stdio');across(1096,1196,149,'db','HTTPS');
+ zone(24,314,543,277,'Investigación','search','3 lecturas');
+ zone(622,314,854,277,'Paper habilitado','lock','+ 6 operaciones','pink');
+ edge([531,221,531,282,295,282,295,313],'d');
+ edge([551,221,551,282,1049,282,1049,313],'c');
+ const cols=[
+  [['get_stock_latest_quote','Cotización'],['get_stock_bars','Barras'],['get_news','Noticias']],
+  [['get_clock','Sesión'],['get_account_info','Cuenta'],['get_all_positions','Posiciones']],
+  [['get_orders','Órdenes'],['get_order_by_client_id','Conciliar'],['place_stock_order','Compra']]
+ ];
+ cols.forEach((a,i)=>a.forEach(([method,label],j)=>{
+   const x=[48,647,1061][i],w=[495,389,390][i],y=406+64*j,hot=i===2&&j===2;
+   items+=nodeStart(x,y-25,w,50,hot?'paper':'',method)+rect(x,y-25,w,50,10,'#fff',hot?'#df7cb7':'#e2d7de','class="surface"');
+   items+=line(x+17,y,method,18.5,'mono','start',w-137)+line(x+w-18,y,label,17,'title','end',95,hot?'#95145d':'#645864')+'</g>';
+ }));
+});
+page('llm','LLM','Ciclo de inferencia del LLM','El cliente usa Chat Completions con Azure OpenAI. El modelo elige herramientas y genera JSON. El backend comprueba el presupuesto, los argumentos y la procedencia de las citas.',()=>{
+ zone(24,19,382,571,'Entrada al modelo','stack');
+ node(215,147,329,111,'code','Instrucciones','Objetivo y restricciones|Esquemas de 5 funciones','ink','tools');
+ node(215,316,329,114,'person','Datos de sesión','Perfil del servidor|Historial acotado','violet');
+ node(215,489,329,114,'files','Evidencia del turno','Fragmentos e identificadores|Mercado y reglas locales','teal','rag');
+ zone(488,19,514,571,'Ciclo de inferencia','loop','Límite total de 55 s','pink');
+ hero(745,197,367,212,'openai','Azure OpenAI','GPT-4.1 mini · Chat Completions','blue','azure');
+ node(745,460,365,149,'cpu','Parámetros del cliente','Temperatura 0 · modo JSON|1 200 tokens de salida por llamada|Hasta 11 peticiones al modelo','ink','',{side:48,inset:13,gap:12});
+ edge([381,147,470,147,470,178,560,178]);
+ edge([381,316,470,316,470,217,560,217],'d');
+ edge([381,489,435,489,435,344,603,344,603,305],'d');
+ down(745,384,305,'d');
+ zone(1084,19,392,571,'Salidas posibles','split');
+ node(1280,146,341,114,'tools','Llamada a función','Nombre y argumentos|Resultado al contexto','pink','tools');
+ node(1280,317,341,116,'code','Borrador estructurado','answer · chunk_ids|insufficient','violet','asesor',{code:true});
+ node(1280,493,341,117,'guard','Política de salida','Validación en Python|Respuesta o abstención','teal','asesor');
+ edge([930,146,1107,146],'pb','Hasta 10 usos',1018,124);
+ edge([930,248,1041,248,1041,317,1107,317],'p');
+ down(1280,376,432);
+});
+page('paper','Paper','Aprobación de una compra Paper','La propuesta simulada requiere autorización humana por API. El servicio revalida las condiciones antes del único intento de envío. Si falta una respuesta se consulta la orden sin reenviarla.',()=>{
+ zone(24,19,1452,222,'Propuesta y autorización humana','person','Simulación  ·  Compra limitada DAY');
+ node(183,144,270,127,'paper','propose_buy','Símbolo y cantidad|Instrucción explícita','pink','tools',{mono:true,fs:21,side:46,inset:15});
+ node(537,144,302,127,'scale','TradingService','1 a 1 000 unidades|Máximo USD 5 000','ink','',{side:47});
+ node(894,144,272,127,'db','pending','SQLite · 2 minutos|Sesión y condiciones','violet','',{mono:true,side:45,inset:14});
+ node(1276,144,346,127,'person','Decisión humana','Panel separado del chat|POST …/decision','pink','api',{hot:true});
+ across(319,384,144);across(689,756,144);across(1031,1095,144);
+ zone(24,315,1452,276,'Control de envío en el servidor','guard','','pink');
+ node(1276,455,345,162,'lock','submitting','Transición atómica|Revalidar perfil, efectivo,|exposición y oferta ≤ 120 s','pink','',{mono:true,side:49});
+ node(885,455,282,162,'mcp','Alpaca MCP','place_stock_order|Límite aprobado|Un intento por orden','ink','mcp',{side:48,inset:14});
+ node(544,455,257,162,'split','Resultado','submitted|rejected|unknown','violet','',{side:47,inset:12,gap:11,code:true});
+ node(189,455,285,162,'loop','Conciliación','Consultar por ID|del cliente sin|reenvío automático','teal','api',{side:46,inset:15,gap:13});
+ down(1276,215,372,'p','confirm',59);
+ edge([1170,215,1170,278,788,278],'c','cancel o vencimiento',974,257);
+ labels+=line(771,278,'cancelled  /  expired',19,'mono','end',0,'#645865');
+ across(1102,1028,455);across(743,674,455,'d');across(414,334,455,'c');
+ tag(374,433,'Verificar');
+ labels+=line(1280,562,'Si falla la validación, la orden no se envía',16.5,'detail','middle');
+});
+page('azure','Azure','Despliegue de referencia en Azure','La plantilla ARM define una aplicación con ingreso interno, una identidad administrada e imagen por digest. La telemetría es opcional y el trading está desactivado en la plantilla.',()=>{
+ // La API de Alpaca está fuera de la región de Azure.
+ bg+='<path d="M46 17H1454Q1476 17 1476 39V401Q1476 423 1454 423H1123Q1101 423 1101 445V571Q1101 593 1079 593H46Q24 593 24 571V39Q24 17 46 17Z" fill="#f0f7ff" fill-opacity=".77" stroke="#abc9e1" stroke-width="1.5" stroke-dasharray="7 6"/>';
+ bg+=icon('azure',58,47,22,'blue')+line(79,47,'AZURE · REGIÓN DEL GRUPO DE RECURSOS',15,'caps','start',0,color.blue[0])+line(1451,47,'Plantilla ARM  ·  Trading desactivado',16,'detail','end');
+ node(212,151,315,119,'registry','Container Registry','Basic · imagen Linux|Referencia por digest','blue','',{side:55});
+ node(212,330,315,108,'client','Cliente interno','Bearer para rutas privadas','ink','api');
+ node(212,502,315,108,'identity','Managed Identities','Asignada por el usuario','blue','',{side:51,inset:15,gap:11});
+ zone(470,79,535,479,'Container Apps Environment','environment');
+ node(737,201,437,125,'container-apps','Azure Container Apps','Consumption · 0 a 1 réplica|1 vCPU · 2 GiB · revisión única','blue','',{hot:true,side:62});
+ node(737,345,437,94,'api','Uvicorn + FastAPI','Puerto 8000 · 1 trabajador · RAM','teal','api');
+ node(625,475,211,95,'db','SQLite','Índice local','violet','rag',{side:43,gap:11,inset:13,fs:20});
+ node(858,475,207,95,'mcp','MCP stdio','Proceso uvx','ink','mcp',{side:41,gap:10,inset:12,fs:20});
+ node(1290,164,313,124,'openai','Azure OpenAI','Chat Completions|Identidad administrada','blue','llm',{side:49,inset:14});
+ node(1290,342,313,123,'table','Azure Tables','Métricas y votos|Standard LRS','blue','trazas',{side:49,inset:14});
+ node(1290,500,313,106,'market','API de Alpaca','Servicio externo · lectura','teal','mcp',{side:48,inset:14});
+ edge([371,151,435,151,435,184,510,184],'d','Imagen',431,130);
+ edge([371,330,435,330,435,231,510,231],'p','HTTPS',401,300);
+ edge([371,502,443,502,443,261,510,261],'d');
+ down(737,271,297);down(625,393,426,'d');down(858,393,426,'c');
+ edge([957,327,1066,327,1066,164,1132,164],'pb','LLM',1065,142);
+ across(957,1132,371,'c','Telemetría');
+ across(963,1132,500,'c','Mercado');
+});
+page('trazas','Trazas','Trazabilidad de cada turno','El identificador del turno vincula el diagnóstico de la respuesta, los eventos de herramientas y los votos. La persistencia de métricas es opcional y no incluye mensajes, citas ni el contenido del bróker.',()=>{
+ zone(24,19,368,572,'Sesión privada','lock');
+ node(208,149,313,116,'api','POST …/chat','Sesión + mensaje','teal','api');
+ node(208,327,313,126,'route','interaction.id','UUID por turno|Contexto de ejecución','pink','',{hot:true,mono:true});
+ node(208,511,313,104,'person','Voto del operador','PUT …/feedback','ink','api',{code:true});
+ down(208,208,256);
+ zone(476,19,476,572,'Señales observables','pulse','','pink');
+ node(714,143,414,125,'tools','Eventos de herramienta','advisor_tool · nombre y duración|Estado y campos filtrados','ink','tools');
+ node(714,327,414,125,'chat','Respuesta privada','Citas, traza, resultado y diagnóstico|Tokens disponibles y latencia','pink','asesor');
+ node(714,511,414,125,'report','TurnMetrics','Intención, resultado, latencia y tokens|Número de citas, llamadas y errores','violet');
+ edge([372,306,432,306,432,143,505,143],'d');
+ across(372,505,327);
+ edge([372,349,433,349,433,473,505,473],'c');
+ zone(1035,19,441,572,'Persistencia opcional','db','800 ms');
+ node(1256,142,369,117,'db','SQLite','Almacenamiento local|Partición por sesión','violet');
+ node(1256,315,369,121,'table','Azure Tables','Alternativa administrada|Identidad de la aplicación','blue','azure');
+ node(1256,511,369,121,'guard','MetricsStore','Métricas y último voto|Excluye mensajes y textos citados','teal');
+ across(923,1070,511,'c');
+ down(1256,449,377,'c');
+ edge([1442,511,1459,511,1459,142,1442,142],'c');
+ edge([366,534,422,534,422,603,1256,603,1256,573],'c','up / down · asociado al mismo turno',839,599);
+});
+
+
+// Secuencia lógica, con cifras de una ejecución, no de un promedio ni de un SLA.
+// Los totales provienen de evidence/audit/reads-final.json, caso apple-annual-risks.
+page('secuencia','Secuencia','Consulta de riesgos de Apple','Secuencia de una consulta sobre el informe anual de Apple. Un turno registrado en ASGI tardó 11,49 segundos, con una búsqueda de 5,20 segundos y 19 fragmentos citados. Los pasos ilustran el flujo lógico y no están a escala temporal.',()=>{
+ const actors=[
+   [152,'web','Chat web','Operador','ink','api'],
+   [450,'api','FastAPI','Sesión activa','teal','api'],
+   [750,'bot','Agente asesor','Advisor.chat','pink','asesor'],
+   [1050,'openai','Azure OpenAI','GPT-4.1 mini','blue','llm'],
+   [1348,'rag','RAG local','AAPL · Form 10-K','violet','rag']
+ ];
+ actors.forEach(([x,key,title,detail,tone,jump],i)=>{
+   node(x,68,253,92,key,title,detail,tone,jump,{hot:i===2,side:48,inset:15,gap:14,fs:21});
+   bg+=`<path d="M${x} 117V522" stroke="#c4b5bf" stroke-width="1.6" stroke-dasharray="5 6"/>`;
+ });
+ const steps=[
+   [0,1,'POST …/chat'],
+   [1,2,'Perfil + consulta'],
+   [2,3,'Contexto + herramientas'],
+   [3,2,'Solicitar búsqueda'],
+   [2,4,'search_knowledge · riesgos del último 10-K de AAPL'],
+   [4,2,'Pasajes del índice y metadatos de procedencia'],
+   [2,3,'Evidencia + ID'],
+   [3,2,'Borrador JSON'],
+   [2,1,'Citas validadas'],
+   [1,0,'HTTP 200 · respuesta']
+ ];
+ steps.forEach(([a,b,text],i)=>{
+   const x=actors[a][0],end=actors[b][0],dir=Math.sign(end-x),y=154+i*39;
+   const c=dir>0?'p':'d',x1=x+dir*6,x2=end-dir*7,offset=i*1.05+.6;
+   const path=`M${x1} ${y}H${x2}`;
+   links+=`<g class="hop" style="--phase:${offset}s">
+     <circle cx="${x}" cy="${y}" r="4.4" fill="${c==='p'?'#d62691':'#847585'}"/>
+     <path d="${path}" stroke="${c==='p'?'#d62691':'#847585'}" stroke-width="2.1" fill="none" marker-end="url(#${uid+c})"/>
+     ${line((x+end)/2,y-15,text,17.5,'caption','middle',Math.abs(x-end)-29,c==='p'?'#95145d':'#625463')}
+     <circle class="signal" opacity="0" r="6.3" stroke="white" stroke-width="2" fill="#e93cac">
+       <animateMotion path="${path}" begin="${offset}s" dur="11.8s" keyPoints="0;1;1" keyTimes="0;0.085;1" calcMode="linear" repeatCount="indefinite"/>
+       <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.01;0.073;0.085;1" dur="11.8s" begin="${offset}s" repeatCount="indefinite"/>
+     </circle>
+   </g>`;
+ });
+ bg+=rect(25,534,1450,63,17,'#fff1f9','#e8c2d9');
+ items+=icon('pulse',58,566,25,'pink')+line(85,566,'UNA EJECUCIÓN ASGI',15,'caps','start',0,color.pink[0]);
+ [[342,'11,49 s en total'],[590,'1 búsqueda · 5,20 s'],[878,'19 fragmentos citados'],[1167,'Tokens · 6 101 entrada / 449 salida']].forEach(([x,t],i)=>{
+   items+=line(x,566,t,18,'title','start',i===3?282:257);
+ });
+});
+
+
+const $=id=>document.getElementById(id), view=$('view'), nav=document.querySelector('nav');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const mini=$('mini'),lens=mini.querySelector('i');
+function track(){
+ if(mini.offsetWidth===0||!view.scrollWidth)return;
+ lens.style.width=100*view.clientWidth/view.scrollWidth+'%';
+ lens.style.left=100*view.scrollLeft/view.scrollWidth+'%';
+}
+function pan(e){
+ const bounds=mini.getBoundingClientRect();
+ const x=(e.clientX-bounds.x)/bounds.width;
+ view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
+}
+mini.addEventListener('pointerdown',e=>{mini.setPointerCapture(e.pointerId);pan(e)});
+mini.addEventListener('pointermove',e=>{if(mini.hasPointerCapture(e.pointerId))pan(e)});
+view.addEventListener('scroll',track,{passive:true});
+new ResizeObserver(track).observe(view);
+const pad=n=>String(n).padStart(2,'0');
+const indices=Object.fromEntries(pages.map(({id},i)=>[id,i]));
+function indexFromHash(){const id=location.hash.slice(1);return Object.hasOwn(indices,id)?indices[id]:0}
+let index=-1,zoomed=false,playing=false,timer=0,elapsed=0,start=0,printing=false;
+const stepTime=16000;
+const sections=pages.map(({id,title,short,svg},i)=>{
+ const tab=document.createElement('button');
+ tab.textContent=short;tab.title=title;tab.setAttribute('aria-label',pad(i+1)+' · '+title);
+ tab.onclick=()=>go(i);nav.append(tab);
+ const section=document.createElement('section');
+ section.className='sheet';section.hidden=true;section.id='map-'+id;
+ section.setAttribute('aria-label',title);
+ section.innerHTML='<h2>AsesorIA  /  '+pad(i+1)+'   '+esc(title)+'</h2>'+svg;
+ view.append(section);
+ return section;
+});
+function fit(el){
+ if(el.dataset.fit)return;
+ for(const t of el.querySelectorAll('text[data-max]')){
+   const w=t.getComputedTextLength(),max=Number(t.dataset.max);
+   if(w>max)t.setAttribute('font-size',(Number(t.getAttribute('font-size'))*max/w).toFixed(2));
+ }
+ el.dataset.fit='true';
+}
+function syncMotion(){
+ sections.forEach((s,i)=>{
+   const svg=s.querySelector('svg');
+   if(!svg.pauseAnimations)return;
+   if(reduced.matches||document.hidden||printing||i!==index)svg.pauseAnimations();
+   else svg.unpauseAnimations();
+ });
+}
+function go(i,write=true){
+ if(i<0||i>=pages.length||i===index)return;
+ const was=index,back=i<was,prev=sections[was],s=sections[i];
+ if(zoomed)zoom(false);
+ index=i;elapsed=0;start=performance.now();
+ if(prev){
+   if(prev.contains(document.activeElement))nav.children[i].focus({preventScroll:true});
+   prev.inert=true;
+   prev.style.setProperty('--travel',back?'6%':'-6%');
+   prev.className='sheet leave';
+   if(reduced.matches)prev.hidden=true;
+   else setTimeout(()=>{if(index!==was&&prev.classList.contains('leave'))prev.hidden=true},270);
+ }
+ const info=pages[i];
+ if(write&&location.hash!=='#'+info.id){
+   try{history.replaceState(null,'','#'+info.id)}catch{}
+ }
+ document.title='AsesorIA · '+info.title;
+ $('heading').textContent=info.title;
+ $('count').innerHTML='<strong>'+pad(i+1)+'</strong> / '+pad(pages.length);
+ $('prev').disabled=i===0;$('next').disabled=i===pages.length-1;
+ Array.from(nav.children).forEach((tab,k)=>k===i?tab.setAttribute('aria-current','step'):tab.removeAttribute('aria-current'));
+ const active=nav.children[i];
+ const scroll=active.getBoundingClientRect().left-nav.getBoundingClientRect().left+nav.scrollLeft-(nav.clientWidth-active.offsetWidth)/2;
+ nav.scrollTo({left:scroll,behavior:reduced.matches?'instant':'smooth'});
+ s.inert=false;s.hidden=false;
+ s.style.setProperty('--travel',was<0?'0%':back?'-7%':'7%');
+ s.className='sheet arrive';
+ view.scrollTo(0,0);fit(s);
+ mini.querySelector('use').setAttribute('href','#v'+i+'draw');track();
+ if(info.id==='secuencia')s.querySelector('svg').setCurrentTime(0);
+ syncMotion();
+}
+const meter=$('play').querySelector('b');
+function play(on){
+ playing=on;elapsed=0;start=performance.now();
+ if(playing&&index===pages.length-1)go(0);
+ const name=playing?'Pausar':'Reproducir';
+ $('play').setAttribute('aria-pressed',String(on));
+ $('play').setAttribute('aria-label',name+' recorrido');
+ $('play').title=name+' recorrido (espacio)';
+ $('play').querySelector('span').textContent=name;
+ $('play').querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zM12 3h4v14h-4z':'M4 3Q4 1 6 2L18 9Q19.5 10 18 11L6 18Q4 19 4 17Z');
+ clearInterval(timer);meter.style.transform='scaleX(0)';
+ if(!playing)return;
+ if(zoomed)zoom(false);
+ timer=setInterval(()=>{
+   if(document.hidden||printing)return;
+   const t=(elapsed+performance.now()-start)/stepTime;
+   if(!reduced.matches)meter.style.transform='scaleX('+Math.min(1,t)+')';
+   if(t>=1)index===pages.length-1?play(false):go(index+1);
+ },75);
+}
+function zoom(on){
+ if(on&&playing)play(false);
+ zoomed=on;
+ view.classList.toggle('zoom',on);
+ $('zoom').classList.toggle('selected',on);
+ $('zoom').setAttribute('aria-pressed',String(on));
+ const name=on?'Ajustar diagrama':'Ampliar diagrama';
+ $('zoom').setAttribute('aria-label',name);$('zoom').title=name+' (Z)';
+ $('zoom').querySelector('path').setAttribute('d','M16 16l5 5m-14-10.5h7'+(on?'':'m-3.5-3.5v7'));
+ view.scrollTo((view.scrollWidth-view.clientWidth)/2,(view.scrollHeight-view.clientHeight)/2);track();
+}
+async function full(){
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen();
+   else await document.documentElement.requestFullscreen();
+ }catch{$('full').title='Usa F11 para ampliar la ventana'}
+}
+$('full').hidden=!document.fullscreenEnabled;
+document.addEventListener('fullscreenchange',()=>{
+ const isFull=!!document.fullscreenElement;
+ const name=isFull?'Salir de pantalla completa':'Pantalla completa';
+ $('full').title=name+' (F)';$('full').setAttribute('aria-label',name);
+ $('full').querySelector('path').setAttribute('d',isFull?'M4 9h5V4m0 16v-5H4m16-6h-5V4m0 16v-5h5':'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5');
+});
+$('play').onclick=()=>play(!playing);
+$('prev').onclick=()=>go(index-1);
+$('next').onclick=()=>go(index+1);
+$('zoom').onclick=()=>zoom(!zoomed);
+$('full').onclick=full;
+view.addEventListener('click',e=>{
+ const b=e.target.closest('[data-page]');
+ if(b)go(indices[b.dataset.page]);
+});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||printing)return;
+ const key=e.key.toLowerCase();
+ if((key==='enter'||key===' ')&&e.target.closest('[data-page]')){
+    e.preventDefault();go(indices[e.target.closest('[data-page]').dataset.page]);return;
+ }
+ if(key===' '&&e.target.closest('button'))return;
+ switch(key){
+ case 'arrowright':case 'pagedown':go(index+1);break;
+ case 'arrowleft':case 'pageup':go(index-1);break;
+ case 'home':go(0);break;
+ case 'end':go(pages.length-1);break;
+ case ' ':if(!e.repeat)play(!playing);break;
+ case 'f':if(!e.repeat&&document.fullscreenEnabled)full();break;
+ case 'z':if(!e.repeat)zoom(!zoomed);break;
+ case 'escape':if(zoomed)zoom(false);if(playing)play(false);break;
+ default:return;
+ }
+ e.preventDefault();
+});
+let swipe;
+view.addEventListener('touchstart',e=>{
+ swipe=!zoomed&&view.scrollWidth<=view.clientWidth+1&&e.touches.length===1?e.touches[0]:null;
+},{passive:true});
+view.addEventListener('touchend',e=>{
+ if(!swipe||e.touches.length)return;
+ const dx=swipe.clientX-e.changedTouches[0].clientX,dy=swipe.clientY-e.changedTouches[0].clientY;
+ if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(index+Math.sign(dx));
+ swipe=null;
+},{passive:true});
+window.addEventListener('hashchange',()=>go(indexFromHash(),false));
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)elapsed+=performance.now()-start;
+ else start=performance.now();
+ syncMotion();
+});
+reduced.addEventListener('change',syncMotion);
+window.addEventListener('beforeprint',()=>{
+ printing=true;elapsed+=performance.now()-start;
+ sections.forEach(s=>{s.hidden=false;fit(s)});syncMotion();
+});
+window.addEventListener('afterprint',()=>{
+ printing=false;start=performance.now();
+ sections.forEach((s,i)=>s.hidden=i!==index);syncMotion();
+});
+go(indexFromHash(),false);
+</script>
+</body>
+</html>
