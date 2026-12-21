@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AsesorIA · Sistema visual</title>
+<style>
+:root{--ink:#000;--paper:#faf7f3;--white:#fff;--accent:#e93cac;--accent-ink:#861851;--accent-wash:#f8e4f0;--muted:#584e53;--rule:#ded1d8;--control-edge:#8b7b84;font:100%/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{margin:0}header{background:var(--ink);color:var(--white);border-bottom:3px solid var(--accent);padding:1rem 0}
+main,header div{width:min(100% - 3rem,68rem);margin:auto}header div{font-size:1.25rem;font-weight:750;letter-spacing:-.03em}
+main{padding:4rem 0}h1,h2,p{margin:0}h1{font-size:2.3rem;line-height:1.14;letter-spacing:-.035em}h2{font-size:1rem}p{max-width:68ch;color:var(--muted);margin-top:.7rem}
+ul{list-style:none;padding:0;display:grid;gap:.65rem;grid-template-columns:repeat(auto-fit,minmax(6.75rem,1fr));margin:2rem 0 3rem}
+li,small{font-size:.875rem}li:before{content:'';display:block;background:var(--sample);height:5rem;border:1px solid var(--rule);margin-bottom:.45rem}
+small{display:block;color:var(--muted)}section{display:grid;grid-template-columns:2fr 1fr;gap:3rem}article{padding:1rem;background:var(--white);border-radius:.65rem;border:1px solid var(--rule)}
+footer{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem}b{color:var(--accent-ink)}footer span{display:grid;place-items:center;border:1px solid var(--control-edge);padding:.45rem .85rem;min-height:2.75rem;border-radius:.4rem;font-weight:700}footer span:first-child{border-color:var(--accent-ink);background:var(--accent)}aside{border-top:1px solid;padding-top:.95rem}
+@media(max-width:46rem){section{grid-template-columns:1fr}h1{font-size:1.875rem}}
+</style></head><body><header><div>AsesorIA</div></header><main>
+<h1>Una interfaz para consultar evidencia</h1><p>Vista de referencia del chat. La fuente es <strong>src/asesoria/static/chat.css</strong>.</p>
+<ul aria-label="Colores del chat">
+<li style="--sample:var(--ink)">ink<small>#000</small></li>
+<li style="--sample:var(--paper)">paper<small>#faf7f3</small></li>
+<li style="--sample:var(--white)">white<small>#fff</small></li>
+<li style="--sample:var(--accent)">accent<small>#e93cac</small></li>
+<li style="--sample:var(--accent-ink)">accent-ink<small>#861851</small></li>
+<li style="--sample:var(--accent-wash)">accent-wash<small>#f8e4f0</small></li>
+<li style="--sample:var(--muted)">muted<small>#584e53</small></li>
+<li style="--sample:var(--rule)">rule<small>#ded1d8</small></li>
+<li style="--sample:var(--control-edge)">control-edge<small>#8b7b84</small></li>
+</ul>
+<section><article><h2>¿Qué riesgos menciona Apple en su reporte anual?</h2><p>Las fuentes aparecen junto a la respuesta para que el asesor pueda revisar el documento original.</p><p><b>Apple · Form 10-K · Item 1A</b></p><footer aria-label="Muestras de controles"><span>Consultar</span><span>Nueva sesión</span></footer></article>
+<aside><h2>Lectura y controles</h2><p>system-ui · 16 px / 1,55<br>Título 2,3 rem · apoyo 0,875 rem<br>Controles desde 44 px · foco de 3 px</p><p>Separación por líneas y espacio. Sin sombras ni animaciones.</p></aside></section>
+</main></body></html>
