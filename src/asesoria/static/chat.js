@@ -15,6 +15,23 @@
   const chatStatus = document.querySelector('#chat-status');
   const transcript = document.querySelector('#transcript');
   const examples = document.querySelectorAll('[data-example]');
+  const ideas = document.querySelector('#ideas');
+
+  connection.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && connection.open) {
+      connection.open = false;
+      document.querySelector('#access-toggle').focus();
+    }
+  });
+  connection.addEventListener('focusout', event => {
+    if (event.relatedTarget && !connection.contains(event.relatedTarget)) connection.open = false;
+  });
+  question.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !send.disabled) return composer.requestSubmit();
+  });
 
   const profiles = { conservative: 'Conservador', moderate: 'Moderado', aggressive: 'Agresivo' };
   const disconnected = 'Conéctate al piloto para enviar una consulta.';
@@ -358,12 +375,15 @@
     reply.append(turnFeedback(current, result.interaction), metrics(result.interaction));
     turn.append(reply);
     transcript.append(turn);
+    ideas.open = false;
+    turn.scrollIntoView?.({ block: 'start' });
   }
 
   for (const example of examples) {
     example.addEventListener('click', () => {
       if (sending) return;
-      question.value = example.textContent.trim();
+      question.value = example.getAttribute('data-example') || example.textContent.trim();
+      if (transcript.children.length) ideas.open = false;
       question.focus();
     });
   }
@@ -387,6 +407,8 @@
       const path = `/sessions/${pathSegment(result?.session_id)}`;
       session = { path, bearer };
       transcript.textContent = '';
+      ideas.open = true;
+      connection.open = false;
       const dollars = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 }).format(Number(profile.budget_usd));
       connectionStatus.textContent = `Sesión activa. ${profiles[profile.risk]} · USD ${dollars}.`;
       chatStatus.textContent = 'Ya puedes enviar una consulta.';
@@ -405,6 +427,7 @@
     if (!session || sending) return;
     disconnect('Sesión reiniciada en este navegador.');
     transcript.textContent = '';
+    ideas.open = true;
     question.value = '';
     chatStatus.textContent = disconnected;
     token.focus();

@@ -3,52 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AsesorIA · Mesa de investigación</title>
+  <title>AsesorIA · Chat de inversiones</title>
   <link rel="stylesheet" href="/assets/chat.css">
   <script defer src="/assets/chat.js"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <span class="wordmark"><span class="brand-mark" aria-hidden="true"></span>AsesorIA</span>
-      <span class="pilot-label">Piloto privado</span>
-    </div>
-  </header>
-  <main class="desk">
-    <section aria-labelledby="greeting">
-      <h1 id="greeting">Hola, soy AsesorIA.</h1>
-      <p class="intro">Consulta reportes, compara activos y explora sus riesgos con fuentes verificables.</p>
-      <ul class="suggestions" aria-label="Preguntas sugeridas">
-        <li>
-          <button type="button" data-example>
-            ¿Qué riesgos menciona Apple en su último reporte anual?
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-          </button>
-        </li>
-        <li>
-          <button type="button" data-example>
-            Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-          </button>
-        </li>
-      </ul>
-      <div id="transcript" role="log" aria-label="Conversación de investigación"></div>
-      <form class="composer" id="composer">
-        <label for="question">Tu consulta</label>
-        <textarea id="question" placeholder="Pregunta por un activo, un reporte o un riesgo…" maxlength="2000" rows="2" required></textarea>
-        <div class="composer-footer">
-          <p class="support" id="chat-status" role="status">Conéctate al piloto para enviar una consulta.</p>
-          <button class="primary" id="send" type="submit">Consultar
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 11 16-7-7 16-2-7-7-2Zm7 2 9-9"/></svg>
-          </button>
-        </div>
-      </form>
-      <p class="support disclaimer">Esto no constituye asesoría financiera real.</p>
-      <noscript><p class="support">Activa JavaScript para conectarte y enviar consultas.</p></noscript>
-    </section>
-    <aside aria-label="Acceso y alcance de AsesorIA" class="rail">
+      <span class="wordmark">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path stroke-width="3.2" d="M3 16V9m6 11V5m6 12V8m6 5V3"/></svg>AsesorIA
+      </span>
+      <span class="pilot-label">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6ZM9 12l2 2 4-5"/></svg>Solo simulación
+      </span>
       <details id="connection" class="connection">
-        <summary>Acceso al piloto</summary>
+        <summary id="access-toggle">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+          <span class="access-label">Acceso al piloto</span><span class="session-label">Mi sesión</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="access-panel">
         <p id="connection-status" class="support" role="status"></p>
         <form id="connect-form" autocomplete="off">
           <label for="token">Token de acceso</label>
@@ -66,16 +40,60 @@
           <button class="primary" id="connect" type="submit">Conectar</button>
         </form>
         <button class="secondary" id="reset" type="button" hidden>Reiniciar sesión</button>
+        </div>
       </details>
-      <section class="scope">
-        <h2>Qué puedes consultar</h2>
-        <p>Reportes públicos, comparación de activos e idoneidad simulada.</p>
-      </section>
-      <section class="scope">
-        <h2>Operaciones</h2>
-        <p>Para simular una compra, escribe «Compra 1 MSFT». Si recibes una propuesta, revisa el costo y confirma o cancela con los botones. El chat no ejecuta órdenes.</p>
-      </section>
-    </aside>
+    </div>
+  </header>
+  <main class="desk">
+    <div class="welcome">
+      <h1>Hola, soy AsesorIA.</h1>
+      <p class="intro">¿Qué quieres analizar hoy?</p>
+    </div>
+    <div id="transcript" role="log" aria-label="Conversación de investigación" tabindex="0"></div>
+    <form class="composer" id="composer">
+      <textarea id="question" aria-label="Tu consulta" aria-describedby="chat-status" rows="1" maxlength="2000" required
+        placeholder="Pregunta por un activo, un reporte o un riesgo…"></textarea>
+      <button class="primary" id="send" type="submit" aria-label="Consultar" title="Consultar (Enter). Mayús + Enter para otra línea.">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+      </button>
+    </form>
+    <p class="support" id="chat-status" role="status"></p>
+    <details id="ideas" open>
+      <summary>Sugerencias</summary>
+      <div class="shortcuts" role="group" aria-label="Consultas rápidas">
+        <button type="button" data-example="¿Cuál es la cotización de MSFT y qué tendencia muestran sus cierres recientes?">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l7-7 4 4 7-8m-6 0h6v6"/></svg>Cotización
+        </button>
+        <button type="button" data-example="¿Qué noticias recientes hay sobre NVDA? Incluye la fecha y la fuente.">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20h14V4H5v14q0 2-2 2m0 0q-1 0-1-2V8h3M9 8h6m-6 4h6m-6 4h3"/></svg>Noticias
+        </button>
+        <button type="button" data-example="¿Es adecuado invertir en NVDA según mi perfil de riesgo? Explica los límites de la política simulada.">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18v-3a9 9 0 1 1 18 0v3M12 15l5-5"/><circle cx="12" cy="15" r="1.6"/></svg>Mi perfil
+        </button>
+        <button type="button" data-example="¿Qué riesgos y comisiones menciona el prospecto del fondo mutuo Blum Cash Soles en Perú?">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 8 12 3l10 5H2Zm3 3v6m5-6v6m4-6v6m5-6v6M2 20h20"/></svg>Fondos de Perú
+        </button>
+      </div>
+      <ul class="suggestions" aria-label="Preguntas sugeridas">
+        <li><button type="button" data-example>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H5V3Zm7 0v6h6M9 13h6m-6 4h4"/></svg>
+          ¿Qué riesgos menciona Apple en su último reporte anual?
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+        </button></li>
+        <li><button type="button" data-example>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19h18M6 15v-5m6 5V4m6 11V7"/></svg>
+          Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+        </button></li>
+        <li><button type="button" data-example>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 8H5a2 2 0 1 1 0-4h12v4M3 6v12q0 2 2 2h15V8m0 4h-5v4h5"/></svg>
+          Compra 5 acciones de MSFT.
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg>
+        </button></li>
+      </ul>
+    </details>
+    <noscript>Activa JavaScript para conectarte y enviar consultas.</noscript>
   </main>
+  <footer class="support disclaimer">Solo simulación. El chat no envía órdenes. Esto no constituye asesoría financiera real.</footer>
 </body>
 </html>

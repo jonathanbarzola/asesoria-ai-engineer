@@ -6,9 +6,12 @@ Open `/` on the running [local API](../README.md) for the Spanish research desk.
 
 1. Open **Acceso al piloto** and enter the configured pilot API bearer. Do not put it in the chat, in a URL, or on a shared screen.
 2. Choose a risk profile and USD budget before connecting. The default is an example: moderate, USD 10,000. The server binds the profile to the session, regardless of what a chat message says. To change it, use **Reiniciar sesión**, then connect with the new profile.
-3. Use **Consultar** to send a question. Try the [original research questions](demo.md):
+3. Use the **Consultar** arrow or Enter to send. Shift+Enter starts a new line. The four shortcuts (**Cotización**, **Noticias**, **Mi perfil**, **Fondos de Perú**) and these [original scenarios](demo.md) only fill an editable draft:
    - ¿Qué riesgos menciona Apple en su último reporte anual?
    - Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?
+   - Compra 5 acciones de MSFT.
+
+The full-screen chat keeps the composer below the scrollable conversation. After a response, reopen **Sugerencias** for all seven prompts. **Mi sesión** in the header contains session details and reset. Access and profile settings are separate from the chat; no shortcut can confirm a trade.
 
 An unsuccessful request leaves the draft available. After an unauthorized or missing/expired session error, connect again and submit the draft only if you still want to send it. The browser does not retry automatically; a missing reply does not prove the server never received the request. Reset clears the local transcript, draft, and connection; it does not revoke the bearer or delete server-side records.
 

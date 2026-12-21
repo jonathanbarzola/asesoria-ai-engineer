@@ -5,9 +5,9 @@ An independent Spanish-language **investment research desk**, not a broker conso
 ## Direction
 
 - Use black `#000000` for the masthead and main ink, off-white `#FAF7F3` for the canvas, and fuchsia `#E93CAC` sparingly for primary actions and a small abstract mark. No corporate logo, stock photography, or claim of affiliation. Black on fuchsia is roughly 5.7:1; the darker accent is used for small link text and focus rings.
-- Put the Spanish greeting and example questions before authentication. Examples fill and focus the composer without sending. Keep pilot access in a separate, collapsible rail; on small screens the rail reflows below the main content and is reachable from the composer.
+- The [full-screen conversation](design/asesoria-chat/01-conversacion.html) supersedes the two-column desk. Start with the Spanish greeting, centered composer, four capability shortcuts and three scenario prompts. All suggestions fill and focus an editable draft without sending. The header holds the access panel. In conversation, keep the composer at the bottom and the seven prompts available through **Sugerencias**.
 - Separate user turn, answer, primary sources and feedback. Put per-turn intent, usage, latency and tool count behind **Detalles técnicos**. Never turn an unavailable count into a zero. Vote selection changes only after acknowledgement.
-- Use explicit focus rings, labeled controls, status announcements, and text plus icons. At narrow widths use one column, and give the primary composer action the full width. The front end neither requests nor exposes a trade decision.
+- Use visible focus, labeled controls, status announcements and an accessible send arrow. Compact screens keep one reading column and two shortcut columns. Only the authenticated, session-bound Paper controls can confirm or cancel an eligible proposal.
 
 ## Verification scope
 

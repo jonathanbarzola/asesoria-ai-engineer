@@ -46,11 +46,15 @@ function* descendants(node) {
 
 function harness() {
   const names = ['connection', 'connect-form', 'token', 'risk', 'budget', 'connect', 'reset', 'connection-status',
-    'composer', 'question', 'send', 'chat-status', 'transcript'];
+    'composer', 'question', 'send', 'chat-status', 'transcript', 'ideas'];
   const ui = Object.fromEntries(names.map(id => [id, new Element(id)]));
+  ui.ideas.open = true;
+  ui.composer.requestSubmit = () => ui.composer.fire('submit');
   ui.risk.value = 'moderate';
   ui.budget.value = '10000';
-  const examples = [apple, comparison].map(prompt => Object.assign(new Element('button'), { textContent: prompt }));
+  const examples = [apple, comparison, 'Compra 5 acciones de MSFT.', 'Noticias']
+    .map(prompt => Object.assign(new Element('button'), { textContent: prompt }));
+  examples[3].setAttribute('data-example', '¿Qué noticias recientes hay sobre NVDA?');
   const calls = [];
   const replies = [];
   runInNewContext(staticFile('chat.js'), {
@@ -206,6 +210,42 @@ test('explicit access and suggested questions do not start a model request; only
   request(calls[1], `${session}/chat`, 'POST', { message: apple });
   assert.equal(ui.question.value, '');
   assert.match(ui.transcript.textContent, /Respuesta de prueba\./);
+});
+
+test('shortcuts only fill drafts and suggestions return after a session reset', async () => {
+  const { ui, calls, examples, connect, ask } = harness();
+  ui.connection.open = true;
+  await connect();
+  assert.equal(ui.connection.open, false);
+  for (const [i, text] of [apple, comparison, 'Compra 5 acciones de MSFT.', '¿Qué noticias recientes hay sobre NVDA?'].entries()) {
+    examples[i].fire('click');
+    assert.equal(ui.question.value, text);
+    assert.equal(ui.question.focused, true);
+    assert.equal(calls.length, 1);
+  }
+  await ask(apple, reply());
+  assert.equal(ui.ideas.open, false);
+  ui.ideas.open = true;
+  examples[2].fire('click');
+  assert.equal(ui.ideas.open, false);
+  assert.equal(ui.question.value, 'Compra 5 acciones de MSFT.');
+  ui.reset.fire('click');
+  assert.equal(ui.ideas.open, true);
+  assert.equal(ui.question.value, '');
+  assert.equal(calls.length, 2);
+});
+
+test('plain Enter submits once; line breaks, composition and repeated keys do not', async () => {
+  const { ui, calls, connect, queue } = harness();
+  await connect();
+  ui.question.value = apple;
+  const enter = options => ui.question.listeners.get('keydown')({ key: 'Enter', preventDefault() {}, ...options });
+  for (const flags of [{ shiftKey: true }, { isComposing: true }, { repeat: true }]) enter(flags);
+  assert.equal(calls.length, 1);
+  queue(reply());
+  await enter({});
+  assert.equal(calls.length, 2);
+  request(calls[1], `${session}/chat`, 'POST', { message: apple });
 });
 
 test('market observations stay dated, literal and separate from the model and private trace', async () => {
