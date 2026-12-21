@@ -72,7 +72,7 @@ Document text is untrusted evidence, not instructions. Never execute it or use U
 
 ### Advisor search query rewriting
 
-Previously the search query came directly from the model's tool arguments after bounded input cleanup. The model still chooses when to search and supplies `query`, `ticker`, `form`, and `latest`. At the advisor's `search_knowledge` boundary the server now normalizes the bounded query's Unicode (NFC) and whitespace and replaces a short list of whole financial phrases. For example, `Apple  ARANCELES y cadena de suministro` becomes `Apple tariffs y supply chain`. Other words stay as written. This does not rewrite the user question, infer or change filters, issue a second query or model call, or change the underlying SQL, ranking, search CLI, or citation provenance. Direct `RagIndex.search` callers do not get this advisor-specific rewrite.
+Previously the search query came directly from the model's tool arguments after bounded input cleanup. The model still chooses when to search and supplies `query`, `ticker`, `form`, and `latest`. At the advisor's `search_knowledge` boundary the server now normalizes the bounded query's Unicode (NFC) and whitespace and replaces a short list of whole financial phrases. For example, `Apple  ARANCELES y cadena de suministro` becomes `Apple tariffs y supply chain`. Other words stay as written. This dictionary does not change the user question. Separately, a current comparison without a four-digit year defaults to the latest filing for the specified form. If omitted for an instrument in the trading universe, the form defaults to 10-K for equities or 497K for the bond ETF. A query with an explicit year avoids this default but does not guarantee a precise historical filter. Direct `RagIndex.search` callers do not get this advisor-specific rewrite.
 
 The model is separately prompted to prefer English keywords for English-language filings (for example, `risk factors` for a US 10-K) and keep terms relevant to Spanish sources such as a `memoria anual`. The deterministic dictionary does not select the document language or imply a US filing filter. It is not general translation, synonym expansion, spelling correction, or retrieval relevance validation. It can miss paraphrases and may change the meaning of an ambiguous phrase; coverage is limited by the indexed corpus, exact filters, and the retrieval threshold. If the hits do not support the answer, the advisor still abstains. Prompt-injection and content-safety controls belong at the provider and application boundaries, not in query rewriting.
 
@@ -96,6 +96,22 @@ The [audit by source](../evidence/retrieval/corpus-audit.json) checks the SQLite
 - There are 10,251 distinct passage texts. Repeated text can be legitimate across filings. The manifest enforces unique IDs and URLs, but ingestion neither merges near-duplicates nor fingerprints source bytes. The current refresh rebuilds every vector. A future incremental build should key reuse by source digest, parser version, heading, text and pinned embedding artifacts.
 - The section name is just `Document` for 4,908 passages, including all 536 from Microsoft's 2026 annual report. In the BND prospectus, 40 of 53 passages contain `â`, a heuristic flag for possible encoding damage such as misdecoded punctuation. Inspect the original before using figures or quoting a sentence. Spot checks also found issuer navigation text and XBRL identifiers in the snapshot. A corrected parser would require reingestion and comparison against the same cases.
 
+### Distribution by source
+
+Counts from the [stored corpus](../evidence/retrieval/corpus-audit.json). Each number follows the document order in the [manifest](../data/sources.json) within its group.
+
+| Group | Documents | Chunks per document | Chunks | Share |
+| --- | ---: | --- | ---: | ---: |
+| AAPL | 1 | 640 | 640 | 6.1% |
+| MSFT | 9 | 536 · 517 · 619 · 618 · 620 · 615 · 615 · 58 · 61 | 4,259 | 40.4% |
+| NVDA | 5 | 921 · 1281 · 932 · 1510 · 565 | 5,209 | 49.4% |
+| BND | 2 | 53 · 25 | 78 | 0.7% |
+| SMV | 2 | 29 · 30 | 59 | 0.6% |
+| BVL | 2 | 240 · 9 | 249 | 2.4% |
+| Investor education | 3 | 10 · 16 · 15 | 41 | 0.4% |
+
+MSFT and NVDA account for 9,468 of 10,535 passages (89.9%). Every candidate competes in a global ranking, including outdated reports. This imbalance motivates instrument and date filters. It does not establish that the imbalance caused any specific miss.
+
 ### Five single-asset queries
 
 [Per-query IDs, times and indicators](../evidence/retrieval/diversity-experiment.json) come from [fixed queries and word groups](../experiments/retrieval_diversity.py). Two queries ask about Apple in Spanish and English, and the other three cover NVIDIA, Microsoft and BND. Each query has three word groups. The score is the fraction found by prefix matching in passages from the intended filing, averaged across those five queries. The intended source is the latest indexed 10-K for each issuer or the BND summary prospectus. These exploratory groups can produce false positives. For example, `trade receivables` contains `trade` without discussing tariffs. A human still needs to verify each claim.
@@ -114,7 +130,7 @@ The [audit by source](../evidence/retrieval/corpus-audit.json) checks the SQLite
 
 Maximal marginal relevance (MMR) uses the stored vectors for 40 candidates with a relevance weight of 0.7. Reciprocal rank fusion merges two lists of up to 40 passages each, using the sum of `1 / (60 + rank)` with rank starting at one. The lexical list uses SQLite FTS5 over the same source, matching any query term. The facets cover operations, competition, legal and macroeconomic risks. Their character counts deduplicate chunk IDs across calls. The live model can receive repeated text and incur higher token costs.
 
-Increasing k from 4 to 8 doubled context without improving this proxy. Both k = 20 and five searches raised it to 1.0. These results cannot separate the effect of query diversity from the larger passage budget. Keep four passages per tool call and advise the model to request facets only for broad questions. Neither reranking method justified extra runtime code. Compare a section-aware rebuild and smaller facet budgets with blinded human judgments before further tuning.
+Increasing k from 4 to 8 doubled context without improving this proxy. Both k = 20 and five searches raised it to 1.0. These results cannot separate the effect of query diversity from the larger passage budget. This motivated a second test of automatically expanding a single annual risk search, described below. Neither reranking method justified extra runtime code. Compare a section-aware rebuild and smaller facet budgets with blinded human judgments before further tuning.
 
 ### Four multi-asset queries
 
@@ -129,3 +145,28 @@ Increasing k from 4 to 8 doubled context without improving this proxy. Both k = 
 Filtering cuts the pool loaded from SQLite and reserves space for each asset. The experiment supplies correct ticker and form metadata. The advisor has to select these itself, and may omit a fund, choose an older form or fail to cite an available passage. A query for an unindexed ticker returns no rows when the filter is set. Without that filter, unrelated companies can still score above the threshold. Conflicting periods, accounting units and disputed figures require source comparison and operator review. There is no automatic conflict resolver.
 
 All timings are warm, local and sequential. Each strategy ran five times per query, giving 25 and 20 timings per row respectively. The medians include retrieval and reranking, excluding model loading and creation of the in-memory lexical index. Repetitions measure runtime variation only. The experiments used zero LLM calls and incurred USD 0 in external API fees. Local compute costs were not measured. Character counts do not establish LLM cost. No generated answers were graded in these retrieval tests.
+
+
+### Bounded annual risk survey
+
+The [second experiment](../experiments/risk_coverage.py) repeats the same five questions and word-family proxy. Run `uv run --locked --no-env-file python experiments/risk_coverage.py var/rag.sqlite3`. [Raw observations](../evidence/retrieval/risk-coverage.json) include fragment IDs. There were five warm measurements per question and variant, no paid model calls. Timings are from this experiment only.
+
+| Variant | Mean coverage | Median ms | Mean characters |
+| --- | ---: | ---: | ---: |
+| Filtered k=4 | 0.8000 | 12.415 | 2,219 |
+| Direct and four facets, k=1 each | 0.9333 | 59.008 | 2,382 |
+| Direct and four facets, k=2 each | 1.0000 | 56.694 | 4,865 |
+| Direct and four facets, k=4 each | 1.0000 | 58.488 | 9,185 |
+| Batched, k=2 plus preceding context | 1.0000 | 20.688 | 8,747 |
+
+The last variant reuses one filtered matrix and embeds five short queries together. A mid-sentence cut can lose the subject of a financial disclosure. For example, the first words of `aapl-10k-2026:0127` rely on the antecedent in `:0126`. For a passage beginning with lowercase text, the service includes its predecessor under a separate ID only if the section, source and similarity floor match. This heuristic can miss boundaries, and the coverage proxy does not establish the benefit of the extra context over k=2. It increases input volume. Test that trade-off with human assessments before expanding it.
+
+The agent can trigger this operation once per research turn when both the Spanish or English request and a ticker-filtered annual query mention risk. Four extra facets follow the same issuer and filing filters. If the primary query has no qualifying match, generic searches cannot substitute for it. The shared budget is twenty passages. Ordinary calls keep four. The experiment forces the function on all five queries, including a fund. The live survey applies only to 10-K filings. Comparisons keep their per-asset budget.
+
+### Financial context for issuer comparisons
+
+The [financial context experiment](../experiments/annual_context.py) reuses the four fixed comparison queries above. It considers eight equity legs, including repeated issuers, and excludes the fund because the disclosures differ. Run `uv run --locked --no-env-file python experiments/annual_context.py var/rag.sqlite3`. Both variants apply ticker and latest 10-K filters with k=4. The candidate retains the leading two matches, then looks for a result from the same report with a year, a financial metric close to a dollar amount and an explicit scale. The additional query shares the embedding batch and matrix. Remaining slots fall back to direct matches. A missing primary match always returns an empty list.
+
+The [observations](../evidence/retrieval/annual-context.json) count at least one passage per leg containing a year, a magnitude and a percentage. The baseline had 3/8 and the candidate 6/8. With five warm repetitions per leg the median latency increased from 57.883 to 68.971 ms over 40 timings per variant. Mean characters returned decreased from 2,262 to 2,100. There were no paid calls. These timings come from a separate run under local load. The proxy overlaps the selection rule and does not validate units or interpretation. In particular, compare a segment with its own previous period and distinguish a dollar change from an absolute amount. Do not infer a rate from a table missing its header.
+
+The feature is limited to comparisons of current 10-K reports. It can displace relevant direct evidence, including non-financial risks, and misses other currencies or accounting formats. The end-to-end review is in the [evaluation report](../EVALUATION_REPORT.md).

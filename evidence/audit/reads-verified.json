@@ -1,0 +1,145 @@
+{
+  "transport": "in-process ASGI",
+  "trading": false,
+  "samples": [
+    {
+      "case": "apple-annual-risks",
+      "utc": "2026-12-21T07:23:11.159591+00:00",
+      "asgi_ms": 9679.54,
+      "http": 200,
+      "tools": [
+        {
+          "tool": "search_knowledge",
+          "duration_ms": 4742.397,
+          "status": "ok",
+          "symbol": "AAPL"
+        }
+      ],
+      "sources": [
+        "aapl-10k-2026:0118",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0120",
+        "aapl-10k-2026:0121",
+        "aapl-10k-2026:0126",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0138",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0145",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0164",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0216",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0218",
+        "aapl-10k-2026:0289",
+        "aapl-10k-2026:0290",
+        "aapl-10k-2026:0293",
+        "aapl-10k-2026:0294"
+      ],
+      "result": {
+        "intent": "research",
+        "outcome": "answered",
+        "input_tokens": 5943,
+        "output_tokens": 472,
+        "latency_ms": 9669,
+        "tool_calls": 1,
+        "feedback_enabled": false
+      },
+      "answer": "Apple menciona varios riesgos en su último reporte anual, entre ellos: riesgos macroeconómicos y de la industria como condiciones económicas globales y regionales adversas que afectan la confianza y gasto del consumidor, volatilidad financiera y riesgos en la cadena de suministro internacional; riesgos asociados a nuevas estrategias de negocio, inversiones y adquisiciones que pueden implicar desafíos regulatorios, gastos inesperados y posibles pérdidas; competencia intensa en mercados globales con presión en precios y márgenes; riesgos en la construcción y operación de centros de datos, incluyendo restricciones comerciales, limitaciones de recursos y regulaciones ambientales; fluctuaciones en tipos de cambio que afectan costos y márgenes; riesgos crediticios y de liquidez en inversiones; y riesgos derivados de restricciones comerciales internacionales que pueden afectar disponibilidad y costos de productos y componentes. Estos riesgos pueden afectar materialmente el negocio, resultados financieros y precio de las acciones de Apple.\n\nEsto no constituye asesoría financiera real."
+    },
+    {
+      "case": "moderate-opportunities",
+      "utc": "2026-12-21T07:24:23.482831+00:00",
+      "asgi_ms": 10327.14,
+      "http": 200,
+      "tools": [
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.289,
+          "status": "ok",
+          "symbol": "MSFT"
+        },
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.046,
+          "status": "ok",
+          "symbol": "NVDA"
+        },
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.025,
+          "status": "ok",
+          "symbol": "BND"
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 1057.24,
+          "status": "ok",
+          "symbol": "BND",
+          "as_of": "2026-12-18T21:00:13.350736Z",
+          "bars": "9",
+          "headlines_available": false
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 1071.116,
+          "status": "ok",
+          "symbol": "MSFT",
+          "as_of": "2026-12-18T21:00:02.017827Z",
+          "bars": "9",
+          "headlines_available": true
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 1080.633,
+          "status": "ok",
+          "symbol": "NVDA",
+          "as_of": "2026-12-18T21:00:02.429171Z",
+          "bars": "9",
+          "headlines_available": true
+        },
+        {
+          "tool": "search_knowledge",
+          "duration_ms": 119.001,
+          "status": "ok",
+          "symbol": "MSFT"
+        },
+        {
+          "tool": "search_knowledge",
+          "duration_ms": 172.173,
+          "status": "ok",
+          "symbol": "NVDA"
+        },
+        {
+          "tool": "search_knowledge",
+          "duration_ms": 202.011,
+          "status": "ok",
+          "symbol": "BND"
+        }
+      ],
+      "sources": [
+        "msft-10k-2026:0141",
+        "msft-10k-2026:0081",
+        "msft-10k-2026:0477",
+        "nvda-10k-2026:0103",
+        "nvda-10k-2026:0135",
+        "nvda-10k-2026:0500",
+        "nvda-10k-2026:0145",
+        "bnd-prospectus-2026:0001",
+        "bnd-prospectus-2026:0053",
+        "bnd-prospectus-2026:0004",
+        "bnd-prospectus-2026:0029"
+      ],
+      "result": {
+        "intent": "comparison",
+        "outcome": "answered",
+        "input_tokens": 9274,
+        "output_tokens": 821,
+        "latency_ms": 10318,
+        "tool_calls": 9,
+        "feedback_enabled": false
+      },
+      "answer": "Microsoft (MSFT) es una empresa tecnológica con fuerte enfoque en inteligencia artificial y servicios en la nube, generando ingresos diversificados en plataformas y aplicaciones. NVIDIA (NVDA) es líder en computación acelerada y AI, con una amplia oferta de hardware y software para múltiples industrias, incluyendo gaming y data centers. El ETF Vanguard Total Bond Market (BND) busca replicar un índice amplio de bonos, ofreciendo diversificación y menor volatilidad que acciones. En cuanto a idoneidad, puedes invertir hasta 3,500 USD en MSFT y NVDA cada uno, y hasta 10,000 USD en BND. MSFT muestra tendencia bajista reciente, NVDA al alza, y BND con tendencia estable y ligera alza. MSFT y NVDA son opciones de crecimiento con mayor riesgo, mientras BND es más conservador, adecuado para perfil moderado buscando balance. La asignación dependerá de tu preferencia entre crecimiento y estabilidad.\n\nPolítica simulada del servidor (perfil moderado): BND: elegible, exposición máxima USD 10000.00; MSFT: elegible, exposición máxima USD 3500.00; NVDA: elegible, exposición máxima USD 3500.00.\n\nMuestra de mercado. Verifica la vigencia antes de usarla.\nBND · cotización ask USD 70.88 (2026-12-18T21:00:13.350736Z) · 0.35 % entre 9 cierres · sin cobertura de prensa\nMSFT · cotización ask USD 467.99 (2026-12-18T21:00:02.017827Z) · -5.16 % entre 9 cierres · 3 titulares\nNVDA · cotización ask USD 147.51 (2026-12-18T21:00:02.429171Z) · 8.92 % entre 9 cierres · 3 titulares\n\nEsto no constituye asesoría financiera real."
+    }
+  ]
+}

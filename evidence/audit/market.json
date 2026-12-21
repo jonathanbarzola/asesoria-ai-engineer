@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-21T06:42:16.176203+00:00",
+  "transport": "MCPStdioTool",
+  "server": "alpaca-mcp-server==2.4.1",
+  "trading": false,
+  "startup_ms": 3514.94,
+  "samples": [
+    {
+      "symbol": "MSFT",
+      "elapsed_ms": 1409.16,
+      "quote_as_of": "2026-12-18T21:00:02.017827Z",
+      "bars": 9,
+      "headlines": 3
+    },
+    {
+      "symbol": "NVDA",
+      "elapsed_ms": 441.93,
+      "quote_as_of": "2026-12-18T21:00:02.429171Z",
+      "bars": 9,
+      "headlines": 3
+    },
+    {
+      "symbol": "BND",
+      "elapsed_ms": 459.27,
+      "quote_as_of": "2026-12-18T21:00:13.350736Z",
+      "bars": 9,
+      "headlines": null
+    }
+  ]
+}

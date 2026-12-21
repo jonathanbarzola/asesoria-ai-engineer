@@ -14,7 +14,7 @@ An unsuccessful request leaves the draft available. After an unauthorized or mis
 
 ## Read sources and rate the answer
 
-A response shows source titles, sections, report dates and source/fragment IDs. Only credential-free HTTPS citations are clickable. Expand the technical details for the interaction ID and tool outcomes in completion order. The panel omits tool arguments and payloads.
+A response shows source titles, sections, report dates and source/fragment IDs. Open **Ver fragmento recuperado** to inspect a passage matched to both its source and chunk in this turn. Long reference lists are collapsed. **Titulares de mercado por instrumento** shows the external sample and missing coverage. The page renders excerpts and headlines as plain text. Only credential-free HTTPS citations are clickable. Expand the technical details for tool outcomes in completion order and duration. Keep the nested interaction and order identifiers closed during screen sharing. They remain in the authenticated response and DOM. This display choice does not provide access control.
 
 When Paper is enabled, a pending proposal has a separate decision panel. Review the quantity, limit, maximum cost, DAY duration, trading hours and expiry before choosing. Only an explicit click can post this decision. Chat text and votes cannot authorize it. Buttons lock on the first decision. After an uncertain result use **Consultar estado** for a read-only update. Keep the session open and follow the [operator procedure](paper-trading.md).
 

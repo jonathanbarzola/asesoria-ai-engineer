@@ -2,24 +2,26 @@
 
 Ask **“¿Qué riesgos menciona Apple en su último reporte anual?”** and inspect the filing, section, report date and retrieved passage behind the answer. AsesorIA combines a searchable collection of US and Peruvian financial documents with optional Alpaca market reads. If the evidence is insufficient, the assistant should say so rather than invent a source.
 
-This is an independent, single-operator engineering pilot, not a financial product. **Esto no constituye asesoría financiera real.** Trading is off by default. Chat can prepare a simulated purchase only when Paper trading is explicitly enabled; it cannot submit an order.
+This is a single-operator engineering pilot. **Esto no constituye asesoría financiera real.** Trading is off by default. When enabled, a chat turn can create a pending proposal. The web interface has a separate, authenticated decision panel for the operator. A Paper fill remains unverified.
+
+[Summary](EXECUTIVE_SUMMARY.md) · [Requirements](REQUIREMENTS_MATRIX.md) · [Architecture and decisions](ARCHITECTURE.md) · [Evaluation](EVALUATION_REPORT.md) · [Latency and cost](PERFORMANCE_REPORT.md) · [Security](SECURITY.md)
 
 [Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#private-azure-deployment) · [Troubleshooting](#troubleshooting)
 
-**[Presentación ejecutiva · HTML en español](design/asesoria-defense/01-asesoria.html)** — use **Download raw file** on GitHub and open it locally. All ten slides, the Credicorp logo, official Azure icons and speaker notes are embedded. Use **← / →** to navigate and **N** to rehearse with notes. This is a case study, not a live demo or an endorsement.
+The [original presentation](design/asesoria-defense/01-asesoria.html) describes the earlier hosted pilot. Use the evaluation report for current results.
 
 ## Quick check without credentials
 
 Use **Python 3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first sync downloads the locked dependencies. No database server, frontend build, Azure account or broker account is required for this check.
 
 ```sh
-git clone https://github.com/jonathanbarzola/asesoria-ai-engineer.git
+git clone --branch codex/entrega-verificada https://github.com/jonathanbarzola/asesoria-ai-engineer.git
 cd asesoria-ai-engineer
 uv sync --locked
 uv run --locked --no-env-file python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
 ```
 
-Open `var/eval/fixture/evaluation.json` for the per-case reasoning and `evaluation.csv` in the same directory for the aggregate and case rows. Expect **six passes and zero submission attempts**. Compare with the checked-in [JSON](evidence/fixture/evaluation.json) and [CSV](evidence/fixture/evaluation.csv); generated proposal IDs can differ.
+Open `var/eval/fixture/evaluation.json` for the per-case reasoning and `evaluation.csv` in the same directory for the aggregate and case rows. Expect **six passes and zero submission attempts**. Compare with the checked-in [JSON](evidence/audit/fixture/evaluation.json) and [CSV](evidence/audit/fixture/evaluation.csv); generated proposal IDs can differ.
 
 **This tests the wiring, not the model.** It exercises the real orchestration and policy code with scripted model calls, synthetic retrieval and a controlled market and broker. It neither starts the chat nor provides answers to it. For an interview or live demo, use the next section.
 
@@ -76,7 +78,7 @@ curl -i -X POST http://127.0.0.1:8000/sessions -H 'Content-Type: application/jso
 
 Expect `200` for health and `401` for anonymous session creation. Neither proves that inference works. A successful authenticated `POST /sessions` returns `201`; then ask a new question. See [HTTP examples and response fields](docs/advisor.md#routes).
 
-### 4. Inspect the evidence, not just the prose
+### 4. Inspect the evidence
 
 | Try in the chat | What to check |
 | --- | --- |
@@ -85,7 +87,7 @@ Expect `200` for health and `401` for anonymous session creation. Neither proves
 | ¿Es idóneo comprar acciones de NVDA con mi perfil conservador? | Start a conservative session. Distinguish the simulated eligibility rule from facts in the issuer filing. |
 | ¿Qué tiempo hará mañana? | Expect a local refusal without model or tool usage. |
 
-Expand **Detalles técnicos de la interacción** for intent, outcome, latency, token counts and tool calls. A proven local turn uses zero tokens; unknown usage is not zero. With telemetry enabled, a second vote replaces the first after the server acknowledges it. See the [web guide](docs/web.md) and [live walkthrough](docs/demo.md).
+Open **Ver fragmento recuperado** to inspect the text of a cited passage. **Titulares de mercado por instrumento** shows dated headlines when available. Expand **Detalles técnicos de la interacción** for intent, outcome, latency, token counts and tool calls. Keep private identifiers collapsed while sharing your screen. A proven local turn uses zero tokens; unknown usage is not zero. With telemetry enabled, a second vote replaces the first after the server acknowledges it. See the [web guide](docs/web.md) and [live walkthrough](docs/demo.md).
 
 ## How a turn works
 
@@ -103,7 +105,7 @@ flowchart LR
     API -->|Optional metrics and votes| Store[SQLite or Azure Tables]
 ```
 
-- **One bounded agent.** [The advisor](src/asesoria/advisor.py) runs a model/tool loop, not an autonomous trading team. It allows up to ten tool calls per turn and four excerpts per search. GPT-4.1 mini was chosen for tool support, latency and cost, not because a comparative benchmark established it as best.
+- **One bounded agent.** [The advisor](src/asesoria/advisor.py) permits ten tool calls per turn. An ordinary search returns up to four excerpts. Once per annual risk survey the backend can expand to four additional facets and neighboring context, capped at twenty distinct excerpts. GPT-4.1 mini supports the tool and JSON contracts. We have no comparative benchmark establishing model superiority.
 - **Local multilingual retrieval.** [The index](src/asesoria/rag.py) stores section-aware chunks and 384-dimensional vectors from `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. Spanish questions can retrieve English filings without a paid embedding endpoint. The [deterministic rewrite](docs/retrieval.md#advisor-search-query-rewriting) changes search text, not the user message or metadata filters.
 - **Server-owned evidence.** The server resolves citation IDs against successful searches from this turn. Without adequate evidence, the assistant can answer `no tengo información suficiente.` A valid citation proves provenance, not that every claim follows from it. Input and output checks are heuristic, not complete protection against prompt injection.
 - **Separate records.** Keep the retrieval index (`var/rag.sqlite3`), Paper state (`var/paper.sqlite3`) and local metrics (`var/interaction-metrics.sqlite3`) separate. Interaction metrics exclude prompts, answers, document excerpts and broker payloads. Protect private API traces separately. [Telemetry contract](docs/telemetry.md) · [Architecture](docs/architecture.md)
@@ -112,19 +114,20 @@ flowchart LR
 
 With Paper execution explicitly enabled, `Compra 5 acciones de MSFT.` can request a **pending proposal**. The server checks the exact ticker and whole quantity against the current instruction and [simulated suitability rules](docs/simulated-suitability.md). Neither a quoted document, a thumbs vote nor `Confirmo` in chat can authorize submission.
 
-Only a separate, authenticated `POST /sessions/{session_id}/orders/{order_id}/decision` can confirm or cancel the reviewed terms. The backend rechecks eligibility, market conditions, fresh pricing and exposure. **Submitted is not filled.** If the outcome is unknown, reconcile it before taking further action; do not retry blindly. See the [Paper operator guide](docs/paper-trading.md). No live-money trading is supported.
+The **Revisar compra en Alpaca Paper** panel shows quantity, limit, maximum cost, DAY terms, hours and expiry. Only an explicit decision posts to `/sessions/{session_id}/orders/{order_id}/decision`. The backend rechecks eligibility, market conditions, fresh pricing and exposure. To reconcile an uncertain result use **Consultar estado** (GET only). Never repeat a purchase on a timeout. Check `provider_status`, filled quantity and average price separately. See the [Paper operator guide](docs/paper-trading.md).
 
 ## What has been verified
 
 | Check | Observed result | What it establishes |
 | --- | --- | --- |
-| [Controlled evaluator](evidence/fixture/evaluation.json) | 6/6 passed, zero submissions | The scripted integration path, not LLM quality. |
+| [Controlled evaluator](evidence/audit/fixture/evaluation.json) | 6/6 passed, zero submissions | Scripted integration only. |
+| [Market adapter](evidence/audit/market.json) | All three dated IEX quotes and nine daily bars each. Headlines for MSFT and NVDA only | Separate read-only MCP test. The quotes had expired for trading. |
 | [Real document retrieval](evidence/retrieval/snapshot-smoke.json) | Rank-one hits for Apple Item 1A, BND prospectus and an SMV fund | Search on the indexed snapshot, not an end-to-end chat answer. |
 | [Real Azure OpenAI turn](evidence/azure/apple-json-mode.json) | Four Apple Item 1A citations in 10.663 s | One authenticated response, not complete risk coverage. |
 | [Azure Tables](evidence/azure/experience-table.json) | First-turn metric persisted; replacement vote read back | Persistence across the storage boundary, not durable chat sessions. |
 | [Alpaca from Azure](docs/azure.md#enable-optional-alpaca-paper-market-reads) | Dated MSFT quote and ten daily bars; news unavailable | Actual market adapter access. No order was sent. |
 
-**Known gaps:** the full hosted run on `c08dbed` passed **3 of 6** cases, with three failures and no provider errors. The pending MSFT proposal, unsupported private forecast and confirmation-injection cases passed. Apple risk coverage, the multi-instrument comparison and conservative suitability did not. The browser comparison with “un ETF de bonos” returned eight MSFT/NVDA citations but none for BND. A [more specific follow-up](docs/presentation.md#when-a-comparison-omits-the-fund) naming BND returned nine verified references across all three instruments. Neither turn replaces the six-case evaluation. The [evaluation history](docs/evaluation.md) separates the hosted results from the controlled integration tests; the [Ollama CPU probe](evidence/llm-smoke/evaluation.json) records a timeout, not a successful alternative.
+The [original Azure run](evidence/audit/historical/evaluation.json) passed **3/6**. Two final runs with the real model and index, controlled market and a non-submitting broker passed **5/6 and 4/6**. Both runs on ten [additional questions](evidence/audit/holdout-final/run-1/evaluation.json) passed **5/10**. See the [case-by-case comparison](evidence/audit/case_status.csv), [failure analysis](EVALUATION_REPORT.md) and [separate API checks with real market access](evidence/audit/reads-final.json). An accepted citation only establishes its origin. A pending order is not a fill.
 
 ### Run tests and evaluate a real model
 
@@ -145,7 +148,7 @@ Read the failure reasons, case counts and each metric's denominator `n`. The [si
 
 ## Private Azure deployment
 
-The [deployment runbook](docs/azure.md) covers building the non-root Linux image with its index, deploying by digest to internal Azure Container Apps, and checking [Azure OpenAI identity](deploy/containerapp.json) and [table-scoped access](deploy/telemetry.json). The pilot uses managed identity for Azure services, secret references for the pilot token and optional Alpaca credentials, HTTPS, zero to one replica and disabled trading. A public source repository does **not** make the service Internet-accessible.
+The [deployment runbook](docs/azure.md) covers building the non-root Linux image with its index, deploying by digest to internal Azure Container Apps, and checking [Azure OpenAI identity](deploy/containerapp.json) and [table-scoped access](deploy/telemetry.json). The reference configuration uses managed identity, secret references, internal HTTPS, zero to one replica and disabled trading. **The last ARM inspection differed from this template.** Verify effective ingress, authentication, Paper settings and storage before starting any rehearsal. Do not use the same Paper account from separate databases.
 
 This version uses one bearer for one operator. Session IDs separate state, not tenants. A restart or scale-to-zero discards in-memory sessions. Do not expose this configuration as multi-user authentication.
 
@@ -161,4 +164,4 @@ This version uses one bearer for one operator. Session IDs separate state, not t
 
 For a technical discussion, start with the [defense guide](docs/presentation.md).
 
-**Time invested:** about 75 minutes measured for the initial implementation, automation, local provider probes and deployment preparation. The subsequent corpus expansion, Azure rollout, testing and presentation were not timed separately. The repository history spans December 19–20, 2026 (Lima); elapsed calendar time is not a measure of hours worked.
+**Time invested** was about 75 minutes measured for the initial implementation, automation, local provider probes and deployment preparation. The subsequent corpus expansion, Azure rollout, testing and presentation were not timed separately. A separate audit started at 01:35 Lima on December 21, 2026. About 90 minutes elapsed through verification of the audit branch, including parallel tests and provider waits. Total person-hours were not recorded.

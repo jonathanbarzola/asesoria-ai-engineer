@@ -1,0 +1,68 @@
+{
+  "observed_utc": "2026-12-21T07:03:17.7330567Z",
+  "scope": "project group, ARM read-only metadata",
+  "resources": [
+    {
+      "kind": "OpenAI",
+      "region": "eastus2",
+      "resource": "Microsoft.CognitiveServices/accounts",
+      "sku": "S0"
+    },
+    {
+      "kind": null,
+      "region": "eastus2",
+      "resource": "Microsoft.ContainerRegistry/registries",
+      "sku": "Basic"
+    },
+    {
+      "kind": null,
+      "region": "eastus2",
+      "resource": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "sku": null
+    },
+    {
+      "kind": null,
+      "region": "eastus2",
+      "resource": "Microsoft.App/managedEnvironments",
+      "sku": null
+    },
+    {
+      "kind": null,
+      "region": "eastus2",
+      "resource": "Microsoft.App/containerApps",
+      "sku": null
+    },
+    {
+      "kind": "StorageV2",
+      "region": "eastus2",
+      "resource": "Microsoft.Storage/storageAccounts",
+      "sku": "Standard_LRS"
+    },
+    {
+      "kind": "StorageV2",
+      "region": "eastus2",
+      "resource": "Microsoft.Storage/storageAccounts",
+      "sku": "Standard_LRS"
+    }
+  ],
+  "deployment": {
+    "model": "gpt-4.1-mini",
+    "rateLimits": [
+      {
+        "count": 20.0,
+        "key": "request",
+        "period": 60.0
+      },
+      {
+        "count": 20000.0,
+        "key": "token",
+        "period": 60.0
+      }
+    ],
+    "sku": "GlobalStandard",
+    "state": "Succeeded",
+    "units": 20,
+    "version": "2025-04-14"
+  },
+  "note": "Resource types and deployment only. Ingress and trading flags differ from the template. Recheck privately before use."
+}

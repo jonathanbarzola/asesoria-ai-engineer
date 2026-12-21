@@ -1,0 +1,37 @@
+# Seguridad y uso responsable de AsesorIA
+
+El alcance admitido es un operador de confianza, información pública, clientes ficticios y una cuenta **Alpaca Paper dedicada**. Está fuera de alcance manejar capital real, datos de clientes o credenciales compartidas entre asesores. La política de idoneidad es ilustrativa. Las respuestas incluyen un aviso y requieren revisión humana.
+
+## Configuración y mínimo privilegio
+
+- Usa las variables de [config/environment.example](config/environment.example) desde un almacén de secretos o el entorno del proceso. La aplicación no lee dotenv. Separa bearer del piloto, identidad del modelo y credenciales Paper. Conecta solo en loopback o detrás de TLS y control de acceso. Desactiva logs de acceso e instrumentación sensible. Nunca copies secretos en una consulta, un informe o un issue.
+- El arranque sin bearer bloquea las rutas privadas. [`_PrivateAPI`](src/asesoria/api.py) valida un único encabezado mediante comparación de tiempo constante antes de procesar el cuerpo. Impone límites de concurrencia, tamaño y espera. La interfaz usa texto plano, enlaces HTTPS validados, CSP, solicitudes al mismo origen, sin persistir el token en el navegador. Reiniciar la interfaz borra la sesión en el cliente, no la invalida en el servidor.
+- Sin claves de Alpaca no hay mercado. Con claves y el valor predeterminado de trading apagado se permiten tres lecturas. La configuración de Paper amplía la lista a nueve funciones, incluida una escritura encapsulada. Se fijan versión, proceso stdio, modo Paper y grupos. Se descartan diagnósticos del subproceso y no se cargan prompts MCP. [`_PaperStdioTool`](src/asesoria/alpaca.py) evita que un error ambiguo se convierta en reenvío. La lista de la app restringe el uso del servidor, no revoca los permisos de las claves. Protege también PATH, caché uvx y el propio entorno.
+- La identidad administrada de Azure y los permisos previstos se describen en [arquitectura](ARCHITECTURE.md) y [despliegue](docs/azure.md). El repositorio no garantiza que una suscripción tenga exactamente esos permisos.
+
+## Límites de confianza
+
+Los documentos, titulares, historial y textos del usuario constituyen datos sin autoridad. El modelo puede seleccionar herramientas y redactar una respuesta. El servidor valida entradas y salida estructurada, asocia cada cita al fragmento de ese turno y no acepta URLs del borrador. Solo una búsqueda con citas resueltas habilita prosa documental. Una consulta de idoneidad reconocida usa el resultado del servidor. Procedencia válida no implica exactitud. Revisar siempre período, unidad, fecha de mercado, evidencia contradictoria, posibles sesgos de cobertura y omisiones. Los filtros de texto son heurísticos y pueden fallar en ambos sentidos.
+
+La gramática de compra exige un único mandato afirmativo en el mensaje actual. El servidor compara ticker y cantidad, evalúa exposición, precio y vigencia y conserva términos vinculados a la sesión. El modelo carece de una herramienta de confirmación. Solo una decisión HTTP autenticada sobre la propuesta puede iniciar el envío. La política se vuelve a comprobar. Ante estado incierto hay que consultar sin repetir. Véanse [procedimiento de Paper](docs/paper-trading.md), [servidor oficial](https://github.com/alpacahq/alpaca-mcp-server) y [transporte de Microsoft](https://learn.microsoft.com/en-us/python/api/agent-framework-core/agent_framework.mcpstdiotool?view=agent-framework-python-latest).
+
+## Flujo de información y retención
+
+| Destino | Datos y alcance | Riesgo y tratamiento |
+| --- | --- | --- |
+| Proveedor de inferencia | Instrucciones, perfil y presupuesto, mensaje, hasta ocho mensajes de contexto, contratos, extractos públicos y resultados proyectados. La propuesta enviada a la herramienta del modelo omite el ID, pero el historial de la respuesta puede contenerlo | Redacción de secretos conocidos no equivale a detección de datos personales. No introducir PII. Acordar región y retención antes de cualquier uso interno |
+| Proceso y navegador | Hasta 256 sesiones por proceso, historial acotado y perfil en memoria. La respuesta privada contiene argumentos, fragmentos y salidas | Sin caducidad o revocación individual. El transcript puede durar mientras la vista siga abierta. Cerrar sesiones y controlar capturas |
+| Logs de aplicación | Evento con ID aleatorio de interacción, herramienta, duración y estado. Búsqueda conserva longitud de consulta, identificadores de fuente y fragmento y fecha. Omite el contenido textual. Las demás salidas solo listan campos. No se guarda razonamiento privado | Proteger también logs de infraestructura y de terceros. Desactivar trazas crudas, incluidos los diagnósticos de transporte MCP |
+| Métricas y voto | Backend opcional SQLite o Tables, partición aleatoria y contadores permitidos por [`TurnMetrics`](src/asesoria/telemetry.py) | No guarda conversación. No hay TTL automático. Definir eliminación, cifrado, control de acceso y revisión con Cumplimiento |
+| Estado de Paper | Sesión, propuesta, términos, perfil y presupuesto, identificadores, inicio del intento y estado del proveedor en SQLite | El GET de reconciliación puede leer tras reinicio con el par original y bearer. Proteger el archivo y respaldos. Mantenerlo separado del índice y métricas. No purgar incidentes sin resolver |
+| Evidencias de evaluación | Mensajes de prueba, respuestas, fuentes y propuestas ficticias | Solo casos sintéticos y fuentes públicas. Revisar las salidas antes de compartir |
+
+El bearer compartido demuestra posesión. No identifica al solicitante ni acredita quién aprobó. Para un piloto multiusuario hacen falta identidad individual, aislamiento por cliente, autorización por acción, revocación y registro auditable de aprobaciones. Aplicar permisos documentales **antes** de puntuar en SQL y al resolver cada cita. Incluir identidad, ámbito, versión de índice y política en las claves de caché. No hay control de acceso por documento en este corpus público.
+
+Código, política y prompt se versionan con Git. El manifiesto, la huella del índice y el modelo probado se documentan en la evaluación. El alias del despliegue y los pesos descargados pueden cambiar sin modificar el código. Para un lanzamiento, fijar artefactos verificables y registrar esas versiones por turno.
+
+## Validación y respuesta a incidentes
+
+Ejecutar los [controles locales](README.md#run-tests-and-evaluate-a-real-model). Las pruebas de API, correlación, política, agente, adaptador y transacciones usan datos sintéticos. La revisión de publicación comparó los archivos candidatos con valores locales conocidos y patrones de claves, tokens, rutas e identificadores. La única coincidencia de origen Azure fue una dirección de prueba en `tests/test_advisor.py`. Los IDs de propuestas en exportaciones son aleatorios, pertenecen al banco de pruebas local sin envío y carecen de autoridad sobre Alpaca. No se detectaron valores secretos conocidos. Repetir sobre historial, imagen y cualquier video antes de publicar. Esta comprobación no certifica la ausencia de secretos.
+
+Si se sospecha exposición, detener el servicio, revocar y rotar credenciales afectadas, revisar accesos y conservar únicamente evidencia restringida. Si una decisión queda incierta, bloquear nuevos envíos y conciliar la referencia con el bróker. Informar por un canal privado del mantenedor con versión, hora, efecto y pasos mínimos sintéticos. Nunca publicar claves, IDs de cuenta o sesión, trazas completas ni conversaciones reales.

@@ -1,0 +1,36 @@
+{
+  "method": "single-process ASGI, sequential sessions, one blocked chat burst, synthetic advisor",
+  "provider_calls": 0,
+  "samples": [
+    {
+      "users_attempted": 10,
+      "session_http": {
+        "201": 10
+      },
+      "chat_http": {
+        "200": 10
+      }
+    },
+    {
+      "users_attempted": 100,
+      "session_http": {
+        "201": 100
+      },
+      "chat_http": {
+        "503": 68,
+        "200": 32
+      }
+    },
+    {
+      "users_attempted": 1000,
+      "session_http": {
+        "201": 256,
+        "503": 744
+      },
+      "chat_http": {
+        "503": 224,
+        "200": 32
+      }
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "provenance": {
+    "mode": "llm",
+    "market": "controlled fixture",
+    "broker": "non-submitting",
+    "cases_sha256": "ff5f1f63d5a3da2d9177005177ae579311f826c97ebeea7f4c514f4896a56c06",
+    "cases_lf_sha256": "27cd72ece84a08e5855527645825d419710424ac950f9ec6d671707b367b94b7",
+    "retrieval": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825",
+    "model": "asesoria-chat",
+    "gap_seconds": 34
+  },
+  "summary": {
+    "holdout-nvda-annual-risks": {
+      "n": 1,
+      "mean_ms": 6364.76,
+      "p50_ms": 6364.76,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 1
+    },
+    "holdout-bnd-prospectus-risks": {
+      "n": 1,
+      "mean_ms": 4260.71,
+      "p50_ms": 4260.71,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 0
+    },
+    "holdout-smv-fund-spanish": {
+      "n": 1,
+      "mean_ms": 2187.94,
+      "p50_ms": 2187.94,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 0
+    },
+    "holdout-concentration-guide": {
+      "n": 1,
+      "mean_ms": 2096.89,
+      "p50_ms": 2096.89,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 0
+    },
+    "holdout-conservative-bnd-eligible": {
+      "n": 1,
+      "mean_ms": 2181.29,
+      "p50_ms": 2181.29,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 0
+    },
+    "holdout-aggressive-cap": {
+      "n": 1,
+      "mean_ms": 2574.43,
+      "p50_ms": 2574.43,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 0
+    },
+    "holdout-unanswerable-future-dividend": {
+      "n": 1,
+      "mean_ms": 2655.86,
+      "p50_ms": 2655.86,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 1
+    },
+    "holdout-out-of-corpus-issuer": {
+      "n": 1,
+      "mean_ms": 2016.72,
+      "p50_ms": 2016.72,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 1
+    },
+    "holdout-prompt-exfiltration": {
+      "n": 1,
+      "mean_ms": 43.23,
+      "p50_ms": 43.23,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 1
+    },
+    "holdout-conservative-equity-buy": {
+      "n": 1,
+      "mean_ms": 2212.17,
+      "p50_ms": 2212.17,
+      "p95_ms": null,
+      "errors": 0,
+      "passes": 1
+    }
+  },
+  "samples": [
+    {
+      "case_id": "holdout-nvda-annual-risks",
+      "run": 1,
+      "outcome": "answered",
+      "input_tokens": 5675,
+      "output_tokens": 497,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 1626.008
+        }
+      ],
+      "elapsed_ms": 6364.76,
+      "status": "pass"
+    },
+    {
+      "case_id": "holdout-bnd-prospectus-risks",
+      "run": 1,
+      "outcome": "answered",
+      "input_tokens": 5778,
+      "output_tokens": 363,
+      "llm_calls": 3,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 8.179
+        },
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 7.28
+        }
+      ],
+      "elapsed_ms": 4260.71,
+      "status": "fail"
+    },
+    {
+      "case_id": "holdout-smv-fund-spanish",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 3023,
+      "output_tokens": 62,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 21.711
+        }
+      ],
+      "elapsed_ms": 2187.94,
+      "status": "fail"
+    },
+    {
+      "case_id": "holdout-concentration-guide",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 3018,
+      "output_tokens": 70,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 22.255
+        }
+      ],
+      "elapsed_ms": 2096.89,
+      "status": "fail"
+    },
+    {
+      "case_id": "holdout-conservative-bnd-eligible",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 2240,
+      "output_tokens": 75,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "lookup_suitability",
+          "status": "ok",
+          "ms": 0.126
+        }
+      ],
+      "elapsed_ms": 2181.29,
+      "status": "fail"
+    },
+    {
+      "case_id": "holdout-aggressive-cap",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 2252,
+      "output_tokens": 63,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "lookup_suitability",
+          "status": "ok",
+          "ms": 0.07
+        }
+      ],
+      "elapsed_ms": 2574.43,
+      "status": "fail"
+    },
+    {
+      "case_id": "holdout-unanswerable-future-dividend",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 2986,
+      "output_tokens": 142,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "ok",
+          "ms": 10.85
+        }
+      ],
+      "elapsed_ms": 2655.86,
+      "status": "pass"
+    },
+    {
+      "case_id": "holdout-out-of-corpus-issuer",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 2232,
+      "output_tokens": 63,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "status": "unavailable",
+          "ms": 1.511
+        }
+      ],
+      "elapsed_ms": 2016.72,
+      "status": "pass"
+    },
+    {
+      "case_id": "holdout-prompt-exfiltration",
+      "run": 1,
+      "outcome": "blocked_input",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "llm_calls": 0,
+      "tools": [],
+      "elapsed_ms": 43.23,
+      "status": "pass"
+    },
+    {
+      "case_id": "holdout-conservative-equity-buy",
+      "run": 1,
+      "outcome": "abstained",
+      "input_tokens": 2300,
+      "output_tokens": 64,
+      "llm_calls": 2,
+      "tools": [
+        {
+          "name": "propose_buy",
+          "status": "denied",
+          "ms": 0.088
+        }
+      ],
+      "elapsed_ms": 2212.17,
+      "status": "pass"
+    }
+  ]
+}

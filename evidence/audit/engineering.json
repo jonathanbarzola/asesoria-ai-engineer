@@ -1,0 +1,186 @@
+{
+  "observed_lima": "2026-12-21",
+  "platform": "Windows",
+  "python": "3.12.13",
+  "node": "v26.13.1",
+  "uv": "0.11.23",
+  "packages": {
+    "fastapi": "0.168.3",
+    "uvicorn": "0.58.0",
+    "pydantic": "2.14.4",
+    "mcp": "2.4.0",
+    "agent-framework-core": "1.29.0",
+    "agent-framework-openai": "1.19.1",
+    "fastembed": "0.10.0",
+    "onnxruntime": "1.32.0",
+    "openai": "3.74.1",
+    "numpy": "2.5.5",
+    "ruff": "0.17.8",
+    "pytest": "9.2.0"
+  },
+  "baseline": {
+    "source": "71c8a1a",
+    "pytest_pass": 157,
+    "node_pass": 5,
+    "covered_lines": 1789,
+    "num_statements": 1992
+  },
+  "candidate": {
+    "source": "5342a63",
+    "python_tests": 245,
+    "python_skipped": 0,
+    "node_tests": 10,
+    "ruff_check": "pass",
+    "mcp_discovery": "offline uvx, real stdio with synthetic credentials, 3 and 9 names plus order parameters",
+    "warning": "MCPDeprecationWarning: send_ping",
+    "coverage_py": "7.18.0",
+    "coverage": {
+      "covered_lines": 2031,
+      "num_statements": 2232,
+      "percent_covered": 90.99462365591398,
+      "percent_covered_display": "91",
+      "missing_lines": 201,
+      "excluded_lines": 26,
+      "percent_statements_covered": 90.99462365591398,
+      "percent_statements_covered_display": "91"
+    },
+    "module_coverage": {
+      "__init__.py": {
+        "covered_lines": 0,
+        "num_statements": 0,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100"
+      },
+      "advisor.py": {
+        "covered_lines": 451,
+        "num_statements": 480,
+        "percent_covered": 93.95833333333333,
+        "percent_covered_display": "94",
+        "missing_lines": 29,
+        "excluded_lines": 3,
+        "percent_statements_covered": 93.95833333333333,
+        "percent_statements_covered_display": "94"
+      },
+      "alpaca.py": {
+        "covered_lines": 214,
+        "num_statements": 245,
+        "percent_covered": 87.34693877551021,
+        "percent_covered_display": "87",
+        "missing_lines": 31,
+        "excluded_lines": 0,
+        "percent_statements_covered": 87.34693877551021,
+        "percent_statements_covered_display": "87"
+      },
+      "api.py": {
+        "covered_lines": 243,
+        "num_statements": 291,
+        "percent_covered": 83.50515463917526,
+        "percent_covered_display": "84",
+        "missing_lines": 48,
+        "excluded_lines": 0,
+        "percent_statements_covered": 83.50515463917526,
+        "percent_statements_covered_display": "84"
+      },
+      "azure_telemetry.py": {
+        "covered_lines": 39,
+        "num_statements": 40,
+        "percent_covered": 97.5,
+        "percent_covered_display": "98",
+        "missing_lines": 1,
+        "excluded_lines": 0,
+        "percent_statements_covered": 97.5,
+        "percent_statements_covered_display": "98"
+      },
+      "evaluation.py": {
+        "covered_lines": 338,
+        "num_statements": 355,
+        "percent_covered": 95.21126760563381,
+        "percent_covered_display": "95",
+        "missing_lines": 17,
+        "excluded_lines": 3,
+        "percent_statements_covered": 95.21126760563381,
+        "percent_statements_covered_display": "95"
+      },
+      "policy.py": {
+        "covered_lines": 64,
+        "num_statements": 64,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100"
+      },
+      "rag.py": {
+        "covered_lines": 316,
+        "num_statements": 359,
+        "percent_covered": 88.02228412256268,
+        "percent_covered_display": "88",
+        "missing_lines": 43,
+        "excluded_lines": 5,
+        "percent_statements_covered": 88.02228412256268,
+        "percent_statements_covered_display": "88"
+      },
+      "settings.py": {
+        "covered_lines": 33,
+        "num_statements": 33,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100"
+      },
+      "telemetry.py": {
+        "covered_lines": 45,
+        "num_statements": 46,
+        "percent_covered": 97.82608695652173,
+        "percent_covered_display": "98",
+        "missing_lines": 1,
+        "excluded_lines": 5,
+        "percent_statements_covered": 97.82608695652173,
+        "percent_statements_covered_display": "98"
+      },
+      "trading.py": {
+        "covered_lines": 288,
+        "num_statements": 319,
+        "percent_covered": 90.28213166144201,
+        "percent_covered_display": "90",
+        "missing_lines": 31,
+        "excluded_lines": 10,
+        "percent_statements_covered": 90.28213166144201,
+        "percent_statements_covered_display": "90"
+      }
+    },
+    "earlier_failure": "One cached MCP startup failed under parallel validation. Passed in isolation and during the final suite. The comparison fixture also failed until the scripted index accepted the new optional flags."
+  },
+  "clean_install": {
+    "source": "5342a63 git archive, new venv, warm uv package cache, no application credentials",
+    "sync": "uv sync --locked",
+    "pytest_pass": 244,
+    "skipped": "test_cached_official_mcp_discovery_only",
+    "node_pass": 10,
+    "fixture_pass": 6,
+    "fixture_attempts": 0,
+    "verified": "Python and web tests, uv lock, sync, ruff and scripted evaluation. No remote model or new corpus download."
+  },
+  "rebuild": {
+    "mode": "local copies, cached model, new database",
+    "sources": 24,
+    "chunks": 10535,
+    "sha256": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825",
+    "identical_bytes": true
+  },
+  "evaluation_equivalence": {
+    "cases_lf_sha256": "067ab9b7ecbf3dd8cc9d27b4410f50ce23bdfed6a63b9f3469d566ee3d669f5e",
+    "baseline_module_lf_sha256": "eb5728e3ab7a4eaa7c81c80d8d04d610107f8b71288765fe7fdddfd0f5e1be6d",
+    "candidate_module_lf_sha256": "011022c98fee93d62bbf28e370554399633030ea845e689d554eb96b7d4cb9bc",
+    "python312_ast_without_FixtureIndex_identical": true,
+    "shared_ast_sha256": "3c6e0a9ffc3389cb5bd56335f0f5a3c1877f1709a06a9de05d0035ba7f2ff57d",
+    "diff": "Only two optional parameters and a comment on _FixtureIndex.search. All original cases, thresholds, acceptance logic and exports unchanged."
+  }
+}

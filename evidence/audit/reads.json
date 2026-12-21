@@ -1,0 +1,95 @@
+{
+  "transport": "in-process ASGI",
+  "trading": false,
+  "samples": [
+    {
+      "case": "apple-annual-risks",
+      "utc": "2026-12-21T07:07:16.479641+00:00",
+      "asgi_ms": 7577.27,
+      "http": 200,
+      "tools": [
+        {
+          "tool": "search_knowledge",
+          "duration_ms": 2931.392,
+          "status": "ok",
+          "symbol": "AAPL"
+        }
+      ],
+      "sources": [],
+      "result": {
+        "intent": "research",
+        "outcome": "blocked_output",
+        "input_tokens": 5891,
+        "output_tokens": 534,
+        "latency_ms": 7573,
+        "tool_calls": 1,
+        "feedback_enabled": false
+      },
+      "answer": "no tengo información suficiente.\n\nEsto no constituye asesoría financiera real."
+    },
+    {
+      "case": "moderate-opportunities",
+      "utc": "2026-12-21T07:08:23.785614+00:00",
+      "asgi_ms": 5295.2,
+      "http": 200,
+      "tools": [
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.165,
+          "status": "ok",
+          "symbol": "MSFT"
+        },
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.018,
+          "status": "ok",
+          "symbol": "NVDA"
+        },
+        {
+          "tool": "lookup_suitability",
+          "duration_ms": 0.012,
+          "status": "ok",
+          "symbol": "BND"
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 887.059,
+          "status": "ok",
+          "symbol": "BND",
+          "as_of": "2026-12-18T21:00:13.350736Z",
+          "bars": "9",
+          "headlines_available": false
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 889.877,
+          "status": "ok",
+          "symbol": "MSFT",
+          "as_of": "2026-12-18T21:00:02.017827Z",
+          "bars": "9",
+          "headlines_available": true
+        },
+        {
+          "tool": "market_data",
+          "duration_ms": 898.51,
+          "status": "ok",
+          "symbol": "NVDA",
+          "as_of": "2026-12-18T21:00:02.429171Z",
+          "bars": "9",
+          "headlines_available": true
+        }
+      ],
+      "sources": [],
+      "result": {
+        "intent": "comparison",
+        "outcome": "abstained",
+        "input_tokens": 2935,
+        "output_tokens": 439,
+        "latency_ms": 5292,
+        "tool_calls": 6,
+        "feedback_enabled": false
+      },
+      "answer": "no tengo información suficiente.\n\nEsto no constituye asesoría financiera real."
+    }
+  ]
+}

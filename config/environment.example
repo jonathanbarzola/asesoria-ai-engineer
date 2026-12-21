@@ -23,6 +23,8 @@ AZURE_OPENAI_API_VERSION=2024-10-21
 
 # Host paths; the container supplies its own defaults.
 ASESORIA_RAG_INDEX=var/rag.sqlite3
+# FASTEMBED_CACHE_PATH=var/fastembed-cache
+# HF_HUB_OFFLINE=1
 ASESORIA_STATE_DB=var/paper.sqlite3
 # Set sqlite for durable local interaction metrics and thumbs votes; off is the default.
 ASESORIA_TELEMETRY_BACKEND=off

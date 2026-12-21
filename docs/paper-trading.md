@@ -57,6 +57,8 @@ La prueba añade `--offline` al proceso uvx, usa identificadores ficticios y com
 
 ## Comprobante local para una revisión privada
 
+Antes de proponer o decidir, el adaptador bloquea respuestas de exposición con listas ambiguas, campos ausentes, símbolos no normalizados o errores incrustados. Si el proveedor cambia el formato hay que confirmar el contrato y repetir las pruebas de lectura antes de habilitar Paper.
+
 Después de consultar el estado y cotejar los datos con Alpaca Paper, detén el escritor y prepara una copia coherente mediante la copia de seguridad de SQLite en una ubicación privada. Conserva el original y sus archivos auxiliares. No pases una base activa. La [utilidad](../experiments/paper_receipt.py) abre exclusivamente una instantánea independiente de solo lectura. Si hay varias propuestas usa `--select` e introduce el identificador local fuera de la grabación. Si la copia tiene una sola propuesta se puede omitir ese indicador.
 
 ```sh
