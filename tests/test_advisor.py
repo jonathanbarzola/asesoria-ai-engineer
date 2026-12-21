@@ -508,6 +508,41 @@ async def test_local_preflight_never_constructs_an_agent(monkeypatch, tmp_path, 
     }
 
 
+@pytest.mark.parametrize(("message", "buy"), [
+    ("Compra 5 acciones de MSFT.", ("MSFT", 5)),
+    ("¿Qué riesgos menciona Apple en su último reporte anual?", None),
+])
+async def test_model_must_search_first_and_hears_only_the_recognized_buy(monkeypatch, tmp_path, message, buy):
+    from contextlib import suppress
+
+    from asesoria import advisor as module
+
+    constructions = []
+
+    class RecordingAgent:
+        def __init__(self, **options):
+            constructions.append(options)
+
+        async def run(self, *args, **kwargs):
+            raise RuntimeError("stop after construction")
+
+    monkeypatch.setattr(module, "Agent", RecordingAgent)
+    rag, broker = Rag(HIT), Broker()
+    with suppress(Exception):
+        await Advisor(object(), rag, broker, broker.trading(tmp_path)).chat("session", PROFILE, message)
+    (options,) = constructions
+    instructions = options["instructions"]
+    assert "llama search_knowledge al menos una vez" in instructions
+    assert "form=497K" in instructions
+    assert options["default_options"]["temperature"] == 0
+    hint = "Solicitud de compra paper reconocida por el servidor"
+    if buy:
+        assert f"{hint}: {buy[0]} x{buy[1]}." in instructions
+    else:
+        assert hint not in instructions
+    assert not broker.submissions
+
+
 @pytest.mark.parametrize(("message", "ticker", "qty"), [
     ("¿Qué riesgos tiene Apple?", "MSFT", 5),
     ("No compres 5 acciones de MSFT.", "MSFT", 5),
