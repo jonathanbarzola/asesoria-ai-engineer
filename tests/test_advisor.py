@@ -781,3 +781,42 @@ async def test_parallel_searches_in_one_round_all_complete():
     assert [(row.tool, row.status) for row in result.trace] == [("search_knowledge", "ok")] * 4
     assert len(rag.searches) == 4
     assert result.citations and not result.insufficient
+
+
+@pytest.mark.parametrize(("question", "form", "latest"), [
+    ("Compara los riesgos de dos acciones.", "10-K", True),
+    ("Compara los riesgos de las acciones en 2021.", None, False),
+])
+async def test_comparison_defaults_and_dated_market_sample(question, form, latest):
+    script = Script(
+        [call("search_knowledge", query="operating risks", ticker="AAPL"),
+         call("market_data", symbol="AAPL")],
+        final("Apple identifica competencia.", HIT.chunk_id),
+    )
+    rag = Rag(HIT)
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, Broker(), None).chat(
+            "session", PROFILE, question,
+        )
+    assert rag.searches == [("operating risks", {
+        "ticker": "AAPL", "form": form, "latest": latest, "k": 4,
+    })]
+    # An undifferentiated price is not labelled as an executable ask.
+    assert "sin oferta fechada" in result.answer
+    assert "private-account-data" not in result.answer
+
+
+async def test_annual_risk_survey_is_bounded_to_one_search():
+    script = Script(
+        [call("search_knowledge", query="risk factors", ticker="MSFT", latest=True),
+         call("search_knowledge", query="market risks", ticker="MSFT", latest=True)],
+        final("Sin datos.", insufficient=True),
+    )
+    rag = Rag()
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, None, None).chat(
+            "session", PROFILE, "Resume los riesgos del reporte anual de Microsoft.",
+        )
+    assert sorted(kw["k"] for _, kw in rag.searches) == [4, 20]
+    assert sum(t.arguments.get("survey", False) for t in result.trace) == 1
+    assert result.insufficient and not result.citations

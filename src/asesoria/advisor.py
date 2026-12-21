@@ -54,6 +54,7 @@ MAX_HISTORY = 8  # individual user/assistant messages
 MAX_ANSWER = 2_000
 MAX_TOOLS = 10
 MAX_HITS = 4
+SURVEY_HITS = 20  # original + four facets, two anchors and at most one predecessor per anchor
 RUN_TIMEOUT = 55
 TOOL_TIMEOUT = 32  # the market adapter can perform three sequential reads
 SEARCH_WAIT = 10
@@ -90,15 +91,18 @@ exposición provienen solo de lookup_suitability (política simulada del servido
 de idoneidad se responde con ese resultado aunque no haya documentos que citar. Los datos
 de mercado provienen solo de market_data. Antes de declarar información insuficiente en una
 pregunta documental, llama search_knowledge al menos una vez.
-Para preguntas amplias sobre un documento (por ejemplo, qué riesgos menciona), además de la
-búsqueda directa haz búsquedas por facetas: riesgos operativos y de suministro; competencia y
-mercado; legales, regulatorios e internacionales; financieros y macroeconómicos. Resume las
-categorías encontradas y cita cada una.
+Para una visión general de riesgos anuales, el índice permite búsquedas por facetas. Pide
+el informe y sintetiza por categorías las exposiciones concretas de cada área, su causa
+y su efecto. Cita los fragmentos que respaldan cada categoría.
 Al comparar oportunidades, busca primero documentos por separado para cada emisor y fondo.
 Consulta también market_data y lookup_suitability por instrumento. Puedes agrupar llamadas
 independientes, hasta diez herramientas en total por turno. Contrasta fundamentos, precio
 con fecha, tendencia y noticias disponibles con la idoneidad del perfil. Cita cada instrumento
-y señala las lagunas. El servidor muestra la elegibilidad exacta, no la deduzcas del informe.
+y señala las lagunas. Distingue los datos fechados de una cotización vigente. Evita proponer
+una asignación de cartera si no la piden. Explica un dato operativo o financiero verificable
+del emisor y el efecto potencial de un titular cuando exista. No deduzcas solvencia,
+crecimiento ni volatilidad sin evidencia. Los topes de elegibilidad nunca son recomendaciones.
+El servidor muestra la elegibilidad exacta, no la deduzcas del informe.
 Para el último reporte anual de un emisor que reporta en 10-K, busca con ticker, form=10-K y latest=true.
 Para un fondo como BND, busca su prospecto con ticker y form=497K. Si el usuario pide un ETF
 de bonos sin indicar el ticker, el único en el catálogo es BND. Declara ese supuesto.
@@ -386,6 +390,29 @@ def _policy_note(profile: Profile, policy: dict[str, dict]) -> str:
     return f"Política simulada del servidor (perfil {risk}): " + "; ".join(rows) + "."
 
 
+def _market_note(trace: list[ToolTrace]) -> str:
+    """Label the observed sample, independently of the model's interpretation."""
+    observed = {}
+    for event in trace:
+        if event.tool != "market_data" or event.status != "ok":
+            continue
+        data = event.output
+        quote, daily, news = data["quote"], data["daily"], data["headlines"]
+        fields = []
+        if quote.get("timestamp") and quote.get("ask"):
+            fields.append(f"cotización ask USD {quote['ask']} ({quote['timestamp']})")
+        else:
+            fields.append("sin oferta fechada")
+        if "bars" in daily and "return_pct" in daily:
+            fields.append(f"{daily['return_pct']} % entre {daily['bars']} cierres")
+        fields.append(f"{len(news)} titulares" if isinstance(news, list) else "sin cobertura de prensa")
+        observed[data["ticker"]] = " · ".join(fields)
+    if not observed:
+        return ""
+    rows = [f"{name} · {row}" for name, row in sorted(observed.items())]
+    return "\n\nMuestra de mercado. Verifica la vigencia antes de usarla.\n" + "\n".join(rows)
+
+
 class Advisor:
     def __init__(
         self, client: OpenAIChatCompletionClient, rag: RagIndex, market: Market | None,
@@ -415,7 +442,7 @@ class Advisor:
         if not self._search_slots.acquire(timeout=SEARCH_WAIT):
             raise TimeoutError
         try:
-            return self.rag.search(**arguments, k=MAX_HITS)
+            return self.rag.search(**arguments, k=SURVEY_HITS if arguments.get("survey") else MAX_HITS)
         finally:
             self._search_slots.release()
 
@@ -485,6 +512,8 @@ class Advisor:
         tool_count = 0
         attempted_proposal = False
         policy: dict[str, dict] = {}  # server-owned suitability results from this turn
+        surveyed = False
+        dated_request = re.search(r"\b(?:19|20)\d{2}\b", message)
 
         def record(name: str, arguments: dict, started: float, status: Status,
                    output: dict | None = None) -> dict:
@@ -549,11 +578,25 @@ class Advisor:
             }
 
             async def execute():
+                nonlocal surveyed
                 if not arguments["query"] or len(query) > MAX_QUERY:
                     raise ValueError
+                symbol = normalize_symbol(arguments["ticker"])
+                # Default only unqualified current comparisons. Preserve explicit form and year.
+                if decision.intent == "comparison" and symbol in UNIVERSE and not dated_request:
+                    if not arguments["form"]:
+                        arguments["form"] = "497K" if symbol == "BND" else "10-K"
+                    arguments["latest"] = True
+                if (
+                    not surveyed and decision.intent == "research" and symbol
+                    and (arguments["form"] or ("10-K" if latest else "")).upper() == "10-K"
+                    and re.search(r"\b(?:riesgos|risk factors|risks)\b", message, re.I)
+                    and re.search(r"\b(?:riesgo\w*|risks?)\b", arguments["query"], re.I)
+                ):
+                    arguments["survey"] = surveyed = True
                 hits = await asyncio.to_thread(self._search, **arguments)
                 output = []
-                for hit in hits[:MAX_HITS]:
+                for hit in hits[:SURVEY_HITS if arguments.get("survey") else MAX_HITS]:
                     if not (
                         _ID.fullmatch(hit.chunk_id) and _ID.fullmatch(hit.source_id)
                         and _https_url(hit.url)
@@ -726,6 +769,8 @@ class Advisor:
                             citations = [retrieved[cid] for cid in ids]
                             if policy:
                                 answer = f"{answer}\n\n{_policy_note(profile, policy)}"
+                            if decision.intent == "comparison":
+                                answer += _market_note(trace)
                             outcome = "answered"
         except ValidationError:
             logger.info("advisor_no_valid_draft")

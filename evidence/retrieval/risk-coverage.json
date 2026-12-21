@@ -1,0 +1,684 @@
+{
+  "summary": {
+    "single4": {
+      "queries": 5,
+      "measurements": 25,
+      "mean_concept_coverage": 0.8,
+      "median_ms": 12.415,
+      "mean_excerpt_chars": 2219.4
+    },
+    "facets1": {
+      "queries": 5,
+      "measurements": 25,
+      "mean_concept_coverage": 0.9333,
+      "median_ms": 59.008,
+      "mean_excerpt_chars": 2382
+    },
+    "facets2": {
+      "queries": 5,
+      "measurements": 25,
+      "mean_concept_coverage": 1.0,
+      "median_ms": 56.694,
+      "mean_excerpt_chars": 4865.2
+    },
+    "facets4": {
+      "queries": 5,
+      "measurements": 25,
+      "mean_concept_coverage": 1.0,
+      "median_ms": 58.488,
+      "mean_excerpt_chars": 9185.2
+    },
+    "survey": {
+      "queries": 5,
+      "measurements": 25,
+      "mean_concept_coverage": 1.0,
+      "median_ms": 20.688,
+      "mean_excerpt_chars": 8747
+    }
+  },
+  "rows": [
+    {
+      "query": "aapl-risks-es",
+      "variant": "single4",
+      "concept_coverage": 0.6666666666666666,
+      "durations_ms": [
+        12.406,
+        11.85,
+        13.845,
+        13.62,
+        13.174
+      ],
+      "median_ms": 13.174,
+      "excerpt_chars": 2110,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0253"
+      ]
+    },
+    {
+      "query": "aapl-risks-es",
+      "variant": "facets1",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        56.784,
+        62.239,
+        59.008,
+        61.66,
+        58.075
+      ],
+      "median_ms": 59.008,
+      "excerpt_chars": 2824,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0294"
+      ]
+    },
+    {
+      "query": "aapl-risks-es",
+      "variant": "facets2",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        56.694,
+        56.84,
+        48.737,
+        57.395,
+        62.532
+      ],
+      "median_ms": 56.84,
+      "excerpt_chars": 5727,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0290"
+      ]
+    },
+    {
+      "query": "aapl-risks-es",
+      "variant": "facets4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        53.244,
+        58.488,
+        65.638,
+        61.051,
+        55.931
+      ],
+      "median_ms": 58.488,
+      "excerpt_chars": 11301,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0253",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0136",
+        "aapl-10k-2026:0168",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0148",
+        "aapl-10k-2026:0145",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0261",
+        "aapl-10k-2026:0267",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0290",
+        "aapl-10k-2026:0295",
+        "aapl-10k-2026:0394"
+      ]
+    },
+    {
+      "query": "aapl-risks-es",
+      "variant": "survey",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        22.635,
+        22.488,
+        20.271,
+        22.865,
+        22.156
+      ],
+      "median_ms": 22.488,
+      "excerpt_chars": 11445,
+      "chunk_ids": [
+        "aapl-10k-2026:0295",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0282",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0118",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0126",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0138",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0145",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0164",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0216",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0293",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0289",
+        "aapl-10k-2026:0290"
+      ]
+    },
+    {
+      "query": "aapl-risks-en",
+      "variant": "single4",
+      "concept_coverage": 0.6666666666666666,
+      "durations_ms": [
+        12.659,
+        11.363,
+        13.156,
+        10.104,
+        10.16
+      ],
+      "median_ms": 11.363,
+      "excerpt_chars": 2110,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0253",
+        "aapl-10k-2026:0211"
+      ]
+    },
+    {
+      "query": "aapl-risks-en",
+      "variant": "facets1",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        59.315,
+        66.926,
+        67.775,
+        61.351,
+        63.672
+      ],
+      "median_ms": 63.672,
+      "excerpt_chars": 2824,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0294"
+      ]
+    },
+    {
+      "query": "aapl-risks-en",
+      "variant": "facets2",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        54.337,
+        54.616,
+        66.371,
+        70.404,
+        64.166
+      ],
+      "median_ms": 64.166,
+      "excerpt_chars": 5727,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0290"
+      ]
+    },
+    {
+      "query": "aapl-risks-en",
+      "variant": "facets4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        62.273,
+        64.007,
+        61.405,
+        68.654,
+        59.876
+      ],
+      "median_ms": 62.273,
+      "excerpt_chars": 11301,
+      "chunk_ids": [
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0253",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0136",
+        "aapl-10k-2026:0168",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0148",
+        "aapl-10k-2026:0145",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0261",
+        "aapl-10k-2026:0267",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0290",
+        "aapl-10k-2026:0295",
+        "aapl-10k-2026:0394"
+      ]
+    },
+    {
+      "query": "aapl-risks-en",
+      "variant": "survey",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        18.946,
+        21.14,
+        20.688,
+        24.142,
+        21.091
+      ],
+      "median_ms": 21.091,
+      "excerpt_chars": 11445,
+      "chunk_ids": [
+        "aapl-10k-2026:0295",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0282",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0118",
+        "aapl-10k-2026:0119",
+        "aapl-10k-2026:0126",
+        "aapl-10k-2026:0127",
+        "aapl-10k-2026:0138",
+        "aapl-10k-2026:0139",
+        "aapl-10k-2026:0145",
+        "aapl-10k-2026:0146",
+        "aapl-10k-2026:0164",
+        "aapl-10k-2026:0165",
+        "aapl-10k-2026:0216",
+        "aapl-10k-2026:0217",
+        "aapl-10k-2026:0293",
+        "aapl-10k-2026:0294",
+        "aapl-10k-2026:0289",
+        "aapl-10k-2026:0290"
+      ]
+    },
+    {
+      "query": "nvda-risks-en",
+      "variant": "single4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        15.185,
+        14.957,
+        14.957,
+        16.222,
+        16.714
+      ],
+      "median_ms": 15.185,
+      "excerpt_chars": 2265,
+      "chunk_ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0304",
+        "nvda-10k-2026:0258",
+        "nvda-10k-2026:0377"
+      ]
+    },
+    {
+      "query": "nvda-risks-en",
+      "variant": "facets1",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        69.77,
+        70.371,
+        73.872,
+        76.676,
+        76.113
+      ],
+      "median_ms": 73.872,
+      "excerpt_chars": 2742,
+      "chunk_ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0268",
+        "nvda-10k-2026:0232",
+        "nvda-10k-2026:0440",
+        "nvda-10k-2026:0278"
+      ]
+    },
+    {
+      "query": "nvda-risks-en",
+      "variant": "facets2",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        80.918,
+        77.618,
+        81.375,
+        78.647,
+        86.901
+      ],
+      "median_ms": 80.918,
+      "excerpt_chars": 5439,
+      "chunk_ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0304",
+        "nvda-10k-2026:0268",
+        "nvda-10k-2026:0214",
+        "nvda-10k-2026:0232",
+        "nvda-10k-2026:0213",
+        "nvda-10k-2026:0440",
+        "nvda-10k-2026:0408",
+        "nvda-10k-2026:0278",
+        "nvda-10k-2026:0590"
+      ]
+    },
+    {
+      "query": "nvda-risks-en",
+      "variant": "facets4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        78.786,
+        80.329,
+        69.6,
+        80.238,
+        83.072
+      ],
+      "median_ms": 80.238,
+      "excerpt_chars": 11205,
+      "chunk_ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0304",
+        "nvda-10k-2026:0258",
+        "nvda-10k-2026:0377",
+        "nvda-10k-2026:0268",
+        "nvda-10k-2026:0214",
+        "nvda-10k-2026:0337",
+        "nvda-10k-2026:0249",
+        "nvda-10k-2026:0232",
+        "nvda-10k-2026:0213",
+        "nvda-10k-2026:0362",
+        "nvda-10k-2026:0220",
+        "nvda-10k-2026:0440",
+        "nvda-10k-2026:0408",
+        "nvda-10k-2026:0286",
+        "nvda-10k-2026:0311",
+        "nvda-10k-2026:0278",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0212",
+        "nvda-10k-2026:0285"
+      ]
+    },
+    {
+      "query": "nvda-risks-en",
+      "variant": "survey",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        24.816,
+        25.412,
+        26.622,
+        26.471,
+        28.437
+      ],
+      "median_ms": 26.471,
+      "excerpt_chars": 9387,
+      "chunk_ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0303",
+        "nvda-10k-2026:0304",
+        "nvda-10k-2026:0267",
+        "nvda-10k-2026:0268",
+        "nvda-10k-2026:0213",
+        "nvda-10k-2026:0214",
+        "nvda-10k-2026:0231",
+        "nvda-10k-2026:0232",
+        "nvda-10k-2026:0212",
+        "nvda-10k-2026:0439",
+        "nvda-10k-2026:0440",
+        "nvda-10k-2026:0407",
+        "nvda-10k-2026:0408",
+        "nvda-10k-2026:0277",
+        "nvda-10k-2026:0278",
+        "nvda-10k-2026:0590"
+      ]
+    },
+    {
+      "query": "msft-risks-en",
+      "variant": "single4",
+      "concept_coverage": 0.6666666666666666,
+      "durations_ms": [
+        14.198,
+        12.415,
+        12.162,
+        12.594,
+        10.71
+      ],
+      "median_ms": 12.415,
+      "excerpt_chars": 2513,
+      "chunk_ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0141",
+        "msft-10k-2026:0536",
+        "msft-10k-2026:0081"
+      ]
+    },
+    {
+      "query": "msft-risks-en",
+      "variant": "facets1",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        57.199,
+        58.621,
+        52.752,
+        56.133,
+        50.429
+      ],
+      "median_ms": 56.133,
+      "excerpt_chars": 2423,
+      "chunk_ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0152",
+        "msft-10k-2026:0133",
+        "msft-10k-2026:0204"
+      ]
+    },
+    {
+      "query": "msft-risks-en",
+      "variant": "facets2",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        61.068,
+        55.478,
+        55.928,
+        51.736,
+        50.649
+      ],
+      "median_ms": 55.478,
+      "excerpt_chars": 4751,
+      "chunk_ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0141",
+        "msft-10k-2026:0152",
+        "msft-10k-2026:0121",
+        "msft-10k-2026:0204",
+        "msft-10k-2026:0133",
+        "msft-10k-2026:0242",
+        "msft-10k-2026:0250"
+      ]
+    },
+    {
+      "query": "msft-risks-en",
+      "variant": "facets4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        47.206,
+        52.424,
+        56.114,
+        51.487,
+        49.92
+      ],
+      "median_ms": 51.487,
+      "excerpt_chars": 8381,
+      "chunk_ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0141",
+        "msft-10k-2026:0536",
+        "msft-10k-2026:0081",
+        "msft-10k-2026:0152",
+        "msft-10k-2026:0121",
+        "msft-10k-2026:0149",
+        "msft-10k-2026:0241",
+        "msft-10k-2026:0204",
+        "msft-10k-2026:0253",
+        "msft-10k-2026:0250",
+        "msft-10k-2026:0133",
+        "msft-10k-2026:0242",
+        "msft-10k-2026:0251"
+      ]
+    },
+    {
+      "query": "msft-risks-en",
+      "variant": "survey",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        18.685,
+        19.406,
+        19.249,
+        19.124,
+        18.562
+      ],
+      "median_ms": 19.124,
+      "excerpt_chars": 7254,
+      "chunk_ids": [
+        "msft-10k-2026:0089",
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0141",
+        "msft-10k-2026:0152",
+        "msft-10k-2026:0120",
+        "msft-10k-2026:0121",
+        "msft-10k-2026:0203",
+        "msft-10k-2026:0204",
+        "msft-10k-2026:0132",
+        "msft-10k-2026:0133",
+        "msft-10k-2026:0242",
+        "msft-10k-2026:0250"
+      ]
+    },
+    {
+      "query": "bnd-risks-en",
+      "variant": "single4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        5.755,
+        5.215,
+        5.409,
+        5.764,
+        6.813
+      ],
+      "median_ms": 5.755,
+      "excerpt_chars": 2099,
+      "chunk_ids": [
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0019",
+        "bnd-prospectus-2026:0020",
+        "bnd-prospectus-2026:0016"
+      ]
+    },
+    {
+      "query": "bnd-risks-en",
+      "variant": "facets1",
+      "concept_coverage": 0.6666666666666666,
+      "durations_ms": [
+        28.585,
+        28.657,
+        31.062,
+        30.18,
+        28.944
+      ],
+      "median_ms": 28.944,
+      "excerpt_chars": 1097,
+      "chunk_ids": [
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0013"
+      ]
+    },
+    {
+      "query": "bnd-risks-en",
+      "variant": "facets2",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        24.412,
+        23.804,
+        23.193,
+        26.717,
+        32.521
+      ],
+      "median_ms": 24.412,
+      "excerpt_chars": 2682,
+      "chunk_ids": [
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0019",
+        "bnd-prospectus-2026:0013",
+        "bnd-prospectus-2026:0028",
+        "bnd-prospectus-2026:0014"
+      ]
+    },
+    {
+      "query": "bnd-risks-en",
+      "variant": "facets4",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        49.317,
+        42.219,
+        32.14,
+        30.032,
+        28.815
+      ],
+      "median_ms": 32.14,
+      "excerpt_chars": 3738,
+      "chunk_ids": [
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0019",
+        "bnd-prospectus-2026:0020",
+        "bnd-prospectus-2026:0016",
+        "bnd-prospectus-2026:0013",
+        "bnd-prospectus-2026:0028",
+        "bnd-prospectus-2026:0014"
+      ]
+    },
+    {
+      "query": "bnd-risks-en",
+      "variant": "survey",
+      "concept_coverage": 1.0,
+      "durations_ms": [
+        14.277,
+        12.677,
+        13.288,
+        14.006,
+        13.338
+      ],
+      "median_ms": 13.338,
+      "excerpt_chars": 4204,
+      "chunk_ids": [
+        "bnd-prospectus-2026:0016",
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0018",
+        "bnd-prospectus-2026:0019",
+        "bnd-prospectus-2026:0013",
+        "bnd-prospectus-2026:0028",
+        "bnd-prospectus-2026:0012",
+        "bnd-prospectus-2026:0014"
+      ]
+    }
+  ],
+  "index_sha256": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825"
+}

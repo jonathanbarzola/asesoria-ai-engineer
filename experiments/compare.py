@@ -67,7 +67,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     root = args.directory
     inputs = [root / "historical/evaluation.json"]
-    for folder in ("before", "after"):
+    for folder in ("before", "after", "optimized"):
         reports = sorted((root / folder).glob("run-*/evaluation.json"))
         if not reports:
             parser.error(f"Missing reports in {folder}")

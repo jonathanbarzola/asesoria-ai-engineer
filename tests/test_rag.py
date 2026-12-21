@@ -114,6 +114,16 @@ def test_ingest_search_cite_latest_annual_and_abstain(corpus, capsys):
     assert reader.search(question, ticker="AAPL", latest=True) == hits
 
 
+def test_risk_survey_keeps_filters_and_requires_primary_match(corpus):
+    _, _, _, _, index, args = corpus
+    assert rag.main(args) == 0
+    reader = RagIndex(index, embedder=FakeEmbedder())
+    hits = reader.search("riesgos", ticker="AAPL", latest=True, k=20, survey=True)
+    assert [h.chunk_id for h in hits] == ["aapl-new:0001", "aapl-new:0002"]
+    assert reader.search("liquidity", ticker="AAPL", latest=True, k=20, survey=True) == []
+    assert len(reader.search("riesgos", ticker="AAPL", latest=True, k=1, survey=True)) == 1
+
+
 def test_context_document_without_a_ticker_remains_searchable_and_citable(corpus, capsys):
     rows, bodies, _, manifest, index, args = corpus
     guide = source("risk-guide", None, "GUIDE", "2024-10-09")

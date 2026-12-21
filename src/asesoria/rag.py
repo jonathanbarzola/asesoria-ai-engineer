@@ -30,6 +30,12 @@ MAX_TOKENS = 128
 SIMILARITY_THRESHOLD = 0.35
 MAX_BYTES = 24 * 1024 * 1024
 RISK_SECTION = "Item 1A. Risk Factors"
+RISK_FACETS = (
+    "operational and supply risks",
+    "competitive and market risks",
+    "legal, regulatory and international risks",
+    "financial and macroeconomic risks",
+)
 _TICKER_OPTIONAL_FORMS = ("ANNUAL-REPORT", "GUIDE", "MATERIAL-EVENT", "PROSPECTUS")
 
 
@@ -383,7 +389,7 @@ class RagIndex:
         return self._injected_embedder if self._injected_embedder is not None else LocalEmbedder()
 
     def search(self, query: str, *, ticker: str | None = None, form: str | None = None,
-               latest: bool = False, k: int = 5) -> list[Hit]:
+               latest: bool = False, k: int = 5, survey: bool = False) -> list[Hit]:
         query = query.strip()
         if not query or k <= 0 or not self.path.is_file():
             return []
@@ -410,12 +416,30 @@ class RagIndex:
             # the model can retry with shorter keywords instead of citing partial input.
             if self._embedder.token_count(query) > MAX_TOKENS:
                 raise ValueError("search query exceeds embedding token limit")
-            (vector,) = self._embedder.embed([query])
+            vectors = list(self._embedder.embed([query, *RISK_FACETS] if survey else [query]))
         matrix = np.stack([np.frombuffer(row[-1], dtype="<f4") for row in rows])
-        scores = np.clip(matrix @ _vector(vector), -1, 1)
-        hits = [Hit(*row[:-1], float(score)) for row, score in zip(rows, scores, strict=True)
-                if score >= SIMILARITY_THRESHOLD]
-        return sorted(hits, key=lambda hit: (-hit.score, hit.chunk_id))[:k]
+        selected = {}
+        by_id = {row[6]: i for i, row in enumerate(rows)} if survey else {}
+        for vector in vectors:
+            scores = np.clip(matrix @ _vector(vector), -1, 1)
+            ranked = sorted(
+                np.flatnonzero(scores >= SIMILARITY_THRESHOLD),
+                key=lambda i: (-scores[i], rows[i][6]),
+            )
+            if not ranked and not selected:
+                return []  # Generic facets must not rescue an unrelated primary query.
+            for i in ranked[:2 if survey else k]:
+                row = rows[i]
+                # A mid-sentence split can omit the subject. Keep its preceding paragraph
+                # under its own citation, only within this section and above the same floor.
+                if survey and row[8][:1].islower():
+                    source, _, seq = row[6].rpartition(":")
+                    prev = by_id.get(f"{source}:{int(seq) - 1:04d}")
+                    if (prev is not None and rows[prev][0] == row[0] and rows[prev][7] == row[7]
+                            and scores[prev] >= SIMILARITY_THRESHOLD):
+                        selected.setdefault(prev, Hit(*rows[prev][:-1], float(scores[prev])))
+                selected.setdefault(i, Hit(*row[:-1], float(scores[i])))
+        return list(selected.values())[:k]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
