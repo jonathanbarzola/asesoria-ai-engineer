@@ -115,6 +115,22 @@ async def test_market_normalizes_known_fields_and_ignores_untrusted_payload(mcp)
     })
 
 
+@pytest.mark.parametrize("count", [3, 4])
+async def test_news_is_a_bounded_first_page_not_an_exposure_snapshot(mcp, count):
+    rows = [{"headline": f"Report {i}", "source": "Public", "created_at": f"2026-01-0{i}T12:00:00Z",
+             "url": f"https://example.org/{i}", "content": "omit"} for i in range(1, count + 1)]
+    mcp.results.update({
+        "get_stock_latest_quote": TimeoutError(), "get_stock_bars": TimeoutError(),
+        "get_news": content({"news": rows, "next_page_token": "more"}),
+    })
+    async with AlpacaMCP("fake-key", "fake-secret") as adapter:
+        market = await adapter.market("MSFT")
+    expected = [{"headline": r["headline"], "source": "Public", "date": r["created_at"], "url": r["url"]}
+                for r in reversed(rows)]
+    assert market["headlines"] == (expected if count == 3 else {"status": "unavailable"})
+    assert [args for name, args in mcp.calls if name == "get_news"] == [{"symbols": "MSFT", "limit": 3}]
+
+
 async def test_unavailable_evidence_is_safe_and_dispatch_denies_other_tools(mcp):
     mcp.results.update({
         "get_stock_latest_quote": TimeoutError("secret from provider"),

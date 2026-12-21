@@ -248,6 +248,10 @@ class AlpacaMCP:
 
     async def _headlines(self, ticker: str) -> list[dict]:
         data = await self._call("get_news", symbols=ticker, limit=3)
+        # News is a sample. Positions and orders still require a complete snapshot.
+        if (isinstance(data, dict) and set(data) == {"news", "next_page_token"}
+                and isinstance(data["next_page_token"], str) and isinstance(data["news"], list)):
+            data = data["news"]
         headlines = []
         for row in _rows(data, "news", maximum=3):
             try:
