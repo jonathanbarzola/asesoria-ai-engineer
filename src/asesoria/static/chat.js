@@ -56,6 +56,7 @@
     connectForm.hidden = session !== null;
     reset.hidden = session === null;
     reset.disabled = sending;
+    session?.paper?.busy(sending);
     connect.disabled = token.disabled = risk.disabled = budget.disabled = connecting || session !== null;
     send.disabled = connecting || sending;
     question.readOnly = sending;
@@ -63,6 +64,7 @@
   }
 
   function disconnect(message) {
+    session?.paper?.close('Sesión cerrada. Esta propuesta ya no se puede decidir aquí.');
     if (session) session.bearer = '';
     session = null;
     for (const disable of votesToDisable) disable();
@@ -231,16 +233,96 @@
     return box;
   }
 
+  function paperDecision(order, current) {
+    const box = element('section', undefined, 'scope');
+    box.append(element('h3', 'Compra simulada · Alpaca Paper'));
+    const status = element('p', '', 'answer-note');
+    status.setAttribute('role', 'status');
+    const until = Date.parse(order.expires);
+    const cents = value => typeof value === 'string' && /^\d{1,4}\.\d{2}$/.test(value)
+      ? Number(value.replace('.', '')) : NaN;
+    const price = cents(order.limit);
+    const total = cents(order.max_cost);
+    current.paper?.close('Revisa la propuesta más reciente. Esta no se confirmó aquí.');
+    if (typeof order.id !== 'string' || !/^[a-f0-9]{32}$/.test(order.id) ||
+        !['AAPL', 'MSFT', 'NVDA', 'BND'].includes(order.ticker) ||
+        !Number.isSafeInteger(order.qty) || order.qty < 1 || order.qty > 1000 ||
+        !(price > 0 && total === price * order.qty && total <= 500000) || !Number.isFinite(until)) {
+      box.append(element('p', 'No se pudieron verificar los términos. No se puede confirmar.', 'answer-note'));
+      return box;
+    }
+    const end = new Date(until).toLocaleString('es-PE', { timeZone: 'America/Lima', hour12: false });
+    const actions = element('div', undefined, 'composer-footer');
+    const confirm = element('button', 'Confirmar compra simulada', 'primary');
+    const cancel = element('button', 'Cancelar propuesta', 'secondary');
+    confirm.type = cancel.type = 'button';
+    actions.append(cancel, confirm);
+    box.append(element('p', `${order.qty} × ${order.ticker} · Límite por unidad: USD ${order.limit}`),
+      element('p', `Costo máximo: USD ${order.max_cost} · Orden limitada del día.`),
+      element('p', `Vence el ${end} (Lima). Solo se usa dinero simulado.`), actions, status);
+    const elapsed = 'Propuesta vencida. Solicita otra con una cotización vigente.';
+    const uncertain = 'No se pudo verificar el resultado. No reenvíes la orden. Revisa Alpaca Paper.';
+    const messages = new Map([
+      ['submitted', 'Enviada a Alpaca Paper. Verifica en Alpaca si se ejecutó.'] ,
+      ['cancelled', 'Propuesta cancelada.'], ['expired', elapsed], ['rejected', 'Compra rechazada.'] ,
+    ]);
+    let timer;
+    function busy(value) { confirm.disabled = cancel.disabled = value; }
+    function close(message) {
+      clearTimeout(timer);
+      busy(true);
+      current.paper = null;
+      status.textContent = message;
+    }
+    const controls = { busy, close };
+    current.paper = controls;
+    if (until <= Date.now()) close(elapsed);
+    else timer = setTimeout(() => close(elapsed), until - Date.now());
+
+    async function decide(decision) {
+      if (session !== current || sending || current.paper !== controls) return;
+      if (Date.now() >= until) return close(elapsed);
+      close('Verificando la decisión…');
+      sending = true;
+      updateControls();
+      try {
+        const path = `${current.path}/orders/${pathSegment(order.id)}/decision`;
+        const result = await request(path, 'POST', { decision }, current.bearer);
+        const same = ['id', 'ticker', 'qty', 'limit', 'max_cost'].every(key => result?.[key] === order[key]);
+        status.textContent = same ? messages.get(result.status) ?? uncertain : uncertain;
+      } catch (error) {
+        status.textContent = error.status === 409 ? 'Decisión no permitida. Verifica el estado en Alpaca Paper.' : uncertain;
+        if (session === current && [401, 403].includes(error.status)) disconnect(unauthorized);
+        if (session === current && [404, 410].includes(error.status)) disconnect(expired);
+      } finally {
+        sending = false;
+        updateControls();
+      }
+    }
+    confirm.addEventListener('click', () => decide('confirm'));
+    cancel.addEventListener('click', () => decide('cancel'));
+    return box;
+  }
+
   function showTurn(message, result, current) {
     const turn = element('article', undefined, 'turn');
     turn.append(element('h2', 'Tu consulta'), element('p', message, 'question-text'));
     const reply = element('section', undefined, 'reply');
-    reply.append(element('h3', 'AsesorIA'), element('p', result.answer, 'reply-text'));
-    if (result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
-    if (result.proposal?.status === 'pending') {
+    const serviceError = result.interaction?.outcome === 'provider_error';
+    const noProposal = result.interaction?.intent === 'paper_order' && !result.proposal;
+    const pending = result.interaction?.outcome === 'proposal_pending' && result.proposal?.status === 'pending';
+    const notice = serviceError ? 'No se pudo completar la consulta al modelo. Intenta de nuevo en un minuto.'
+      : noProposal ? 'No se generó una propuesta. Revisa el perfil, los límites y la disponibilidad de una cotización vigente.'
+      : pending ? 'Revisa los términos antes de decidir. El chat no envía órdenes.' : null;
+    const text = notice ? `${notice}\n\nEsto no constituye asesoría financiera real.` : result.answer;
+    reply.append(element('h3', 'AsesorIA'), element('p', text, 'reply-text'));
+    if (!notice && result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
+    if (pending) reply.append(paperDecision(result.proposal, current));
+    else if (result.proposal?.status === 'pending') {
       reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
     }
-    reply.append(sources(result.citations), turnFeedback(current, result.interaction), metrics(result.interaction));
+    if (!notice) reply.append(sources(result.citations));
+    reply.append(turnFeedback(current, result.interaction), metrics(result.interaction));
     turn.append(reply);
     transcript.append(turn);
   }
@@ -320,6 +402,10 @@
       if (session !== current) return;
       if (typeof result?.answer !== 'string' || !result.answer.trim()) throw new Error('Missing answer');
       showTurn(message, result, current);
+      if (result.interaction?.outcome === 'provider_error') {
+        chatStatus.textContent = 'La consulta no se completó. Se conservó el texto y no se reenvió.';
+        return;
+      }
       question.value = '';
       chatStatus.textContent = 'Respuesta recibida.';
     } catch (error) {

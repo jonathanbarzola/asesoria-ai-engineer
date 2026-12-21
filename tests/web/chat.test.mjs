@@ -55,6 +55,7 @@ function harness() {
   const replies = [];
   runInNewContext(staticFile('chat.js'), {
     URL,
+    setTimeout: (callback, delay) => setTimeout(callback, delay).unref(), clearTimeout,
     document: {
       querySelector: selector => ui[selector.slice(1)],
       querySelectorAll: selector => {
@@ -111,6 +112,78 @@ const reply = (overrides = {}) => ({
     output_tokens: null, latency_ms: 34, tool_calls: 0, feedback_enabled: true }, ...overrides,
 });
 const pressed = buttons => buttons.map(button => button.getAttribute('aria-pressed'));
+
+test('a provider error retains the draft without claiming a lack of evidence or retrying', async () => {
+  const h = harness();
+  await h.connect();
+  await h.ask(comparison, reply({ answer: 'no tengo información suficiente.', insufficient: true,
+    interaction: { outcome: 'provider_error', input_tokens: null, tool_calls: 9 } }));
+  assert.equal(h.calls.length, 2);
+  assert.equal(h.ui.question.value, comparison);
+  assert.match(h.ui.transcript.textContent, /No se pudo completar la consulta al modelo/);
+  assert.doesNotMatch(h.ui.transcript.textContent, /información suficiente|información insuficiente/i);
+  assert.match(h.ui.transcript.textContent, /Esto no constituye asesoría financiera real/);
+  assert.match(h.ui['chat-status'].textContent, /no se reenvió/);
+});
+
+async function pending(overrides = {}) {
+  const h = harness();
+  await h.connect();
+  const proposal = { id: 'a'.repeat(32), status: 'pending', ticker: 'MSFT', qty: 2,
+    limit: '120.50', max_cost: '241.00', expires: new Date(Date.now() + 90000).toISOString(), ...overrides };
+  await h.ask('Compra 2 acciones de MSFT.', reply({ proposal,
+    interaction: { outcome: 'proposal_pending', intent: 'paper_order' } }));
+  const find = text => h.all('button').find(b => b.textContent === text);
+  return { ...h, proposal, confirm: find('Confirmar compra simulada'), cancel: find('Cancelar propuesta') };
+}
+
+for (const [decision, status, expected] of [
+  ['confirm', 'submitted', /Enviada a Alpaca Paper/], ['cancel', 'cancelled', /Propuesta cancelada/],
+  ['confirm', 'unknown', /No reenvíes/], ['confirm', 'expired', /Propuesta vencida/],
+  ['confirm', 'rejected', /Compra rechazada/], ['confirm', 'submitting', /No reenvíes/],
+]) {
+  test(`Paper ${decision}: ${status} uses a single authenticated decision`, async () => {
+    const h = await pending();
+    assert.equal(h.calls.length, 2);
+    for (const value of ['MSFT', '2', '120.50', '241.00', 'Vence']) assert.ok(h.ui.transcript.textContent.includes(value));
+    h.queue({ ...h.proposal, status });
+    const waiting = h[decision].fire('click');
+    assert.ok(h.confirm.disabled && h.cancel.disabled && h.ui.reset.disabled);
+    await h.confirm.fire('click');
+    await waiting;
+    await h.cancel.fire('click');
+    assert.equal(h.calls.length, 3);
+    request(h.calls[2], `${session}/orders/${h.proposal.id}/decision`, 'POST', { decision });
+    assert.match(h.ui.transcript.textContent, expected);
+    assert.ok(h.confirm.disabled && h.cancel.disabled && !h.ui.reset.disabled);
+  });
+}
+
+test('a missing or inconsistent acknowledgment can never trigger a second submission', async () => {
+  for (const code of [200, 503]) {
+    const h = await pending();
+    h.queue({ id: 'b'.repeat(32), status: 'submitted' }, code);
+    await h.confirm.fire('click');
+    await h.confirm.fire('click');
+    assert.match(h.ui.transcript.textContent, /No reenvíes/);
+    assert.doesNotMatch(h.ui.transcript.textContent, /Enviada a Alpaca/);
+    assert.equal(h.calls.length, 3);
+  }
+});
+
+test('invalid, expired or disconnected proposals cannot be approved', async () => {
+  for (const changes of [{ id: '..' }, { max_cost: '0.01' }, { expires: '2020-01-01T00:00:00Z' }]) {
+    const h = await pending(changes);
+    assert.ok(!h.confirm || h.confirm.disabled);
+    assert.equal(h.calls.length, 2);
+  }
+  const h = await pending();
+  h.ui.reset.fire('click');
+  await h.connect('other');
+  await h.confirm.fire('click');
+  assert.equal(h.calls.length, 3);
+  assert.ok(h.confirm.disabled);
+});
 
 test('explicit access and suggested questions do not start a model request; only same-origin session and chat calls are made', async () => {
   const { ui, calls, examples, connect, ask } = harness();

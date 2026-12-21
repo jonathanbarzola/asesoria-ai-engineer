@@ -14,7 +14,13 @@ An unsuccessful request leaves the draft available. After an unauthorized or mis
 
 ## Read sources and rate the answer
 
-A response shows its cited source titles, sections, report dates and source/fragment IDs when supplied. Only credential-free HTTPS citations are clickable. If a reply has insufficient evidence, the interface labels it as such. A pending simulated proposal may be described, but no chat control or vote executes, confirms or cancels an order. The Paper decision is a separate operator flow.
+A response shows its cited source titles, sections, report dates and source/fragment IDs when supplied. Only credential-free HTTPS citations are clickable. A provider failure is not a lack of evidence: the browser keeps the draft for a manual retry. It never automatically resends a request.
+
+## Decide a Paper proposal
+
+With [Paper enabled](paper-trading.md), `Compra 1 MSFT` requests a proposal only. Check the ticker, quantity, USD limit per unit, maximum cost and expiration in Lima. Use **Confirmar compra simulada** or **Cancelar propuesta** on the current proposal. Only these controls post the separate authenticated decision; typing a confirmation or voting cannot approve it. A stale quote or failed exposure check prevents the purchase.
+
+If the result is uncertain or the connection drops, do not submit again. Reconcile in Alpaca Paper first. Submitted does not mean filled.
 
 Use the thumbs below an actual answer to vote. The selection changes only after server acknowledgment. You can replace the vote, or retry a failed save; the last acknowledged choice stays selected until a replacement is acknowledged. A disabled vote means that answer cannot accept feedback. **Detalles técnicos de la interacción** shows detected intent, outcome, input/output tokens, latency and tool calls; zero is distinguished from unavailable data.
 
