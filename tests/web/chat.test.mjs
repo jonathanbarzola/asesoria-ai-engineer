@@ -163,6 +163,32 @@ test('turns display untrusted strings literally, only safe citations link, and t
   }
 });
 
+test('evidence is limited to matched passages and dated headlines rendered as plain text', async () => {
+  const { ui, calls, connect, ask, all } = harness();
+  await connect();
+  const source = { source_id: 'issuer', chunk_id: 'a1' };
+  await ask(comparison, reply({
+    citations: [source, { source_id: 'other', chunk_id: 'x' }],
+    trace: [
+      { tool: 'search_knowledge', status: 'ok', output: { hits: [
+        { ...source, text: '<script>riesgo</script>' },
+        { ...source, chunk_id: 'x', text: 'wrong issuer' },
+        { ...source, chunk_id: 'a3', text: 'not cited' },
+      ] } },
+      { tool: 'market_data', status: 'ok', output: { ticker: 'MSFT',
+        headlines: [{ headline: '<img src=x>', source: 'Example', date: '2026-01-12' }] } },
+      { tool: 'market_data', status: 'ok', output: { ticker: 'BND' } },
+      { tool: 'market_data', status: 'invalid', output: { ticker: 'private' } },
+    ],
+  }));
+  assert.deepEqual(all('blockquote').map(b => b.textContent), ['<script>riesgo</script>']);
+  assert.equal(all('script').length + all('img').length, 0);
+  assert.match(ui.transcript.textContent, /MSFT<img src=x>Example · 2026-01-12/);
+  assert.match(ui.transcript.textContent, /BNDCobertura de prensa no disponible/);
+  assert.doesNotMatch(ui.transcript.textContent, /private|wrong issuer|not cited/);
+  assert.equal(calls.length, 2);
+});
+
 test('thumbs change only after acknowledgment; a failed replacement can be explicitly retried', async () => {
   const { ui, calls, replies, queue, connect, ask, all } = harness();
   await connect();
@@ -248,7 +274,8 @@ test('a pending paper proposal is decided only by an explicit click and then rec
   await connect();
   const proposal = { id: 'abc123', ticker: 'MSFT', qty: 5, limit: '480.10', max_cost: '2400.50',
     expires: new Date(Date.now() + 120000).toISOString(), status: 'pending', provider_order_id: null, provider_status: null };
-  await ask('Compra 5 acciones de MSFT.', reply({ proposal }));
+  await ask('Compra 5 acciones de MSFT.', reply({ proposal, answer: 'Orden: abc123.' }));
+  assert.equal(all('p').find(p => p.className === 'reply-text').textContent, 'Orden: [referencia privada].');
   const button = label => all('button').find(node => node.textContent === label);
   assert.ok(ui.transcript.textContent.includes('límite USD 480.10'));
   assert.equal(button('Consultar estado').hidden, true);
@@ -267,6 +294,10 @@ test('a pending paper proposal is decided only by an explicit click and then rec
   assert.equal(calls.at(-1).options.method, 'GET');
   const text = ui.transcript.textContent;
   assert.ok(text.includes('Alpaca: filled') && text.includes('Ejecutadas: 5') && text.includes('USD 479.95'));
+  const refs = all('details').find(d => d.textContent.includes('Identificadores privados'));
+  assert.ok(!refs.open && refs.textContent.includes('abc123') && refs.textContent.includes('alp-1'));
+  assert.ok(!all('p').find(p => p.getAttribute('role') === 'status' && p.textContent.includes('filled'))
+    .textContent.includes('alp-1'));
 });
 
 test('an uncertain confirmation is never retried by the page', async () => {

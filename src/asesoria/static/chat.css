@@ -165,6 +165,16 @@ summary:hover { color: var(--accent-ink); }
 .sources a { display: inline-block; padding-block: .65rem; color: var(--accent-ink); text-underline-offset: .18em; }
 .sources a:hover { text-decoration-thickness: 2px; }
 .source-title { font-weight: 660; }
+.sources blockquote {
+  margin: 0 0 .75rem;
+  border-inline-start: 3px solid var(--accent-ink);
+  background: var(--paper);
+  padding: .75rem 1rem;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+.sources h4 { margin: .9rem 0 .3rem; }
+.sources .support + p { margin-top: .45rem; }
 .feedback { margin-top: .8rem; }
 .votes { display: flex; gap: .45rem; margin-block: .35rem; }
 .votes button { min-width: 2.75rem; padding: .45rem; }

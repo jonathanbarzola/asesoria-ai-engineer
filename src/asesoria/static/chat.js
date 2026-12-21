@@ -100,9 +100,33 @@
     return null;
   }
 
-  function sources(citations) {
+  function sources(citations, trace) {
     const block = element('section', undefined, 'sources');
     block.append(element('h3', 'Fuentes'));
+    const hits = [];
+    const news = element('details');
+    news.append(element('summary', 'Titulares de mercado por instrumento'),
+      element('p', 'Muestra externa de Alpaca. Contrasta la fecha y la fuente antes de usarla.', 'support'));
+    let hasMarket = false;
+    for (const event of Array.isArray(trace) ? trace : []) {
+      if (event?.status !== 'ok') continue;
+      if (event.tool === 'search_knowledge' && Array.isArray(event.output?.hits)) {
+        hits.push(...event.output.hits);
+      }
+      if (event.tool !== 'market_data' || !event.output?.ticker) continue;
+      hasMarket = true;
+      const { ticker, headlines } = event.output;
+      news.append(element('h4', textValue(ticker)));
+      if (!Array.isArray(headlines) || !headlines.length) {
+        news.append(element('p', 'Cobertura de prensa no disponible.', 'support'));
+        continue;
+      }
+      for (const row of headlines.slice(0, 3)) {
+        news.append(element('p', textValue(row?.headline)),
+          element('p', `${textValue(row?.source)} · ${textValue(row?.date)}`, 'support'));
+      }
+    }
+    if (hasMarket) block.append(news);
     if (!Array.isArray(citations) || !citations.length) {
       block.append(element('p', 'La respuesta no incluye fuentes citadas.', 'support'));
       return block;
@@ -127,9 +151,22 @@
         ['ID de fuente', citation.source_id], ['ID de fragmento', citation.chunk_id],
       ];
       item.append(element('p', metadata.map(([label, value]) => `${label}: ${textValue(value)}`).join(' · '), 'support'));
+      const match = hits.find(hit => hit?.chunk_id && hit.chunk_id === citation.chunk_id &&
+        hit.source_id && hit.source_id === citation.source_id);
+      if (typeof match?.text === 'string' && match.text.trim()) {
+        const excerpt = element('details');
+        excerpt.append(element('summary', 'Ver fragmento recuperado'), element('blockquote', match.text));
+        item.append(excerpt);
+      }
       list.append(item);
     }
-    block.append(list);
+    if (citations.length > 4 && hits.length) {
+      const documents = element('details');
+      const total = new Set(citations.map(c => c?.source_id).filter(Boolean)).size;
+      const label = total === 1 ? '1 documento' : `${total} documentos`;
+      documents.append(element('summary', `${citations.length} referencias · ${label}`), list);
+      block.append(documents);
+    } else block.append(list);
     return block;
   }
 
@@ -144,7 +181,6 @@
       ['Tokens de salida', count(interaction?.output_tokens)],
       ['Latencia', Number.isFinite(latency) && latency >= 0 ? `${latency} ms` : unavailable],
       ['Llamadas a herramientas', count(interaction?.tool_calls)],
-      ['ID de interacción', textValue(interaction?.id)],
     ]) {
       fields.append(element('dt', label), element('dd', value));
     }
@@ -157,6 +193,9 @@
       }
       box.append(element('p', 'Herramientas por orden de finalización'), list);
     }
+    const reference = element('details');
+    reference.append(element('summary', 'ID de interacción · privado'), element('p', textValue(interaction?.id)));
+    box.append(reference);
     return box;
   }
 
@@ -249,7 +288,6 @@
   function orderSummary(order) {
     const parts = [`Estado: ${orderStates[order.status] ?? unavailable}`];
     if (typeof order.provider_status === 'string') parts.push(`Alpaca: ${order.provider_status}`);
-    if (typeof order.provider_order_id === 'string') parts.push(`ID Alpaca: ${order.provider_order_id}`);
     if (typeof order.dispatch_started_at === 'string' && order.dispatch_method) {
       parts.push(`Intento local: ${order.dispatch_method} · ${order.dispatch_started_at}`);
     }
@@ -272,6 +310,10 @@
       + `por unidad · máximo USD ${proposal.max_cost}. La propuesta vence ${proposal.expires}.`));
     const status = element('p', orderSummary(proposal), 'support');
     status.setAttribute('role', 'status');
+    const references = element('details', undefined, 'support');
+    const brokerId = element('p', '');
+    references.append(element('summary', 'Identificadores privados'),
+      element('p', `Propuesta: ${textValue(proposal.id)}`), brokerId);
     let base;
     try {
       base = `${current.path}/orders/${pathSegment(proposal.id)}`;
@@ -289,6 +331,7 @@
     let busy = false;
     const settle = order => {
       status.textContent = orderSummary(order);
+      brokerId.textContent = `ID Alpaca: ${textValue(order.provider_order_id)}`;
       // A refresh must never reactivate a decision, even after a lost response.
       refreshButton.hidden = !['submitting', 'submitted', 'unknown'].includes(order.status);
     };
@@ -333,7 +376,7 @@
     cancelButton.addEventListener('click', () => act(`${base}/decision`, 'POST', { decision: 'cancel' }));
     refreshButton.addEventListener('click', () => act(base, 'GET'));
     group.append(confirmButton, cancelButton, refreshButton);
-    box.append(group, status);
+    box.append(group, status, references);
     return box;
   }
 
@@ -341,13 +384,16 @@
     const turn = element('article', undefined, 'turn');
     turn.append(element('h2', 'Tu consulta'), element('p', message, 'question-text'));
     const reply = element('section', undefined, 'reply');
-    reply.append(element('h3', 'AsesorIA'), element('p', result.answer, 'reply-text'));
+    const proposalId = result.proposal?.id;
+    const answer = typeof proposalId === 'string' && proposalId && typeof result.answer === 'string'
+      ? result.answer.replaceAll(proposalId, '[referencia privada]') : result.answer;
+    reply.append(element('h3', 'AsesorIA'), element('p', answer, 'reply-text'));
     if (result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
     if (result.proposal?.status === 'pending') {
       reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
       reply.append(orderDecision(current, result.proposal));
     }
-    reply.append(sources(result.citations), turnFeedback(current, result.interaction), metrics(result.interaction, result.trace));
+    reply.append(sources(result.citations, result.trace), turnFeedback(current, result.interaction), metrics(result.interaction, result.trace));
     turn.append(reply);
     transcript.append(turn);
   }
