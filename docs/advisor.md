@@ -6,6 +6,8 @@ For comparisons of two or three supported instruments, the server gathers filing
 
 These are real tool executions, not cached answers. They count toward the same ten-call and 55-second limits. Grouping avoids resending the growing context after each read, but does not guarantee a single model request or eliminate provider rate limits. Missing evidence still requires abstention; no prefetch can propose or submit an order.
 
+For broad filing questions the model can group a primary query and up to two `related_queries` into one tool request. Every search uses the same ticker, form and latest flag, counts separately toward the ten-call limit, and produces its own trace when executed. The model chooses the topics. Single searches keep their original output. Grouping reduces round trips; it does not guarantee complete coverage or authorize citations from another turn.
+
 ## Run
 
 Provision secrets in the process environment or the deployment platform's secret store; the app does not load a `.env` file. Select a model that supports tool calling and follows instructions to return JSON. The default provider is Azure OpenAI; there is no credential fallback.

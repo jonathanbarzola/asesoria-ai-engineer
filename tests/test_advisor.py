@@ -158,6 +158,18 @@ async def test_first_round_contains_current_research_and_policy(message, risk, i
         assert "120" in messages and "2026-01-12T15:00:00Z" in messages
 
 
+async def test_comparison_requests_plain_text_and_still_rejects_model_links():
+    script = Script(final("Más información en https://example.org", HIT.chunk_id))
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(HIT), None, None).chat(
+            "session", PROFILE, "Compara Apple y Microsoft.",
+        )
+    messages = str(script.requests[0]["messages"])
+    assert "sin dominios" in messages and "sin abreviaturas con puntos" in messages
+    assert result.diagnostics.outcome == "blocked_output"
+    assert (result.answer, result.insufficient, result.citations, result.proposal) == (ABSTAIN, True, [], None)
+
+
 async def test_comparison_cannot_cite_history_when_current_search_is_empty():
     script = Script(final("Afirmación sin evidencia.", HIT.chunk_id))
     async with script.sdk() as sdk:
@@ -669,6 +681,27 @@ async def test_token_totals_require_every_provider_round_per_direction(usage, in
     assert [(event.tool, event.status) for event in result.trace] == [("search_knowledge", "ok")]
     assert result.diagnostics.outcome == "answered"
     assert (result.diagnostics.input_tokens, result.diagnostics.output_tokens) == expected
+
+
+async def test_model_can_group_related_filing_queries_with_individual_traces():
+    queries = ["operational dependencies", "competitive environment", "cross-border regulation"]
+    script = Script(
+        [call("search_knowledge", query=queries[0], related_queries=[*queries[1:], "excess"],
+              ticker="AAPL", form="10-K", latest=True)],
+        final("El informe describe riesgos operativos.", HIT.chunk_id),
+    )
+    rag = Rag(HIT)
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, None, None).chat(
+            "session", PROFILE, "¿Cuáles son los riesgos del último informe anual de Apple?",
+        )
+    filters = {"ticker": "AAPL", "form": "10-K", "latest": True}
+    assert rag.searches == [(q, {**filters, "k": 4}) for q in queries]
+    assert [e.arguments for e in result.trace] == [{"query": q, **filters} for q in queries]
+    assert all(e.tool == "search_knowledge" and e.status == "ok" for e in result.trace)
+    assert len(script.requests) == 2 and HIT.chunk_id in str(script.requests[-1]["messages"])
+    assert [c.chunk_id for c in result.citations] == [HIT.chunk_id]
+    assert result.diagnostics.outcome == "answered" and result.proposal is None
 
 
 async def test_search_rewrites_only_query_and_preserves_evidence_and_untrusted_history():
