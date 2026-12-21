@@ -130,7 +130,11 @@ async def test_agent_routes_tools_and_resolves_only_backend_citation(caplog):
                 "session", PROFILE, "¿Qué riesgos menciona Apple en su último reporte anual?"
             )
     payload = result.model_dump(mode="json")
-    assert payload["answer"] == f"Apple identifica riesgos de competencia.\n\n{DISCLAIMER}"
+    assert payload["answer"] == (
+        "Apple identifica riesgos de competencia.\n\n"
+        "Política simulada del servidor (perfil moderado): AAPL: elegible, exposición máxima USD 3500.00."
+        f"\n\n{DISCLAIMER}"
+    )
     assert not payload["insufficient"]
     assert payload["proposal"] is None
     assert payload["citations"] == [{
@@ -534,7 +538,9 @@ async def test_model_must_search_first_and_hears_only_the_recognized_buy(monkeyp
     instructions = options["instructions"]
     assert "llama search_knowledge al menos una vez" in instructions
     assert "form=497K" in instructions
+    assert "búsquedas por facetas" in instructions
     assert options["default_options"]["temperature"] == 0
+    assert options["default_options"]["allow_multiple_tool_calls"] is True
     hint = "Solicitud de compra paper reconocida por el servidor"
     if buy:
         assert f"{hint}: {buy[0]} x{buy[1]}." in instructions
@@ -660,3 +666,64 @@ async def test_provider_failure_has_safe_fallback_and_unknown_usage(caplog):
     assert result.diagnostics.model_dump() == {
         "intent": "research", "outcome": "provider_error", "input_tokens": None, "output_tokens": None,
     }
+
+
+CONSERVATIVE = Profile(risk="conservative", budget_usd="10000")
+
+
+async def test_suitability_answer_is_grounded_in_server_policy_without_document_citations():
+    # Root cause of the hosted conservative-suitability failure: a policy answer has no chunk to
+    # cite, and the validator used to downgrade every uncited draft to an abstention.
+    script = Script(
+        [call("lookup_suitability", symbol="NVDA")],
+        final("Con tu perfil conservador, NVDA no es elegible según la política simulada."),
+    )
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(), None, None).chat(
+            "session", CONSERVATIVE, "¿Es idóneo comprar acciones de NVDA con mi perfil conservador?"
+        )
+    assert not result.insufficient
+    assert result.citations == []
+    assert "Política simulada del servidor (perfil conservador): NVDA: no elegible." in result.answer
+    assert result.diagnostics.outcome == "answered"
+
+
+async def test_policy_note_comes_from_the_server_even_if_the_model_misstates_it():
+    script = Script(
+        [call("lookup_suitability", symbol="NVDA")],
+        final("NVDA es perfecta para ti."),
+    )
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(), None, None).chat(
+            "session", CONSERVATIVE, "¿Es idóneo comprar acciones de NVDA con mi perfil conservador?"
+        )
+    # The model's prose is not trusted for eligibility; the rendered server fact contradicts it.
+    assert "NVDA: no elegible." in result.answer
+
+
+async def test_market_data_alone_does_not_ground_an_uncited_answer():
+    script = Script(
+        [call("market_data", symbol="AAPL")],
+        final("Apple enfrenta riesgos regulatorios graves."),
+    )
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(HIT), Broker(), None).chat(
+            "session", PROFILE, "¿Qué riesgos tiene Apple?"
+        )
+    assert result.answer == ABSTAIN
+    assert result.insufficient
+
+
+async def test_parallel_searches_in_one_round_all_complete():
+    script = Script(
+        [call("search_knowledge", query=f"facet {i}", ticker="AAPL", latest=True) for i in range(4)],
+        final("Riesgos por categoría.", HIT.chunk_id),
+    )
+    rag = Rag(HIT)
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, None, None).chat(
+            "session", PROFILE, "¿Qué riesgos menciona Apple en su último reporte anual?"
+        )
+    assert [(row.tool, row.status) for row in result.trace] == [("search_knowledge", "ok")] * 4
+    assert len(rag.searches) == 4
+    assert result.citations and not result.insufficient

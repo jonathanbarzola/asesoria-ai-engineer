@@ -1,0 +1,585 @@
+{
+ "index": "var\\rag.sqlite3",
+ "rows": [
+  {
+   "query": "aapl-risks-es",
+   "variant": "top4 (baseline)",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2110,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0253"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "top6",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 3158,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0212"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "top8",
+   "k": 8,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 4009,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0212",
+    "aapl-10k-2026:0242",
+    "aapl-10k-2026:0307"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "mmr4 lambda=0.7",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 1863,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0307"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "mmr6 lambda=0.7",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3059,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0263",
+    "aapl-10k-2026:0185"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "mmr6 lambda=0.5",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 2,
+   "excerpt_chars": 3085,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0263",
+    "aapl-10k-2026:0212",
+    "aapl-10k-2026:0346",
+    "aapl-10k-2026:0343",
+    "aapl-10k-2026:0185"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "shipped rag.search(k=6, diversity=0.7)",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 2,
+   "excerpt_chars": 3258,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0077"
+   ]
+  },
+  {
+   "query": "aapl-risks-es",
+   "variant": "search_latency_s_k40",
+   "median": 0.0131,
+   "n": 3
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "top4 (baseline)",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2110,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0211"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "top6",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2921,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0212"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "top8",
+   "k": 8,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 4009,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0212",
+    "aapl-10k-2026:0242",
+    "aapl-10k-2026:0118"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "mmr4 lambda=0.7",
+   "k": 4,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 1948,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0263"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "mmr6 lambda=0.7",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3059,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0263",
+    "aapl-10k-2026:0118",
+    "aapl-10k-2026:0185"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "mmr6 lambda=0.5",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 2,
+   "excerpt_chars": 3212,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0263",
+    "aapl-10k-2026:0212",
+    "aapl-10k-2026:0171",
+    "aapl-10k-2026:0185",
+    "aapl-10k-2026:0343"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "shipped rag.search(k=6, diversity=0.7)",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 2,
+   "excerpt_chars": 3021,
+   "chunk_ids": [
+    "aapl-10k-2026:0296",
+    "aapl-10k-2026:0211",
+    "aapl-10k-2026:0307",
+    "aapl-10k-2026:0283",
+    "aapl-10k-2026:0253",
+    "aapl-10k-2026:0077"
+   ]
+  },
+  {
+   "query": "aapl-risks-en",
+   "variant": "search_latency_s_k40",
+   "median": 0.0136,
+   "n": 3
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "top4 (baseline)",
+   "k": 4,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 2265,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0258",
+    "nvda-10k-2026:0377"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "top6",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3485,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0258",
+    "nvda-10k-2026:0377",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0230"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "top8",
+   "k": 8,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 4656,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0258",
+    "nvda-10k-2026:0377",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0230",
+    "nvda-10k-2026:0261",
+    "nvda-10k-2026:0362"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "mmr4 lambda=0.7",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2327,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0230"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "mmr6 lambda=0.7",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3482,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0230",
+    "nvda-10k-2026:0259",
+    "nvda-10k-2026:0462"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "mmr6 lambda=0.5",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 2,
+   "excerpt_chars": 3339,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0462",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0621",
+    "nvda-10k-2026:0259"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "shipped rag.search(k=6, diversity=0.7)",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3376,
+   "chunk_ids": [
+    "nvda-10k-2026:0245",
+    "nvda-10k-2026:0407",
+    "nvda-10k-2026:0304",
+    "nvda-10k-2026:0462",
+    "nvda-10k-2026:0230",
+    "nvda-10k-2026:0258"
+   ]
+  },
+  {
+   "query": "nvda-risks-en",
+   "variant": "search_latency_s_k40",
+   "median": 0.0177,
+   "n": 3
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "top4 (baseline)",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2513,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0536",
+    "msft-10k-2026:0081"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "top6",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 3829,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0536",
+    "msft-10k-2026:0081",
+    "msft-10k-2026:0158",
+    "msft-10k-2026:0085"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "top8",
+   "k": 8,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 5030,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0536",
+    "msft-10k-2026:0081",
+    "msft-10k-2026:0158",
+    "msft-10k-2026:0085",
+    "msft-10k-2026:0028",
+    "msft-10k-2026:0021"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "mmr4 lambda=0.7",
+   "k": 4,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 2548,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0231",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0158"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "mmr6 lambda=0.7",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 3740,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0231",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0158",
+    "msft-10k-2026:0250",
+    "msft-10k-2026:0105"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "mmr6 lambda=0.5",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 3476,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0060",
+    "msft-10k-2026:0250",
+    "msft-10k-2026:0158",
+    "msft-10k-2026:0231",
+    "msft-10k-2026:0045"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "shipped rag.search(k=6, diversity=0.7)",
+   "k": 6,
+   "concept_coverage": 0.667,
+   "distinct_sections": 1,
+   "excerpt_chars": 3740,
+   "chunk_ids": [
+    "msft-10k-2026:0090",
+    "msft-10k-2026:0158",
+    "msft-10k-2026:0141",
+    "msft-10k-2026:0250",
+    "msft-10k-2026:0231",
+    "msft-10k-2026:0105"
+   ]
+  },
+  {
+   "query": "msft-risks-en",
+   "variant": "search_latency_s_k40",
+   "median": 0.0121,
+   "n": 3
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "top4 (baseline)",
+   "k": 4,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 2099,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0020",
+    "bnd-prospectus-2026:0016"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "top6",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 3063,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0020",
+    "bnd-prospectus-2026:0016",
+    "bnd-prospectus-2026:0018",
+    "bnd-prospectus-2026:0015"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "top8",
+   "k": 8,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 4099,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0020",
+    "bnd-prospectus-2026:0016",
+    "bnd-prospectus-2026:0018",
+    "bnd-prospectus-2026:0015",
+    "bnd-prospectus-2026:0013",
+    "bnd-prospectus-2026:0023"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "mmr4 lambda=0.7",
+   "k": 4,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 1915,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0001",
+    "bnd-prospectus-2026:0036"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "mmr6 lambda=0.7",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 2935,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0001",
+    "bnd-prospectus-2026:0036",
+    "bnd-prospectus-2026:0023",
+    "bnd-prospectus-2026:0028"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "mmr6 lambda=0.5",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 2977,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0003",
+    "bnd-prospectus-2026:0036",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0028",
+    "bnd-prospectus-2026:0023"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "shipped rag.search(k=6, diversity=0.7)",
+   "k": 6,
+   "concept_coverage": 1.0,
+   "distinct_sections": 1,
+   "excerpt_chars": 2935,
+   "chunk_ids": [
+    "bnd-prospectus-2026:0017",
+    "bnd-prospectus-2026:0019",
+    "bnd-prospectus-2026:0001",
+    "bnd-prospectus-2026:0036",
+    "bnd-prospectus-2026:0023",
+    "bnd-prospectus-2026:0028"
+   ]
+  },
+  {
+   "query": "bnd-risks-en",
+   "variant": "search_latency_s_k40",
+   "median": 0.0089,
+   "n": 3
+  }
+ ]
+}

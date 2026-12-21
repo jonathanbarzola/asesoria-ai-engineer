@@ -1,0 +1,42 @@
+{
+ "facets": [
+  "operational and supply risks",
+  "competitive and market risks",
+  "legal, regulatory and international risks",
+  "financial and macroeconomic risks"
+ ],
+ "k_per_search": 4,
+ "concept_labels": "experiments/retrieval_diversity.py",
+ "rows": [
+  {
+   "query": "aapl-risks-es",
+   "single_k4": 0.667,
+   "single_plus_4_facets": 1.0,
+   "chunks": 20
+  },
+  {
+   "query": "aapl-risks-en",
+   "single_k4": 0.667,
+   "single_plus_4_facets": 1.0,
+   "chunks": 20
+  },
+  {
+   "query": "nvda-risks-en",
+   "single_k4": 1.0,
+   "single_plus_4_facets": 1.0,
+   "chunks": 20
+  },
+  {
+   "query": "msft-risks-en",
+   "single_k4": 0.667,
+   "single_plus_4_facets": 1.0,
+   "chunks": 14
+  },
+  {
+   "query": "bnd-risks-en",
+   "single_k4": 1.0,
+   "single_plus_4_facets": 1.0,
+   "chunks": 7
+  }
+ ]
+}

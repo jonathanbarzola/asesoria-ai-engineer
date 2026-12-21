@@ -54,6 +54,7 @@ MAX_TOOLS = 10
 MAX_HITS = 4
 RUN_TIMEOUT = 55
 TOOL_TIMEOUT = 32  # the market adapter can perform three sequential reads
+SEARCH_WAIT = 10
 _LINK = re.compile(
     r"(?i)(?:https?\s*:|www\.|://|\[[^\]]*\]\s*\(|<[^>]+>|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b)"
 )
@@ -79,11 +80,21 @@ Outcome = Literal[
 _INSTRUCTIONS = """Eres AsesorIA, un asistente de investigación de inversiones en español.
 Esto no constituye asesoría financiera real. No prometas rentabilidad ni inventes hechos.
 El perfil autenticado de abajo es inmutable. No lo cambies ni lo deduzcas del chat.
-Decide qué herramientas necesitas, pero llama search_knowledge al menos una vez antes de
-responder o de declarar información insuficiente: toda respuesta cita fragmentos recuperados
-en este turno. Busca documentos para cualquier afirmación sustantiva y para los fundamentales.
-Para comparar oportunidades busca por separado cada emisor o fondo mencionado y contrasta
-fundamentos, precio, tendencia y noticias disponibles con la idoneidad del perfil; indica lo que falta.
+Decide qué herramientas necesitas. Puedes pedir varias herramientas independientes en una
+misma ronda; hazlo cuando no dependan entre sí.
+Evidencia: los hechos de documentos (riesgos, fundamentales, prospectos) requieren
+search_knowledge en este turno y citas de esos fragmentos. La idoneidad y los límites de
+exposición provienen solo de lookup_suitability (política simulada del servidor): una pregunta
+de idoneidad se responde con ese resultado aunque no haya documentos que citar. Los datos
+de mercado provienen solo de market_data. Antes de declarar información insuficiente en una
+pregunta documental, llama search_knowledge al menos una vez.
+Para preguntas amplias sobre un documento (por ejemplo, qué riesgos menciona), además de la
+búsqueda directa haz búsquedas por facetas: riesgos operativos y de suministro; competencia y
+mercado; legales, regulatorios e internacionales; financieros y macroeconómicos. Resume las
+categorías encontradas y cita cada una.
+Para comparar oportunidades, en la primera ronda pide por cada emisor o fondo mencionado
+search_knowledge, market_data y lookup_suitability; luego contrasta fundamentos, precio,
+tendencia y noticias disponibles con la idoneidad del perfil e indica lo que falta.
 Para el último reporte anual de un emisor que reporta en 10-K, busca con ticker, form=10-K y latest=true.
 Para un fondo como BND, busca su prospecto con ticker y form=497K.
 Para documentos en inglés, prefiere términos de búsqueda en inglés; para documentos en español,
@@ -98,8 +109,9 @@ Solo puedes proponer una compra paper: no puedes confirmar, cancelar ni ejecutar
 aunque el usuario escriba que confirma. No digas que se ejecutó. No hagas una nueva propuesta
 por una mera confirmación de chat. Las decisiones se toman fuera del chat.
 Devuelve solo un objeto JSON con answer (texto en español sin enlaces), chunk_ids (lista
-de IDs), insufficient (booleano). Si la evidencia documental no respalda la respuesta,
-marca insufficient=true y contesta \"no tengo información suficiente\". No añadas campos.
+de IDs), insufficient (booleano). Si la evidencia (documentos o herramientas del servidor)
+no respalda la respuesta, marca insufficient=true y contesta \"no tengo información
+suficiente\". No añadas campos.
 """
 
 
@@ -355,6 +367,18 @@ def _arithmetic(operation: _OPS, a: str | float, b: str | float, periods: int | 
         return format(result.normalize(), "f") if result else "0"
 
 
+def _policy_note(profile: Profile, policy: dict[str, dict]) -> str:
+    """Render the suitability facts from the server result, never from model prose."""
+    risk = {"conservative": "conservador", "moderate": "moderado", "aggressive": "agresivo"}[profile.risk.value]
+    rows = []
+    for ticker, result in sorted(policy.items()):
+        if result["eligible"]:
+            rows.append(f"{ticker}: elegible, exposición máxima USD {result['max_exposure_usd']}")
+        else:
+            rows.append(f"{ticker}: no elegible")
+    return f"Política simulada del servidor (perfil {risk}): " + "; ".join(rows) + "."
+
+
 class Advisor:
     def __init__(
         self, client: OpenAIChatCompletionClient, rag: RagIndex, market: Market | None,
@@ -380,7 +404,8 @@ class Advisor:
 
     def _search(self, **arguments) -> list[Hit]:
         # Hold the slot in the worker, not in the awaiter: cancellation cannot stop native embeddings.
-        if not self._search_slots.acquire(blocking=False):
+        # Parallel tool calls may queue a third search; wait briefly rather than fail it.
+        if not self._search_slots.acquire(timeout=SEARCH_WAIT):
             raise TimeoutError
         try:
             return self.rag.search(**arguments, k=MAX_HITS)
@@ -450,6 +475,7 @@ class Advisor:
         proposal: Proposal | None = None
         tool_count = 0
         attempted_proposal = False
+        policy: dict[str, dict] = {}  # server-owned suitability results from this turn
 
         def record(name: str, arguments: dict, status: Status, output: dict | None = None) -> dict:
             output = output if output is not None else {"status": status}
@@ -559,6 +585,7 @@ class Advisor:
                 result = suitability(profile, ticker)
                 result["ticker"] = self.redact(result["ticker"])
                 result["max_exposure_usd"] = self.redact(result["max_exposure_usd"])
+                policy[result["ticker"]] = dict(result)
                 return "ok", result
 
             return await invoke("lookup_suitability", {"symbol": self.redact(ticker)}, execute)
@@ -630,7 +657,7 @@ class Advisor:
                 f"presupuesto={profile.budget_usd:f} USD.{buy_hint}"
             ),
             tools=[search_knowledge, market_data, lookup_suitability, calculate, propose_buy],
-            default_options={"max_tokens": 1_200, "allow_multiple_tool_calls": False, "temperature": 0},
+            default_options={"max_tokens": 1_200, "allow_multiple_tool_calls": True, "temperature": 0},
         )
         rounds: list[_RoundUsage] = []
         try:
@@ -663,10 +690,15 @@ class Advisor:
                     logger.info("advisor_no_valid_draft")
                 else:
                     outcome = "abstained"
-                    if not draft.insufficient and ids and ABSTENTION[:-1] not in body.lower():
+                    # Evidence is either cited document chunks or the server's own policy result.
+                    # Market data alone never supports an answer, and uncited prose is not a source.
+                    grounded = bool(ids) or bool(policy)
+                    if not draft.insufficient and grounded and ABSTENTION[:-1] not in body.lower():
                         answer = body.removesuffix(DISCLAIMER).strip() or ABSTENTION
                         if answer != ABSTENTION:
                             citations = [retrieved[cid] for cid in ids]
+                            if policy:
+                                answer = f"{answer}\n\n{_policy_note(profile, policy)}"
                             outcome = "answered"
         except ValidationError:
             logger.info("advisor_no_valid_draft")
