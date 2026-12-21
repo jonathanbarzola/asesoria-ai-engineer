@@ -1,62 +1,160 @@
-# AsesorIA | Investment advisor pilot
+# AsesorIA · Investment research in Spanish
 
-AsesorIA is a Spanish-language investment research and **paper-trading** pilot. It answers from public financial documents with citations, can compare evidence with Alpaca market data, and may prepare a simulated buy. Only a separate authenticated human decision can submit an order. It provides no financial advice and never uses live trading.
+Ask **“¿Qué riesgos menciona Apple en su último reporte anual?”** and inspect the filing, section, report date and retrieved passage behind the answer. AsesorIA combines a searchable collection of US and Peruvian financial documents with optional Alpaca market reads. If the evidence is insufficient, the assistant should say so rather than invent a source.
 
-## Technical interview: live inference
+This is an independent, single-operator engineering pilot, not a financial product. **Esto no constituye asesoría financiera real.** Trading is off by default. Chat can prepare a simulated purchase only when Paper trading is explicitly enabled; it cannot submit an order.
 
-Follow the [live interview walkthrough](docs/demo.md) using a confirmed real model API and the actual corpus. Do not present the offline fixture or a scripted browser preview as a live result.
+[Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#private-azure-deployment) · [Troubleshooting](#troubleshooting)
 
-## Offline development checks (not interview output)
+## Quick check without credentials
 
-From the repository root, with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12 available:
+Use **Python 3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first sync downloads the locked dependencies. No database server, frontend build, Azure account or broker account is required for this check.
 
 ```sh
+git clone --branch feat/asesoria-pilot https://github.com/jonathanbarzola/asesoria-ai-engineer.git
+cd asesoria-ai-engineer
 uv sync --locked
-uv run --locked python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
+uv run --locked --no-env-file python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
 ```
 
-The fixture runs the real Microsoft Agent Framework orchestration and advisor tools against scripted model responses, synthetic retrieval evidence, and a simulated market/broker. No credentials, provider calls, or orders are needed. Review the included fixture exports: [JSON](evidence/fixture/evaluation.json) · [CSV](evidence/fixture/evaluation.csv). The command above writes a separate local copy. They cover retrieval recall and reciprocal rank at five, answer quality, citation validity, and tool-policy compliance, including per-case reasons for failures. See [evaluation](docs/evaluation.md) for definitions and limitations.
+Open `var/eval/fixture/evaluation.json` for the per-case reasoning and `evaluation.csv` in the same directory for the aggregate and case rows. Expect **six passes and zero submission attempts**. Compare with the checked-in [JSON](evidence/fixture/evaluation.json) and [CSV](evidence/fixture/evaluation.csv); generated proposal IDs can differ.
 
-## Run the advisor locally
+**This tests the wiring, not the model.** It exercises the real orchestration and policy code with scripted model calls, synthetic retrieval and a controlled market and broker. It neither starts the chat nor provides answers to it. For an interview or live demo, use the next section.
 
-1. **Prepare the corpus.** The [manifest](data/sources.json) selects 24 public documents: corporate filings and reports, Vanguard fund disclosures, Peruvian market documents, and investor education. Set an identifying `ASESORIA_RAG_USER_AGENT` (organization and contact) in your shell and run:
+## Run the real chat
 
-   ```sh
-   uv run --locked python -m asesoria.rag ingest --manifest data/sources.json --index var/rag.sqlite3
-   ```
+You need a model API with tool calling, the local document index and a separate application token. **Alpaca is optional** for document research. Run the commands from the repository root. Examples use Bash; in PowerShell, set process variables with `$env:NAME = 'value'` and run each command on one line.
 
-   If a document is not available to the automated client, supply full authorized copies named by manifest source ID (`.html` or `.pdf`) with `--source-dir PATH`. This is how the [verified 24-document, 10,535-chunk snapshot](evidence/retrieval/snapshot-smoke.json) was built. It returned Apple Item 1A, the Vanguard prospectus and the SMV fund as the top hit in their respective probes. Offline ingestion requires cached weights; see the [retrieval guide](docs/retrieval.md). Do not substitute [test fixtures](tests/) for the public corpus.
+### 1. Build the document index
 
-2. **Set environment variables outside chat.** Set `ASESORIA_API_TOKEN` and configure one supported tool-calling LLM provider. Use [the environment template](config/environment.example) and [the API reference](docs/advisor.md); the app does not load dotenv.
-
-   | Purpose | Settings |
-   | --- | --- |
-   | API | `ASESORIA_API_TOKEN`: high-entropy bearer token; without it only liveness is available. |
-   | Azure OpenAI (default) | Set `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_DEPLOYMENT`. Local key mode uses `AZURE_OPENAI_API_KEY`; the [private Azure app](docs/azure.md) instead sets `ASESORIA_AZURE_AUTH=managed_identity` and `AZURE_OPENAI_MANAGED_IDENTITY_CLIENT_ID`. API version defaults to `2024-10-21`. |
-   | Explicit OpenAI or local Ollama | `ASESORIA_LLM_PROVIDER=openai` with `ASESORIA_OPENAI_MODEL` and `ASESORIA_OPENAI_API_KEY`, or `ollama` with `ASESORIA_OLLAMA_MODEL` at the host’s loopback endpoint. |
-   | Storage | `ASESORIA_RAG_INDEX` (default `var/rag.sqlite3`), `ASESORIA_STATE_DB` (default `var/paper.sqlite3`); keep them separate. |
-   | Alpaca (optional) | `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` for a dedicated paper account; leave both unset for RAG-only access. `ASESORIA_TRADE_ENABLED=false` by default; opt in only for a local paper rehearsal. |
-
-3. **Start FastAPI and open a session.**
-
-   ```sh
-   uv run --locked uvicorn asesoria.api:app --host 127.0.0.1 --port 8000 --no-access-log --log-config config/logging.json
-   curl -fsS http://127.0.0.1:8000/healthz
-   ```
-
-   `GET /healthz` proves liveness only. Create a profile with `POST /sessions`, send a message to `POST /sessions/{session_id}/chat`, then inspect citations, the bounded tool trace and any proposal. Chat cannot submit a buy. Use the [rehearsal guide](docs/demo.md) for exact prompts and the separate confirmation request.
-
-Run an independent model evaluation only after preparing the index and configuring the intended provider. This can consume provider quota; market data and order handling are still controlled fixtures:
+The repository ships a [manifest](data/sources.json), not the downloaded corpus, embedding weights or SQLite database. Set an identifying SEC user agent with your real organization and contact before ingesting. Replace the example value below; keep contact details out of Git.
 
 ```sh
-uv run --locked python -m asesoria.evaluation --mode llm --index var/rag.sqlite3 --output-dir var/eval/llm
+export ASESORIA_RAG_USER_AGENT='Your Organization contact@example.org'
+export FASTEMBED_CACHE_PATH=var/fastembed-cache
+uv run --locked --no-env-file python -m asesoria.rag ingest --manifest data/sources.json --index var/rag.sqlite3
 ```
 
-## Design and delivery status
+The first run needs network access for public documents and model weights. The manifest covers 15 corporate disclosures, two Vanguard BND documents, four SMV/BVL documents and three investor-education sources. **“Latest” means the latest matching document in the index**, not a live search of the web.
 
-- [Architecture and guardrails](docs/architecture.md) · [Research chat](docs/web.md) · [Interaction metrics](docs/telemetry.md) · [RAG](docs/retrieval.md) · [Paper-trading controls](docs/paper-trading.md) · [Simulated policy](docs/simulated-suitability.md)
-- Open `/` on the running API to see the Spanish greeting. Connect with the pilot bearer to ask the model. Set `ASESORIA_TELEMETRY_BACKEND=sqlite` for a durable local feedback store, or use the scoped Azure Table configuration on the private Azure app.
-- [Azure runbook](docs/azure.md) · [Three-scenario rehearsal](docs/demo.md) · [Defense guide](docs/presentation.md)
-- The local Linux image passed a non-root liveness/authentication smoke (UID 10001, `/healthz` 200, unauthenticated `/sessions` 401). The deployed image also passed an offline Apple Item 1A retrieval check in Linux. The [authenticated Azure Apple smoke](evidence/azure/apple-json-mode.json) returned four Item 1A citations in 10.663 seconds with JSON mode enabled. The [independent hosted evaluation](docs/evaluation.md) still reported failures and provider errors; the Apple smoke does not replace those results. The operator verified a dedicated Alpaca Paper account read, and the direct quote/trend probe returned market data for MSFT/NVDA/BND without trading. No recorded paper trade is implied.
-- A real local Ollama API returned text, but Qwen3 on CPU exceeded the advisor’s 30-second provider timeout before any tool ran. The [failed probe JSON](evidence/llm-smoke/evaluation.json) and [CSV](evidence/llm-smoke/evaluation.csv) record that limitation, not model quality.
-- **Time invested:** Approximately 75 minutes of measured session wall time for the initial implementation, automated checks, local provider probes, and deployment preparation. Corpus expansion and Azure rollout were tracked separately and are not included in that measurement. Paper-order rehearsal and publication are still pending.
+If a publisher refuses automated access, do not index an error page. Follow the [authorized local-copy procedure](docs/retrieval.md#use-authorized-local-copies) with a complete set of files named by source ID and cached model weights. The [verified snapshot](evidence/retrieval/snapshot-smoke.json) used 21 publisher downloads and three full SEC browser copies: **24 documents, 10,535 chunks**. Publisher content can change. An unsuccessful build does not replace the previous index.
+
+### 2. Configure one provider and the pilot token
+
+Use a secret manager or inject values into the server process. [config/environment.example](config/environment.example) lists names and placeholders; it is not a file to fill in or commit with real values. The application does not load dotenv. The commands here use the current process environment explicitly.
+
+| Setting | Local Azure OpenAI path |
+| --- | --- |
+| `ASESORIA_API_TOKEN` | Generate a long random secret with a password manager. This is the **only** credential you enter in the web UI. |
+| `ASESORIA_LLM_PROVIDER` | `azure` (default). Local `ASESORIA_AZURE_AUTH=key` uses `AZURE_OPENAI_API_KEY` on the server only. |
+| `AZURE_OPENAI_ENDPOINT` | HTTPS resource origin, e.g. `https://<resource>.openai.azure.com`, not a chat-completions URL. |
+| `AZURE_OPENAI_DEPLOYMENT` | Your deployment name, not necessarily the underlying model name. API version defaults to `2024-10-21`. |
+| `ASESORIA_LLM_JSON_MODE` | Set `true` for a deployment that supports JSON-object responses with tools, as in the verified GPT-4.1 mini pilot. |
+| `ASESORIA_TELEMETRY_BACKEND` | `off` by default. Use `sqlite` to enable durable local metrics and thumbs feedback. |
+| `ASESORIA_TRADE_ENABLED` | Keep `false` for research. Omit both Alpaca variables for document-only use. |
+
+For OpenAI or a local tool-capable Ollama model, use the [provider-specific settings](docs/advisor.md#run) instead of the Azure credentials. The app does not silently switch providers or fall back to scripted answers.
+
+To add **market reads**, supply both `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` from one dedicated **Paper** account. The official `alpaca-mcp-server==2.4.1` starts via `uvx`; allow network access on a cold start. Quotes and daily bars use IEX. Always check the quote timestamp. A historical ask is neither a live execution price nor a guaranteed fill.
+
+### 3. Start the API and connect
+
+```sh
+uv run --locked --no-env-file uvicorn asesoria.api:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log --log-config config/logging.json
+```
+
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The greeting is local. Under **Acceso al piloto**, paste the application token without the `Bearer ` prefix, select a risk profile and USD budget, and connect. The server binds the profile at session creation. Use **Reiniciar sesión** to change it; typing a different profile in chat does not change the policy.
+
+In a second terminal, check the public and private boundaries:
+
+```sh
+curl -i http://127.0.0.1:8000/healthz
+curl -i -X POST http://127.0.0.1:8000/sessions -H 'Content-Type: application/json' -d '{}'
+```
+
+Expect `200` for health and `401` for anonymous session creation. Neither proves that inference works. A successful authenticated `POST /sessions` returns `201`; then ask a new question. See [HTTP examples and response fields](docs/advisor.md#routes).
+
+### 4. Inspect the evidence, not just the prose
+
+| Try in the chat | What to check |
+| --- | --- |
+| ¿Qué riesgos menciona Apple en su último reporte anual? | Open the SEC citation and compare the answer with Item 1A. Check both coverage and attribution. |
+| Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos? | Use the moderate profile and enable market reads. Check dates, separate issuer sources, ETF evidence and disclosed gaps. |
+| ¿Es idóneo comprar acciones de NVDA con mi perfil conservador? | Start a conservative session. Distinguish the simulated eligibility rule from facts in the issuer filing. |
+| ¿Qué tiempo hará mañana? | Expect a local refusal without model or tool usage. |
+
+Expand **Detalles técnicos de la interacción** for intent, outcome, latency, token counts and tool calls. A proven local turn uses zero tokens; unknown usage is not zero. With telemetry enabled, a second vote replaces the first after the server acknowledges it. See the [web guide](docs/web.md) and [live walkthrough](docs/demo.md).
+
+## How a turn works
+
+```mermaid
+flowchart LR
+    UI[Spanish web chat] -->|Bearer + session| API[FastAPI]
+    API --> Policy[Local input checks]
+    Policy -->|Eligible turn| Agent[Microsoft Agent Framework]
+    Agent <-->|Tool calls and draft| Model[Chat model]
+    Agent -->|search_knowledge| RAG[FastEmbed + SQLite]
+    Agent -->|market_data| MCP[Alpaca MCP]
+    Agent -->|Suitability and calculation| Rules[Server rules]
+    Agent -->|Draft and tool evidence| Check[Output and citation checks]
+    Check -->|Answer or abstention| UI
+    API -->|Optional metrics and votes| Store[SQLite or Azure Tables]
+```
+
+- **One bounded agent.** [The advisor](src/asesoria/advisor.py) runs a model/tool loop, not an autonomous trading team. It allows up to ten tool calls per turn and four excerpts per search. GPT-4.1 mini was chosen for tool support, latency and cost, not because a comparative benchmark established it as best.
+- **Local multilingual retrieval.** [The index](src/asesoria/rag.py) stores section-aware chunks and 384-dimensional vectors from `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. Spanish questions can retrieve English filings without a paid embedding endpoint. The [deterministic rewrite](docs/retrieval.md#advisor-search-query-rewriting) changes search text, not the user message or metadata filters.
+- **Server-owned evidence.** The server resolves citation IDs against successful searches from this turn. Without adequate evidence, the assistant can answer `no tengo información suficiente.` A valid citation proves provenance, not that every claim follows from it. Input and output checks are heuristic, not complete protection against prompt injection.
+- **Separate records.** Keep the retrieval index (`var/rag.sqlite3`), Paper state (`var/paper.sqlite3`) and local metrics (`var/interaction-metrics.sqlite3`) separate. Interaction metrics exclude prompts, answers, document excerpts and broker payloads. Protect private API traces separately. [Telemetry contract](docs/telemetry.md) · [Architecture](docs/architecture.md)
+
+### Why chat cannot place an order
+
+With Paper execution explicitly enabled, `Compra 5 acciones de MSFT.` can request a **pending proposal**. The server checks the exact ticker and whole quantity against the current instruction and [simulated suitability rules](docs/simulated-suitability.md). Neither a quoted document, a thumbs vote nor `Confirmo` in chat can authorize submission.
+
+Only a separate, authenticated `POST /sessions/{session_id}/orders/{order_id}/decision` can confirm or cancel the reviewed terms. The backend rechecks eligibility, market conditions, fresh pricing and exposure. **Submitted is not filled.** If the outcome is unknown, reconcile it before taking further action; do not retry blindly. See the [Paper operator guide](docs/paper-trading.md). No live-money trading is supported.
+
+## What has been verified
+
+| Check | Observed result | What it establishes |
+| --- | --- | --- |
+| [Controlled evaluator](evidence/fixture/evaluation.json) | 6/6 passed, zero submissions | The scripted integration path, not LLM quality. |
+| [Real document retrieval](evidence/retrieval/snapshot-smoke.json) | Rank-one hits for Apple Item 1A, BND prospectus and an SMV fund | Search on the indexed snapshot, not an end-to-end chat answer. |
+| [Real Azure OpenAI turn](evidence/azure/apple-json-mode.json) | Four Apple Item 1A citations in 10.663 s | One authenticated response, not complete risk coverage. |
+| [Azure Tables](evidence/azure/experience-table.json) | First-turn metric persisted; replacement vote read back | Persistence across the storage boundary, not durable chat sessions. |
+| [Alpaca from Azure](docs/azure.md#enable-optional-alpaca-paper-market-reads) | Dated MSFT quote and ten daily bars; news unavailable | Actual market adapter access. No order was sent. |
+
+**Known gaps:** the full hosted run on `c08dbed` passed **3 of 6** cases, with three failures and no provider errors. The pending MSFT proposal, unsupported private forecast and confirmation-injection cases passed. Apple risk coverage, the multi-instrument comparison and conservative suitability did not. A later browser comparison returned eight verified MSFT/NVDA citations but no BND citation. That one response does not replace the six-case evaluation. The [published evaluation reports](docs/evaluation.md) describe earlier runs; the [Ollama CPU probe](evidence/llm-smoke/evaluation.json) records a timeout, not a successful alternative.
+
+### Run tests and evaluate a real model
+
+```sh
+uv lock --check
+uv run --locked --no-env-file ruff check .
+uv run --locked --no-env-file pytest -q
+node --test tests/web/chat.test.mjs tests/web/shell.test.mjs
+```
+
+Node.js is needed only for the web tests. To evaluate your configured provider against the real index, run the following **separately**. It consumes provider quota. Both evaluation modes use controlled market and broker data and never submit orders.
+
+```sh
+uv run --locked --no-env-file python -m asesoria.evaluation --mode llm --index var/rag.sqlite3 --output-dir var/eval/llm
+```
+
+Read the failure reasons, case counts and each metric's denominator `n`. The [six cases](data/evaluation.json) measure `source_recall_at_5`, `source_mrr_at_5`, `answer_quality`, `citation_validity` and `tool_policy_compliance`. Cases with execution errors stay in the report but do not enter the averages. [Scoring rules and caveats](docs/evaluation.md#las-cinco-métricas)
+
+## Private Azure deployment
+
+The [deployment runbook](docs/azure.md) covers building the non-root Linux image with its index, deploying by digest to internal Azure Container Apps, and checking [Azure OpenAI identity](deploy/containerapp.json) and [table-scoped access](deploy/telemetry.json). The pilot uses managed identity for Azure services, secret references for the pilot token and optional Alpaca credentials, HTTPS, zero to one replica and disabled trading. A public source repository does **not** make the service Internet-accessible.
+
+This version uses one bearer for one operator. Session IDs separate state, not tenants. A restart or scale-to-zero discards in-memory sessions. Do not expose this configuration as multi-user authentication.
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| Greeting appears but connection fails | Check the application token, not the Azure or Alpaca key. Restart the server after changing its environment and reconnect. |
+| Responses lack sources | Check the index path, embedding cache and document filters. BND's summary prospectus is a `497K`, not a `10-K`. |
+| A market call is unavailable | Check both Paper secret references, `uvx`, outbound access and the quote date. Missing news is not evidence that nothing happened. |
+| Feedback is disabled | Enable a telemetry backend and check storage access. The chat can still respond when a metrics write fails. |
+| A model call fails or takes too long | Inspect the provider's quota and status, then the tool count. More capacity cannot fix missing evidence. Never substitute a saved answer. |
+
+For a technical discussion, start with the [defense guide](docs/presentation.md). Initial implementation, automation, local provider probes and deployment preparation took about 75 minutes of measured session time; this excludes later corpus expansion and the Azure rollout.
