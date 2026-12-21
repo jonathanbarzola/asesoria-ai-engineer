@@ -116,13 +116,28 @@ class Broker:
         return TradingService(Path(directory) / "paper.sqlite3", self, clock=lambda: NOW)
 
 
+@pytest.mark.parametrize("message", [
+    "Compara Apple y Microsoft.",
+    "¿Es idóneo comprar acciones de NVDA con mi perfil conservador?",
+])
+async def test_no_research_before_model_choice(message):
+    rag, broker = Rag(HIT), Broker()
+    script = Script(final("no tengo información suficiente.", insufficient=True))
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, broker, None).chat("session", PROFILE, message)
+    assert len(script.requests) == 1 and not script.steps
+    assert not rag.searches and not broker.market_reads and not broker.account_reads
+    assert not broker.submissions and not result.trace and result.proposal is None
+    assert (result.answer, result.insufficient, result.citations) == (ABSTAIN, True, [])
+
+
 @pytest.mark.parametrize(("message", "risk", "intent", "tickers"), [
     ("Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?",
      "moderate", "comparison", ["MSFT", "NVDA", "BND"]),
     ("¿Es idóneo comprar acciones de NVDA con mi perfil conservador?",
      "conservative", "suitability", ["NVDA"]),
 ])
-async def test_first_round_contains_current_research_and_policy(message, risk, intent, tickers):
+async def test_model_requests_current_research_and_policy(message, risk, intent, tickers):
     class Filings(Rag):
         def search(self, query, **kwargs):
             super().search(query, **kwargs)
@@ -130,7 +145,10 @@ async def test_first_round_contains_current_research_and_policy(message, risk, i
             return [Hit(ticker, ticker, SOURCE_URL, ticker, kwargs["form"], "2025-12-31",
                         f"{ticker}:1", "Risks", f"Excerpt for {ticker}", 0.95)]
 
-    script = Script(final("Análisis con evidencia.", *(f"{t}:1" for t in tickers)), usage=[(1100, 90)])
+    script = Script(
+        [call("research_instruments", include_market=intent == "comparison", include_suitability=True)],
+        final("Análisis con evidencia.", *(f"{t}:1" for t in tickers)), usage=[(300, 20), (800, 70)],
+    )
     rag, broker = Filings(), Broker()
     profile = Profile(risk=risk, budget_usd="10000")
     async with script.sdk() as sdk:
@@ -150,7 +168,9 @@ async def test_first_round_contains_current_research_and_policy(message, risk, i
     assert all(event.status == "ok" for event in result.trace)
     checks = [e.output for e in result.trace if e.tool == "lookup_suitability"]
     assert [(c["ticker"], c["eligible"]) for c in checks] == [(t, risk == "moderate") for t in tickers]
-    request, = script.requests
+    first, request = script.requests
+    assert {t["function"]["name"] for t in first["tools"]} == TOOL_NAMES | {"research_instruments"}
+    assert "Excerpt for" not in str(first["messages"]) and not script.steps
     messages = str(request["messages"])
     assert all(f"Excerpt for {t}" in messages and f"{t}:1" in messages for t in tickers)
     assert "eligible" in messages and "private-account-data" not in messages
@@ -159,19 +179,26 @@ async def test_first_round_contains_current_research_and_policy(message, risk, i
 
 
 async def test_comparison_requests_plain_text_and_still_rejects_model_links():
-    script = Script(final("Más información en https://example.org", HIT.chunk_id))
+    script = Script(
+        [call("research_instruments", include_market=False, include_suitability=False)],
+        final("Más información en https://example.org", HIT.chunk_id),
+    )
     async with script.sdk() as sdk:
         result = await Advisor(script.client(sdk), Rag(HIT), None, None).chat(
             "session", PROFILE, "Compara Apple y Microsoft.",
         )
     messages = str(script.requests[0]["messages"])
     assert "sin dominios" in messages and "sin abreviaturas con puntos" in messages
+    assert [(t.tool, t.status) for t in result.trace] == [("search_knowledge", "ok")] * 2
     assert result.diagnostics.outcome == "blocked_output"
     assert (result.answer, result.insufficient, result.citations, result.proposal) == (ABSTAIN, True, [], None)
 
 
 async def test_comparison_cannot_cite_history_when_current_search_is_empty():
-    script = Script(final("Afirmación sin evidencia.", HIT.chunk_id))
+    script = Script(
+        [call("research_instruments", include_market=True, include_suitability=True)],
+        final("Afirmación sin evidencia.", HIT.chunk_id),
+    )
     async with script.sdk() as sdk:
         result = await Advisor(script.client(sdk), Rag(), None, None).chat(
             "session", PROFILE, "Compara Apple y Microsoft.", history=[("assistant", HIT.chunk_id)],
@@ -681,6 +708,27 @@ async def test_token_totals_require_every_provider_round_per_direction(usage, in
     assert [(event.tool, event.status) for event in result.trace] == [("search_knowledge", "ok")]
     assert result.diagnostics.outcome == "answered"
     assert (result.diagnostics.input_tokens, result.diagnostics.output_tokens) == expected
+
+
+async def test_annual_survey_uses_current_filters_and_traces_each_search():
+    script = Script(
+        [call("search_knowledge", query="liquidity risks", ticker="AAPL", form="10-K",
+              latest=True, annual_risks=True)],
+        final("El informe identifica riesgos competitivos.", HIT.chunk_id),
+    )
+    rag = Rag(HIT)
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, None, None).chat(
+            "session", PROFILE, "¿Qué riesgos menciona Apple en su último reporte anual?",
+        )
+    assert len(script.requests) == 2 and not script.steps
+    assert len(result.trace) == len(rag.searches) == 4
+    assert all(t.tool == "search_knowledge" and t.status == "ok" for t in result.trace)
+    assert [t.arguments["query"] for t in result.trace] == [q for q, _ in rag.searches]
+    assert len({q for q, _ in rag.searches}) == 4 and rag.searches[0][0] == "liquidity risks"
+    assert all(k == {"ticker": "AAPL", "form": "10-K", "latest": True, "k": 4} for _, k in rag.searches)
+    assert [c.chunk_id for c in result.citations] == [HIT.chunk_id] and not result.insufficient
+    assert result.proposal is None
 
 
 async def test_model_can_group_related_filing_queries_with_individual_traces():
