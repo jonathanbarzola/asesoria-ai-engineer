@@ -37,6 +37,16 @@ RISK_FACETS = (
     "financial and macroeconomic risks",
 )
 _TICKER_OPTIONAL_FORMS = ("ANNUAL-REPORT", "GUIDE", "MATERIAL-EVENT", "PROSPECTUS")
+_RESULTS_QUERY = "fiscal year results revenue operating income increased net sales billion"
+
+
+def _financial_context(text: str) -> bool:
+    """Prefer narrative disclosures with a period and an explicit scale over bare table cells."""
+    return bool(
+        re.search(r"\b20\d\d\b", text)
+        and re.search(r"\b(?:revenues?|net sales|operating income|net income|cash flows?|gross profit)\b"
+                      r"[^.!?]{0,64}\$\s*\d[\d,.]*\s*(?:million|billion|trillion)\b", text, re.I)
+    )
 
 
 @dataclass(frozen=True)
@@ -389,7 +399,8 @@ class RagIndex:
         return self._injected_embedder if self._injected_embedder is not None else LocalEmbedder()
 
     def search(self, query: str, *, ticker: str | None = None, form: str | None = None,
-               latest: bool = False, k: int = 5, survey: bool = False) -> list[Hit]:
+               latest: bool = False, k: int = 5, survey: bool = False,
+               financial_context: bool = False) -> list[Hit]:
         query = query.strip()
         if not query or k <= 0 or not self.path.is_file():
             return []
@@ -416,11 +427,16 @@ class RagIndex:
             # the model can retry with shorter keywords instead of citing partial input.
             if self._embedder.token_count(query) > MAX_TOKENS:
                 raise ValueError("search query exceeds embedding token limit")
-            vectors = list(self._embedder.embed([query, *RISK_FACETS] if survey else [query]))
+            include_results = financial_context and not survey and ticker and latest and form == "10-K"
+            queries = [query, *RISK_FACETS] if survey else [query]
+            if include_results:
+                queries.append(_RESULTS_QUERY)
+            vectors = list(self._embedder.embed(queries))
         matrix = np.stack([np.frombuffer(row[-1], dtype="<f4") for row in rows])
         selected = {}
         by_id = {row[6]: i for i, row in enumerate(rows)} if survey else {}
-        for vector in vectors:
+        primary = {}
+        for turn, vector in enumerate(vectors):
             scores = np.clip(matrix @ _vector(vector), -1, 1)
             ranked = sorted(
                 np.flatnonzero(scores >= SIMILARITY_THRESHOLD),
@@ -428,6 +444,11 @@ class RagIndex:
             )
             if not ranked and not selected:
                 return []  # Generic facets must not rescue an unrelated primary query.
+            if include_results and turn == 1:
+                # Preserve at least half of the original ranking and always keep its first hit.
+                primary = selected
+                selected = dict(list(primary.items())[:(k + 1) // 2])
+                ranked = [i for i in ranked if _financial_context(rows[i][8])]
             for i in ranked[:2 if survey else k]:
                 row = rows[i]
                 # A mid-sentence split can omit the subject. Keep its preceding paragraph
@@ -439,7 +460,7 @@ class RagIndex:
                             and scores[prev] >= SIMILARITY_THRESHOLD):
                         selected.setdefault(prev, Hit(*rows[prev][:-1], float(scores[prev])))
                 selected.setdefault(i, Hit(*row[:-1], float(scores[i])))
-        return list(selected.values())[:k]
+        return list((selected | primary).values())[:k]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

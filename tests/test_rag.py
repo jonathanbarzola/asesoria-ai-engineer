@@ -114,6 +114,32 @@ def test_ingest_search_cite_latest_annual_and_abstain(corpus, capsys):
     assert reader.search(question, ticker="AAPL", latest=True) == hits
 
 
+@pytest.mark.parametrize(("text", "matches"), [
+    ("Revenue for fiscal year 2026 was $3.4 billion, up 8%.", True),
+    ("In 2024 operating income increased $6 million.", True),
+    ("2026 operating income $ 120 $ 117.", False),
+    ("2025 revenue declined. We paid $12 million.", False),
+    ("Our revenue was $3.4 billion.", False),
+])
+def test_narrative_financial_disclosure_filter(text, matches):
+    assert rag._financial_context(text) is matches
+
+
+def test_financial_anchors_never_replace_the_first_hit_or_rescue_a_miss(corpus):
+    _, bodies, _, _, index, args = corpus
+    bodies["/aapl-new"] += "<h2>Operating results</h2><p>2025 net sales grew $1 billion.</p>"
+    assert rag.main(args) == 0
+    reader = RagIndex(index, FakeEmbedder())
+    opts = dict(ticker="AAPL", form="10-K", latest=True, k=4)
+    direct = reader.search("riesgos", **opts)
+    enhanced = reader.search("riesgos", financial_context=True, **opts)
+    kept = min(2, len(direct))
+    assert kept and enhanced[:kept] == direct[:kept]
+    assert len(enhanced) <= 4 and any("$1 billion" in hit.text for hit in enhanced)
+    assert all(h.source_id == "aapl-new" for h in enhanced)
+    assert not reader.search("liquidity", financial_context=True, **opts)
+
+
 def test_risk_survey_keeps_filters_and_requires_primary_match(corpus):
     _, _, _, _, index, args = corpus
     assert rag.main(args) == 0

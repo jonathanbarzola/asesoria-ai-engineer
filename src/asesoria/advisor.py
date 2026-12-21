@@ -93,15 +93,19 @@ de mercado provienen solo de market_data. Antes de declarar información insufic
 pregunta documental, llama search_knowledge al menos una vez.
 Para una visión general de riesgos anuales, el índice permite búsquedas por facetas. Pide
 el informe y sintetiza por categorías las exposiciones concretas de cada área, su causa
-y su efecto. Cita los fragmentos que respaldan cada categoría.
+y su efecto. Conserva las medidas o eventos específicos que el informe nombra en cada
+categoría, sin sustituirlos por una clasificación genérica. Cita los pasajes pertinentes.
 Al comparar oportunidades, busca primero documentos por separado para cada emisor y fondo.
 Consulta también market_data y lookup_suitability por instrumento. Puedes agrupar llamadas
 independientes, hasta diez herramientas en total por turno. Contrasta fundamentos, precio
 con fecha, tendencia y noticias disponibles con la idoneidad del perfil. Cita cada instrumento
 y señala las lagunas. Distingue los datos fechados de una cotización vigente. Evita proponer
 una asignación de cartera si no la piden. Explica un dato operativo o financiero verificable
-del emisor y el efecto potencial de un titular cuando exista. No deduzcas solvencia,
-crecimiento ni volatilidad sin evidencia. Los topes de elegibilidad nunca son recomendaciones.
+del emisor y el efecto potencial de un titular cuando exista. Si comparas empresas y hay
+resultados cuantificados, prioriza la métrica, su ejercicio y unidad de cada emisor. Distingue
+el total de una variación y el segmento del consolidado. Evita celdas sin encabezado.
+Una tendencia breve no demuestra volatilidad, liderazgo, solvencia ni rendimientos futuros.
+Los topes de elegibilidad nunca son recomendaciones.
 El servidor muestra la elegibilidad exacta, no la deduzcas del informe.
 Para el último reporte anual de un emisor que reporta en 10-K, busca con ticker, form=10-K y latest=true.
 Para un fondo como BND, busca su prospecto con ticker y form=497K. Si el usuario pide un ETF
@@ -590,6 +594,8 @@ class Advisor:
                     if not arguments["form"]:
                         arguments["form"] = "497K" if symbol == "BND" else "10-K"
                     arguments["latest"] = True
+                    if arguments["form"] == "10-K":
+                        arguments["financial_context"] = True
                 if (
                     not surveyed and decision.intent == "research" and symbol
                     and (arguments["form"] or ("10-K" if latest else "")).upper() == "10-K"

@@ -800,6 +800,7 @@ async def test_comparison_defaults_and_dated_market_sample(question, form, lates
         )
     assert rag.searches == [("operating risks", {
         "ticker": "AAPL", "form": form, "latest": latest, "k": 4,
+        **({"financial_context": True} if latest else {}),
     })]
     # An undifferentiated price is not labelled as an executable ask.
     assert "sin oferta fechada" in result.answer

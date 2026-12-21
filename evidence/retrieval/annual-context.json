@@ -1,0 +1,361 @@
+{
+  "summary": {
+    "False": {
+      "n": 8,
+      "with_numeric_context": 3,
+      "median_ms": 57.882999999999996,
+      "mean_characters": 2261.75
+    },
+    "True": {
+      "n": 8,
+      "with_numeric_context": 6,
+      "median_ms": 68.971,
+      "mean_characters": 2099.75
+    }
+  },
+  "rows": [
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "ticker": "MSFT",
+      "enabled": false,
+      "ids": [
+        "msft-10k-2026:0368",
+        "msft-10k-2026:0369",
+        "msft-10k-2026:0188",
+        "msft-10k-2026:0251"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2323,
+      "elapsed_ms": [
+        22.443,
+        21.662,
+        47.107,
+        54.872,
+        56.686
+      ]
+    },
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "ticker": "MSFT",
+      "enabled": true,
+      "ids": [
+        "msft-10k-2026:0368",
+        "msft-10k-2026:0369",
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "with_year_scale_and_percentage": [
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "characters": 2210,
+      "elapsed_ms": [
+        98.995,
+        95.594,
+        89.707,
+        78.203,
+        85.215
+      ]
+    },
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "ticker": "NVDA",
+      "enabled": false,
+      "ids": [
+        "nvda-10k-2026:0260",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0285"
+      ],
+      "with_year_scale_and_percentage": [
+        "nvda-10k-2026:0590"
+      ],
+      "characters": 2178,
+      "elapsed_ms": [
+        72.141,
+        85.923,
+        68.501,
+        68.69,
+        62.307
+      ]
+    },
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "ticker": "NVDA",
+      "enabled": true,
+      "ids": [
+        "nvda-10k-2026:0260",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0548",
+        "nvda-10k-2026:0518"
+      ],
+      "with_year_scale_and_percentage": [
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0518"
+      ],
+      "characters": 1974,
+      "elapsed_ms": [
+        68.492,
+        69.12,
+        71.588,
+        80.137,
+        76.303
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "ticker": "AAPL",
+      "enabled": false,
+      "ids": [
+        "aapl-10k-2026:0343",
+        "aapl-10k-2026:0378",
+        "aapl-10k-2026:0077",
+        "aapl-10k-2026:0078"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2060,
+      "elapsed_ms": [
+        53.173,
+        54.972,
+        50.943,
+        58.138,
+        57.628
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "ticker": "AAPL",
+      "enabled": true,
+      "ids": [
+        "aapl-10k-2026:0343",
+        "aapl-10k-2026:0378",
+        "aapl-10k-2026:0077",
+        "aapl-10k-2026:0078"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2060,
+      "elapsed_ms": [
+        62.262,
+        68.387,
+        76.857,
+        69.003,
+        60.684
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "ticker": "MSFT",
+      "enabled": false,
+      "ids": [
+        "msft-10k-2026:0028",
+        "msft-10k-2026:0045",
+        "msft-10k-2026:0105",
+        "msft-10k-2026:0084"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2390,
+      "elapsed_ms": [
+        68.209,
+        77.056,
+        63.077,
+        60.902,
+        66.736
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "ticker": "MSFT",
+      "enabled": true,
+      "ids": [
+        "msft-10k-2026:0028",
+        "msft-10k-2026:0045",
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "with_year_scale_and_percentage": [
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "characters": 2133,
+      "elapsed_ms": [
+        61.318,
+        67.088,
+        60.802,
+        61.208,
+        70.619
+      ]
+    },
+    {
+      "query": "Nvidia and bond ETF portfolio risks",
+      "ticker": "NVDA",
+      "enabled": false,
+      "ids": [
+        "nvda-10k-2026:0285",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0284",
+        "nvda-10k-2026:0594"
+      ],
+      "with_year_scale_and_percentage": [
+        "nvda-10k-2026:0590"
+      ],
+      "characters": 2107,
+      "elapsed_ms": [
+        67.143,
+        78.092,
+        88.402,
+        68.019,
+        76.405
+      ]
+    },
+    {
+      "query": "Nvidia and bond ETF portfolio risks",
+      "ticker": "NVDA",
+      "enabled": true,
+      "ids": [
+        "nvda-10k-2026:0285",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0548",
+        "nvda-10k-2026:0518"
+      ],
+      "with_year_scale_and_percentage": [
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0518"
+      ],
+      "characters": 1911,
+      "elapsed_ms": [
+        85.437,
+        87.765,
+        92.88,
+        124.695,
+        94.934
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "AAPL",
+      "enabled": false,
+      "ids": [
+        "aapl-10k-2026:0173",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0253"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2134,
+      "elapsed_ms": [
+        59.951,
+        56.653,
+        51.146,
+        56.794,
+        55.394
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "AAPL",
+      "enabled": true,
+      "ids": [
+        "aapl-10k-2026:0173",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0253"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2134,
+      "elapsed_ms": [
+        55.777,
+        61.584,
+        70.02,
+        58.914,
+        64.13
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "MSFT",
+      "enabled": false,
+      "ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0105",
+        "msft-10k-2026:0181",
+        "msft-10k-2026:0167"
+      ],
+      "with_year_scale_and_percentage": [
+        "msft-10k-2026:0181"
+      ],
+      "characters": 2532,
+      "elapsed_ms": [
+        45.834,
+        40.158,
+        41.804,
+        46.431,
+        41.073
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "MSFT",
+      "enabled": true,
+      "ids": [
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0105",
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "with_year_scale_and_percentage": [
+        "msft-10k-2026:0171",
+        "msft-10k-2026:0172"
+      ],
+      "characters": 2308,
+      "elapsed_ms": [
+        52.09,
+        49.276,
+        62.402,
+        61.922,
+        57.058
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "NVDA",
+      "enabled": false,
+      "ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0244",
+        "nvda-10k-2026:0230",
+        "nvda-10k-2026:0258"
+      ],
+      "with_year_scale_and_percentage": [],
+      "characters": 2370,
+      "elapsed_ms": [
+        62.336,
+        56.34,
+        61.742,
+        60.304,
+        57.006
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "ticker": "NVDA",
+      "enabled": true,
+      "ids": [
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0244",
+        "nvda-10k-2026:0548",
+        "nvda-10k-2026:0518"
+      ],
+      "with_year_scale_and_percentage": [
+        "nvda-10k-2026:0518"
+      ],
+      "characters": 2068,
+      "elapsed_ms": [
+        68.555,
+        71.223,
+        68.376,
+        68.939,
+        71.795
+      ]
+    }
+  ]
+}
