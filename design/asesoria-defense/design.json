@@ -9,6 +9,20 @@
       "tradeoff": "Nueve láminas para exponer y una de respaldo. El detalle técnico queda en las notas.",
       "width": 1440,
       "height": 810
+    },
+    {
+      "file": "diagramas-arquitectura.html",
+      "title": "AsesorIA · Arquitectura técnica",
+      "tradeoff": "Doce diagramas SVG interactivos de la versión auditada. La vista de Azure representa la plantilla de despliegue.",
+      "width": 1440,
+      "height": 810
+    },
+    {
+      "file": "diagrama-funcional.html",
+      "title": "AsesorIA · Investigación de inversiones con revisión humana",
+      "tradeoff": "La presentación funcional incluye 16 vistas, notas y simulaciones locales. Los resultados corresponden a b1679ef y distinguen la evaluación controlada de la prueba en vivo.",
+      "width": 1440,
+      "height": 810
     }
   ]
 }

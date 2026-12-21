@@ -244,3 +244,51 @@ summary:hover { color: var(--accent-ink); }
   .metrics dl { grid-template-columns: minmax(0, 1fr); }
   .metrics dd + dt { margin-top: .4rem; }
 }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .wordmark svg { animation: chat-enter 420ms var(--chat-ease); }
+  .composer textarea[readonly] ~ #send:disabled svg { animation: chat-wait 1.2s ease-in-out 3; }
+}
+
+.composer:focus-within {
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+
+/* Focus outlines and control states stay immediate. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --chat-ease: cubic-bezier(.2, .75, .25, 1); }
+
+  @keyframes chat-mark {
+    from { transform: rotate(0) scale(.65); }
+    to { transform: rotate(45deg); }
+  }
+
+  @keyframes chat-enter {
+    from { opacity: .6; transform: translateY(6px); }
+  }
+
+  @keyframes chat-wait {
+    50% { transform: translate(2px, -2px); color: var(--accent-ink); }
+  }
+
+  @keyframes chat-vote {
+    50% { transform: scale(1.14); }
+  }
+
+  .brand-mark { animation: chat-mark 420ms var(--chat-ease); }
+  .desk h1, .intro { animation: chat-enter 320ms var(--chat-ease); }
+  .turn { animation: chat-enter 240ms var(--chat-ease); }
+  .connection[open] form, .metrics[open] dl { animation: chat-enter 180ms var(--chat-ease); }
+
+  .composer { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  summary { transition: color 140ms ease; }
+  button:enabled:not([aria-disabled="true"]) { transition: background-color 150ms ease; }
+  .suggestions button:enabled svg, #send:enabled svg { transition: transform 180ms var(--chat-ease); }
+  .suggestions button:enabled:is(:hover, :focus-visible) svg { transform: translateX(3px); }
+  #send:enabled:is(:hover, :focus-visible) svg { transform: translate(2px, -2px); }
+  .composer textarea[readonly] ~ .composer-footer #send:disabled svg {
+    animation: chat-wait 1.2s ease-in-out 3;
+  }
+  .votes button[aria-pressed="true"] svg { animation: chat-vote 240ms var(--chat-ease); }
+}

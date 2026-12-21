@@ -136,6 +136,38 @@ dialog button { margin-top:1.25rem; background:var(--ink); color:var(--white) }
   .hero .lead { font-size:clamp(.98rem,3.2vw,1.4rem) } .folio { position:absolute; width:37%; top:7%; height:68% }
   section:first-child .strip { padding-top:.5rem; font-size:.8rem }
 }
+@media screen and (prefers-reduced-motion:no-preference) {
+  :root { --ease-out:cubic-bezier(.2,.75,.25,1) }
+  @keyframes reveal {
+    from { opacity:.62; transform:translateY(6px) }
+  }
+  @keyframes unfold {
+    from { transform:translateY(-18px) }
+  }
+  @keyframes check {
+    from { stroke-dashoffset:76 }
+    to { stroke-dashoffset:0 }
+  }
+  @keyframes underline {
+    from { transform:scaleX(.15) }
+  }
+  .folio g > use { animation:unfold 520ms var(--ease-out) backwards }
+  .folio g > use:nth-child(even) { animation-duration:410ms }
+  .folio circle + path { stroke-dasharray:76; animation:check 360ms ease-out 180ms backwards }
+  section:not([hidden]) > :is(.hero,h2,.pair,.results,.comparison,.decision,table),
+  section:not([hidden]) > div > h2 { animation:reveal 300ms var(--ease-out) }
+  .flow > li,.rail > div,.checkpoints > li { animation:reveal 260ms var(--ease-out) backwards }
+  :is(.flow,.checkpoints) > :nth-child(2),.rail > div:nth-of-type(2) { animation-delay:45ms }
+  :is(.flow,.checkpoints) > :nth-child(3),.rail > div:nth-of-type(3) { animation-delay:90ms }
+  :is(.flow,.checkpoints) > :nth-child(4),.rail > div:nth-of-type(4) { animation-delay:135ms }
+  .strip:before { transform-origin:left; animation:underline 340ms var(--ease-out) }
+  nav:before { transition:width 260ms var(--ease-out) }
+  button:enabled { transition:background-color 150ms ease,color 150ms ease }
+  dialog[open] { animation:reveal 180ms var(--ease-out) }
+}
+@media print, (prefers-reduced-motion:reduce) {
+  nav:before,button { transition:none }
+}
 @page { size:320mm 180mm; margin:0 }
 @media print {
   body { display:block; print-color-adjust:exact; -webkit-print-color-adjust:exact } main { width:100% }
@@ -244,7 +276,7 @@ dialog button { margin-top:1.25rem; background:var(--ink); color:var(--white) }
 </section>
 <section hidden>
   <header><span class="brand">AsesorIA</span><span>Validación en campo</span></header>
-  <h2>La comparación original ya cita a los tres activos.</h2>
+  <h2>La cobertura cambió entre ensayos.</h2>
   <div class="comparison">
     <div><span class="tag">Consulta original · «un ETF de bonos»</span><h3>2 de 3 alternativas con citas</h3><p class="sub">8 citas en 13,93 s. Ninguna del fondo.</p></div>
     <div><span class="tag">Consulta más específica · «BND»</span><h3>3 de 3 alternativas con citas</h3><p class="sub">9 citas en 14,23 s. Tres de cada instrumento.</p></div>

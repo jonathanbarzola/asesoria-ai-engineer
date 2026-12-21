@@ -12,6 +12,31 @@ nav{display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;margin-top:1rem
 @media(max-width:46rem){h1{font-size:1.875rem}header{padding-inline:1rem;gap:.5rem}header span{display:none}summary{font-size:.875rem;padding-inline:.7rem}nav{gap:.5rem}nav button{padding-inline:.7rem}ul{padding:0;margin-top:1.4rem}li button{gap:.65rem;padding:.75rem .25rem}main{padding-block:1.45rem}main>p{margin-bottom:1.25rem}}
 @media(max-width:36rem){nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button{justify-content:center}form{padding-left:1rem}header strong{gap:.35rem}header strong svg{width:1.25rem}li svg:last-child{width:1rem}}
 @media(max-width:22rem){summary svg:first-child,li svg:last-child{display:none}summary{padding-inline:.5rem}nav button{padding-inline:.25rem}}
+@media screen and (prefers-reduced-motion:no-preference) {
+  :root { --ease-out:cubic-bezier(.2,.75,.25,1) }
+  @keyframes reveal {
+    from { opacity:.62; transform:translateY(6px) }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset:20 }
+    to { stroke-dashoffset:0 }
+  }
+  header strong path { stroke-dasharray:20; animation:draw 420ms var(--ease-out) }
+  h1,main > p { animation:reveal 320ms var(--ease-out) }
+  details[open] p { animation:reveal 180ms var(--ease-out) }
+  summary { transition:color 140ms ease,border-color 140ms ease }
+  summary svg:last-child,button svg { transition:transform 180ms var(--ease-out) }
+  details[open] summary svg:last-child { transform:rotate(180deg) }
+  button { transition:background-color 150ms ease,color 150ms ease }
+  nav button:is(:hover,:focus-visible) svg { transform:translateY(-2px) }
+  li button:is(:hover,:focus-visible) svg:last-child { transform:translate(2px,-2px) }
+  form button:is(:hover,:focus-visible) svg { transform:translateY(-2px) }
+  form { transition:box-shadow 160ms ease }
+  form:focus-within { box-shadow:0 0 0 5px var(--accent-wash) }
+}
+@media print, (prefers-reduced-motion:reduce) {
+  summary,summary svg,button,button svg,form { transition:none }
+}
 </style>
 <header>
   <strong><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.2" d="M3 16V9m6 11V5m6 12V8m6 5V3"/></svg>AsesorIA</strong>
