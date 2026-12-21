@@ -51,7 +51,7 @@ _BUY = re.compile(
 )
 _GREETING = re.compile(r"[¡!,. ]*(?:hola|buen(?:os)? dias|buenas(?: tardes| noches)?)[!,. ]*")
 _SUITABILITY = re.compile(r"\b(?:idone[oa]s?|idoneidad|elegib\w*|perfil|conviene|conveniente)\b")
-_COMPARISON = re.compile(r"\b(?:compar\w*|diferencias? entre|oportunidades? entre)\b")
+_COMPARISON = re.compile(r"\b(?:compar\w*|diferencias? entre|oportunidad(?:es)?(?: \w+){0,3} entre)\b")
 _FINANCE = re.compile(
     r"\b(?:apple|aapl|microsoft|msft|nvidia|nvda|bnd|mercados?|finanzas?|financier[oa]s?|"
     r"riesgos?|inversi(?:on|ones)|invertir|inversor(?:es)?|acciones?|bonos?|etfs?|cartera|"

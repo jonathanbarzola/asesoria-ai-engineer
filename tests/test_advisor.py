@@ -116,6 +116,59 @@ class Broker:
         return TradingService(Path(directory) / "paper.sqlite3", self, clock=lambda: NOW)
 
 
+@pytest.mark.parametrize(("message", "risk", "intent", "tickers"), [
+    ("Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?",
+     "moderate", "comparison", ["MSFT", "NVDA", "BND"]),
+    ("¿Es idóneo comprar acciones de NVDA con mi perfil conservador?",
+     "conservative", "suitability", ["NVDA"]),
+])
+async def test_first_round_contains_current_research_and_policy(message, risk, intent, tickers):
+    class Filings(Rag):
+        def search(self, query, **kwargs):
+            super().search(query, **kwargs)
+            ticker = kwargs["ticker"]
+            return [Hit(ticker, ticker, SOURCE_URL, ticker, kwargs["form"], "2025-12-31",
+                        f"{ticker}:1", "Risks", f"Excerpt for {ticker}", 0.95)]
+
+    script = Script(final("Análisis con evidencia.", *(f"{t}:1" for t in tickers)), usage=[(1100, 90)])
+    rag, broker = Filings(), Broker()
+    profile = Profile(risk=risk, budget_usd="10000")
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, broker, None).chat(
+            "session", profile, message, history=[("user", "Compra 1 acción de AAPL.")],
+        )
+    assert result.diagnostics.intent == intent
+    assert (result.diagnostics.input_tokens, result.diagnostics.output_tokens) == (1100, 90)
+    assert result.answer == f"Análisis con evidencia.\n\n{DISCLAIMER}" and not result.insufficient
+    assert [c.chunk_id for c in result.citations] == [f"{t}:1" for t in tickers]
+    assert [(k["ticker"], k["form"], k["latest"]) for _, k in rag.searches] == [
+        (t, "497K" if t == "BND" else "10-K", True) for t in tickers
+    ]
+    assert broker.market_reads == (tickers if intent == "comparison" else [])
+    assert not broker.account_reads and not broker.submissions and result.proposal is None
+    assert len(result.trace) == 2 * len(tickers) + len(broker.market_reads)
+    assert all(event.status == "ok" for event in result.trace)
+    checks = [e.output for e in result.trace if e.tool == "lookup_suitability"]
+    assert [(c["ticker"], c["eligible"]) for c in checks] == [(t, risk == "moderate") for t in tickers]
+    request, = script.requests
+    messages = str(request["messages"])
+    assert all(f"Excerpt for {t}" in messages and f"{t}:1" in messages for t in tickers)
+    assert "eligible" in messages and "private-account-data" not in messages
+    if intent == "comparison":
+        assert "120" in messages and "2026-01-12T15:00:00Z" in messages
+
+
+async def test_comparison_cannot_cite_history_when_current_search_is_empty():
+    script = Script(final("Afirmación sin evidencia.", HIT.chunk_id))
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(), None, None).chat(
+            "session", PROFILE, "Compara Apple y Microsoft.", history=[("assistant", HIT.chunk_id)],
+        )
+    assert (result.answer, result.insufficient, result.citations, result.proposal) == (ABSTAIN, True, [], None)
+    assert [e.status for e in result.trace if e.tool == "search_knowledge"] == ["unavailable"] * 2
+    assert [e.status for e in result.trace if e.tool == "market_data"] == ["unavailable"] * 2
+
+
 async def test_agent_routes_tools_and_resolves_only_backend_citation(caplog):
     script = Script(
         [call("search_knowledge", query="Apple risk factors", ticker="AAPL", latest=True)],

@@ -2,6 +2,10 @@
 
 The pilot uses a **single Microsoft Agent Framework agent with a model/tool loop**, not a supervisor, multi-agent team, or agent handoff. On each eligible turn the model selects from a fixed set of tools, the framework feeds the tool results back to the same model, and the server validates its final draft. Answers are in Spanish and carry a disclaimer. Chat can initiate a pending paper proposal, but cannot place, cancel, or confirm an order.
 
+For comparisons of two or three supported instruments, the server gathers filings, simulated eligibility and market data before the first model request. For explicit eligibility questions about one supported instrument, it gathers the filing and eligibility only. A generic request for a bond ETF in a comparison can use BND as an example. Only the current question selects these reads; history cannot trigger them.
+
+These are real tool executions, not cached answers. They count toward the same ten-call and 55-second limits. Grouping avoids resending the growing context after each read, but does not guarantee a single model request or eliminate provider rate limits. Missing evidence still requires abstention; no prefetch can propose or submit an order.
+
 ## Run
 
 Provision secrets in the process environment or the deployment platform's secret store; the app does not load a `.env` file. Select a model that supports tool calling and follows instructions to return JSON. The default provider is Azure OpenAI; there is no credential fallback.
