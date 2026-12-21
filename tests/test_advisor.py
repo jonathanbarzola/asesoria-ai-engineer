@@ -820,3 +820,42 @@ async def test_annual_risk_survey_is_bounded_to_one_search():
     assert sorted(kw["k"] for _, kw in rag.searches) == [4, 20]
     assert sum(t.arguments.get("survey", False) for t in result.trace) == 1
     assert result.insufficient and not result.citations
+
+
+async def test_market_only_comparison_gets_one_chance_to_supply_real_evidence():
+    script = Script(
+        [call("market_data", symbol="AAPL")],
+        final("Inventada.", "nonexistent"),
+        [call("search_knowledge", query="competitive risks", ticker="AAPL")],
+        final("Existe competencia.", HIT.chunk_id),
+        usage=[(10, 2), (20, 3), (30, 4), (40, 5)],
+    )
+    broker = Broker()
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(HIT), broker, None).chat(
+            "session", PROFILE, "Compara Apple con su industria.",
+        )
+    assert [c.chunk_id for c in result.citations] == [HIT.chunk_id]
+    assert [event.tool for event in result.trace] == ["market_data", "search_knowledge"]
+    assert broker.market_reads == ["AAPL"] and not broker.submissions
+    assert "nonexistent" not in str(script.requests) and "Inventada" not in result.answer
+    assert "private-account-data" not in str(script.requests)
+    assert result.diagnostics.llm_calls == 4
+    assert (result.diagnostics.input_tokens, result.diagnostics.output_tokens) == (100, 14)
+
+
+async def test_comparison_correction_cannot_expand_budget_or_release_invalid_sources():
+    script = Script(
+        [call("market_data", symbol="AAPL")] * 9,
+        final("Sin documentación.", insufficient=True),
+        [call("market_data", symbol="AAPL")] * 2,
+        final("Inventada.", "fake-id"),
+    )
+    broker = Broker()
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(), broker, None).chat(
+            "session", PROFILE, "Compara AAPL con otros emisores.",
+        )
+    assert result.answer == ABSTAIN and result.diagnostics.outcome == "blocked_output"
+    assert len(result.trace) == len(broker.market_reads) == 10
+    assert not result.citations and len(script.requests) == 4
