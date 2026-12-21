@@ -39,6 +39,8 @@ MAX_SESSIONS = 256
 MAX_IN_FLIGHT = 32
 MAX_BODY = 16_384
 TELEMETRY_TIMEOUT = 0.8
+# Upper bound for acquiring the metrics credential before serving; never fails startup.
+TELEMETRY_WARMUP_TIMEOUT = 5.0
 _FEEDBACK_PATH = re.compile(r"/sessions/[^/]+/interactions/[^/]+/feedback")
 _STATIC_ROOT = Path(__file__).with_name("static")
 _SHELL_FILES = {
@@ -191,6 +193,18 @@ class _PrivateAPI:
             self.in_flight -= 1
 
 
+async def _warm_telemetry(store: MetricsStore | None) -> None:
+    """Let a cold start keep its first metric: acquire the store's credential before serving."""
+    warm = getattr(store, "warm", None)
+    if warm is None:
+        return
+    try:
+        async with asyncio.timeout(TELEMETRY_WARMUP_TIMEOUT):
+            await warm()
+    except Exception:  # Metrics must never block or fail the chat service.
+        logger.warning("interaction_metrics_warmup_unavailable")
+
+
 def create_app(
     *, api_token: str | None | object = _ENV, advisor: Advisor | None = None,
     trading: TradingService | None = None, telemetry: MetricsStore | None = None,
@@ -245,6 +259,7 @@ def create_app(
                 app.state.api_token = _token_bytes(token)
             except Exception:
                 raise RuntimeError("Configuración del piloto no disponible.") from None
+            await _warm_telemetry(app.state.telemetry)
             yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,

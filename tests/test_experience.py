@@ -1,3 +1,4 @@
+import asyncio
 from uuid import uuid4
 
 import pytest
@@ -116,6 +117,52 @@ def test_storage_outage_neither_changes_answer_nor_fake_acknowledges_feedback(ca
         assert (feedback.status_code, feedback.json()) == (503, {"detail": "No se pudo guardar el voto."})
         assert sink.turns == {} and sink.votes == {}
         assert "sensitive backend message" not in caplog.text and "test-experience-only" not in caplog.text
+
+
+class ColdCredentialSink(MemorySink):
+    """A store whose first credential acquisition outlasts the metrics deadline."""
+
+    def __init__(self, warm_delay=1.0):
+        super().__init__()
+        self.warm_delay, self.token = warm_delay, None
+
+    async def warm(self):
+        await asyncio.sleep(self.warm_delay)
+        self.token = "cached"
+
+    async def record(self, partition, turn):
+        if self.token is None:
+            await self.warm()
+        await super().record(partition, turn)
+
+
+def test_cold_metrics_credential_is_acquired_before_the_first_turn():
+    sink = ColdCredentialSink()
+    with TestClient(create_app(api_token="test-experience-only", advisor=AdvisorFixture(),
+                              telemetry=sink)) as client:
+        owner = start(client)
+        result = client.post(owner + "/chat", json={"message": "Research"}, headers=AUTH)
+    assert result.status_code == 200 and result.json()["interaction"]["feedback_enabled"] is True
+    assert len(sink.turns) == 1
+
+
+def test_stuck_or_failing_metrics_warmup_blocks_neither_startup_nor_chat(monkeypatch, caplog):
+    import asesoria.api
+
+    class BrokenSink(MemorySink):
+        async def warm(self):
+            raise OSError("sensitive identity endpoint detail")
+
+    monkeypatch.setattr(asesoria.api, "TELEMETRY_WARMUP_TIMEOUT", 0.05)
+    for sink in (ColdCredentialSink(warm_delay=0.3), BrokenSink()):
+        with TestClient(create_app(api_token="test-experience-only", advisor=AdvisorFixture(),
+                                  telemetry=sink)) as client:
+            owner = start(client)
+            result = client.post(owner + "/chat", json={"message": "Research"}, headers=AUTH)
+        assert result.status_code == 200 and result.json()["insufficient"] is False
+        assert result.json()["interaction"]["feedback_enabled"] is True
+    assert "sensitive identity endpoint detail" not in caplog.text
+    assert "interaction_metrics_warmup_unavailable" in caplog.text
 
 
 def test_missing_feedback_does_not_initialize_sqlite(tmp_path):

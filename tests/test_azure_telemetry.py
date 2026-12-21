@@ -72,6 +72,35 @@ async def test_table_adapter_uses_identity_scoped_origin_and_merges_votes(monkey
     assert evidence[5:] == ["close client", "close identity"]
 
 
+async def test_warmup_requests_the_storage_token_from_the_table_identity(monkeypatch):
+    from asesoria import azure_telemetry as azure
+
+    scopes = []
+
+    class Identity:
+        def __init__(self, *, client_id):
+            assert client_id == CLIENT_ID
+
+        async def get_token(self, *requested):
+            scopes.append(requested)
+
+        async def close(self):
+            pass
+
+    class Client:
+        def __init__(self, *, credential, **kwargs):
+            assert isinstance(credential, Identity)
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(azure, "TableClient", Client)
+    monkeypatch.setattr(azure, "ManagedIdentityCredential", Identity)
+    async with AsyncExitStack() as resources:
+        await azure.build_azure_telemetry(settings(), resources).warm()
+    assert scopes == [("https://storage.azure.com/.default",)]
+
+
 async def test_real_async_table_client_constructs_and_closes_without_a_network_call():
     from asesoria.azure_telemetry import build_azure_telemetry
 

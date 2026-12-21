@@ -13,10 +13,18 @@ from azure.identity.aio import ManagedIdentityCredential
 from .settings import TelemetrySettings
 from .telemetry import TurnMetrics, Vote
 
+STORAGE_SCOPE = "https://storage.azure.com/.default"
+
 
 class AzureTableTelemetry:
-    def __init__(self, table: TableClient):
+    def __init__(self, table: TableClient, credential: ManagedIdentityCredential | None = None):
         self.table = table
+        self.credential = credential
+
+    async def warm(self) -> None:
+        """Cache the storage token: a cold managed-identity token can outlast the metrics deadline."""
+        if self.credential is not None:
+            await self.credential.get_token(STORAGE_SCOPE)
 
     async def record(self, partition: str, turn: TurnMetrics) -> None:
         fields = asdict(turn)
@@ -53,4 +61,4 @@ def build_azure_telemetry(settings: TelemetrySettings, resources: AsyncExitStack
         connection_timeout=0.6, read_timeout=0.7,
     )
     resources.push_async_callback(client.close)
-    return AzureTableTelemetry(client)
+    return AzureTableTelemetry(client, credential)
