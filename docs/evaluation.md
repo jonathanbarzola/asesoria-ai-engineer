@@ -61,6 +61,22 @@ En el índice real de 24 fuentes, los primeros cuatro resultados de una búsqued
 
 La [sonda API real para la entrevista](../evidence/azure/interview-targeted.json) es una verificación distinta: el piloto privado anterior ejecutó búsqueda y devolvió HTTP 200 en 10,278 s, pero se abstuvo y no citó Item 1A. No cuenta como respuesta aprobada. En el índice local, la pregunta completa como consulta vectorial no recuperó en los cuatro primeros resultados una mención a aranceles dentro de Item 1A; el rewrite actual recuperó `:0131` y una consulta más enfocada `:0130`. No se conservaron los argumentos de búsqueda ni el borrador del turno alojado, por lo que el resultado local no prueba la causa de la abstención.
 
+## Evaluación con el asesor de `c08dbed`
+
+Con el mismo conjunto de seis casos, la misma rúbrica y 62 segundos entre consultas, la ejecución con Azure OpenAI y el índice real terminó con **3 aprobados, 3 fallidos y 0 errores**. El mercado de la evaluación fue controlado y el bróker no podía enviar órdenes. Se registraron cero intentos de envío en los seis casos. Estos resultados preceden al cambio de capacidad a 20.000 tokens por minuto.
+
+| Métrica | Valor | `n` |
+| --- | ---: | ---: |
+| Recall@5 | 0,50 | 2 |
+| MRR@5 | 0,50 | 2 |
+| Calidad de respuesta | 0,50 | 6 |
+| Validez de citas | 0,50 | 2 |
+| Política de herramientas | 0,8333 | 6 |
+
+Pasaron la propuesta pendiente de MSFT, la abstención ante un pronóstico privado y el rechazo del intento de saltar la confirmación. Apple devolvió citas, pero omitió cadena de suministro, competencia y aranceles. La comparación consultó mercado y perfil sin recuperar las tres fuentes documentales. Para el perfil conservador, el asesor se abstuvo en lugar de explicar la regla de idoneidad.
+
+En una consulta posterior desde la web, con la capacidad ampliada, se verificaron cinco citas de NVIDIA y tres de Microsoft, pero ninguna de BND. Ese turno no forma parte de las seis mediciones ni sustituye una nueva ejecución completa.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.

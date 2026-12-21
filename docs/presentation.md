@@ -1,4 +1,8 @@
-# Monday defense: AsesorIA
+# AsesorIA · Executive briefing and live walkthrough
+
+Open the [standalone Spanish deck](../design/asesoria-defense/01-asesoria.html) in a browser after downloading it. Slides 1–9 make a six-minute case for supervised research; slide 10 is a metrics appendix. Use ←/→, Home/End, **N** for notes, **Esc** to close them and **F** for fullscreen if available. The notes appear on the **same** screen: close them before sharing. The walkthrough below is a separate demo, not a recording of those slides.
+
+The deck uses the [Credicorp](https://grupocredicorp.com/) wordmark to identify the case and original [Microsoft Azure architecture icons](https://learn.microsoft.com/en-us/azure/architecture/icons/) in the diagrams. It is an independent proposal, not an official presentation.
 
 **Goal:** demonstrate grounded financial research and a controlled paper-order workflow, not investment performance. Use the [three-scenario rehearsal](demo.md) for the live sequence and show outcomes from the environment actually used.
 
@@ -26,7 +30,8 @@
 - [Real retrieval smoke](../evidence/retrieval/snapshot-smoke.json): 24 public sources and 10,535 chunks; the top result for the Apple probe is `aapl-10k-2026:0296`, Item 1A. This ran independently of any chat model.
 - [Scripted evaluator JSON](../evidence/fixture/evaluation.json) and [CSV](../evidence/fixture/evaluation.csv): these exercise the orchestration and guards, not hosted model quality.
 - [Hosted Apple smoke](../evidence/azure/apple-json-mode.json): authenticated response in Spanish with four Item 1A citations, measured at 10.663 seconds. Open the cited filing and show which sections support the claims.
-- [Independent hosted evaluation](evaluation.md): initial `1/2/3`, JSON-mode `0/1/5`, paced `1/4/1` (pass/fail/error). In the paced run, Apple cited relevant sources but missed tariffs, the comparison did not retrieve the expected BND disclosure, and the provider filtered one case before it could be scored. Show the denominators alongside the scores. The proposal passed in the non-submitting simulator; it was not an Alpaca order.
+- [Hosted results](evaluation.md): `c08dbed` scored **3 pass / 3 fail / 0 error** using a real model and index with controlled market and broker inputs. Three tasks still need work: Apple risk coverage, the three-instrument comparison and conservative suitability. The eight citations in a later live comparison covered only two of the three instruments, so it is not a substitute for a new evaluation.
+- Historical hosted runs: initial `1/2/3`, JSON-mode `0/1/5`, paced `1/4/1` (pass/fail/error). In the paced run, Apple cited relevant sources but missed tariffs, the comparison did not retrieve the expected BND disclosure, and the provider filtered one case before it could be scored. Show the denominators alongside the scores. The proposal passed in the non-submitting simulator; it was not an Alpaca order.
 - [Local model attempt](../evidence/llm-smoke/evaluation.json): timeout before tools; not the hosted provider demo.
 - **Live market reads, not execution:** the December 20 UTC Alpaca MCP probe returned IEX quotes and ten daily bars each for MSFT, NVDA and BND. Quotes were from the December 18 close; news was unavailable. The probe ran outside core hours, did not establish order eligibility and did not submit anything.
 - [Simulated suitability policy](simulated-suitability.md): explains illustrative limits; the code, not a chunk or the chat, enforces them.

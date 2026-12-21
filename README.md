@@ -6,6 +6,8 @@ This is an independent, single-operator engineering pilot, not a financial produ
 
 [Quick check](#quick-check-without-credentials) · [Real chat](#run-the-real-chat) · [Architecture](#how-a-turn-works) · [Results](#what-has-been-verified) · [Azure](#private-azure-deployment) · [Troubleshooting](#troubleshooting)
 
+**[Presentación ejecutiva · HTML en español](design/asesoria-defense/01-asesoria.html)** — use **Download raw file** on GitHub and open it locally. All ten slides, the Credicorp logo, official Azure icons and speaker notes are embedded. Use **← / →** to navigate and **N** to rehearse with notes. This is a case study, not a live demo or an endorsement.
+
 ## Quick check without credentials
 
 Use **Python 3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first sync downloads the locked dependencies. No database server, frontend build, Azure account or broker account is required for this check.
@@ -122,7 +124,7 @@ Only a separate, authenticated `POST /sessions/{session_id}/orders/{order_id}/de
 | [Azure Tables](evidence/azure/experience-table.json) | First-turn metric persisted; replacement vote read back | Persistence across the storage boundary, not durable chat sessions. |
 | [Alpaca from Azure](docs/azure.md#enable-optional-alpaca-paper-market-reads) | Dated MSFT quote and ten daily bars; news unavailable | Actual market adapter access. No order was sent. |
 
-**Known gaps:** the full hosted run on `c08dbed` passed **3 of 6** cases, with three failures and no provider errors. The pending MSFT proposal, unsupported private forecast and confirmation-injection cases passed. Apple risk coverage, the multi-instrument comparison and conservative suitability did not. A later browser comparison returned eight verified MSFT/NVDA citations but no BND citation. That one response does not replace the six-case evaluation. The [published evaluation reports](docs/evaluation.md) describe earlier runs; the [Ollama CPU probe](evidence/llm-smoke/evaluation.json) records a timeout, not a successful alternative.
+**Known gaps:** the full hosted run on `c08dbed` passed **3 of 6** cases, with three failures and no provider errors. The pending MSFT proposal, unsupported private forecast and confirmation-injection cases passed. Apple risk coverage, the multi-instrument comparison and conservative suitability did not. A later browser comparison returned eight verified MSFT/NVDA citations but no BND citation. That one response does not replace the six-case evaluation. The [evaluation history](docs/evaluation.md) separates the hosted results from the controlled integration tests; the [Ollama CPU probe](evidence/llm-smoke/evaluation.json) records a timeout, not a successful alternative.
 
 ### Run tests and evaluate a real model
 
@@ -157,4 +159,6 @@ This version uses one bearer for one operator. Session IDs separate state, not t
 | Feedback is disabled | Enable a telemetry backend and check storage access. The chat can still respond when a metrics write fails. |
 | A model call fails or takes too long | Inspect the provider's quota and status, then the tool count. More capacity cannot fix missing evidence. Never substitute a saved answer. |
 
-For a technical discussion, start with the [defense guide](docs/presentation.md). Initial implementation, automation, local provider probes and deployment preparation took about 75 minutes of measured session time; this excludes later corpus expansion and the Azure rollout.
+For a technical discussion, start with the [defense guide](docs/presentation.md).
+
+**Time invested:** about 75 minutes measured for the initial implementation, automation, local provider probes and deployment preparation. The subsequent corpus expansion, Azure rollout, testing and presentation were not timed separately. The repository history spans December 19–20, 2026 (Lima); elapsed calendar time is not a measure of hours worked.

@@ -38,7 +38,7 @@ flowchart LR
 
 ## Azure rehearsal boundary
 
-The private Container App pulls the digest-pinned image from an authenticated Basic registry. The image contains the read-only SQLite snapshot, and FastEmbed runs inside the replica for query embeddings. A scoped managed identity reads the image and calls the configured Azure OpenAI deployment; an unrelated application bearer protects the FastAPI routes. The cloud image does **not** run Alpaca or enable orders. The MCP and paper decision edges in the diagram apply to the separate local rehearsal. The Azure revision scales to zero, which discards its in-memory chat sessions.
+The private Container App pulls the digest-pinned image from an authenticated Basic registry. The image contains the read-only SQLite snapshot, and FastEmbed runs inside the replica for query embeddings. A scoped managed identity reads the image and calls the configured Azure OpenAI deployment; an unrelated application bearer protects the FastAPI routes. The deployed pilot enables [optional Alpaca market reads](azure.md#enable-optional-alpaca-paper-market-reads) via two Container Apps secret references. The server does **not** construct the trading service in Azure. This is an application restriction, not a claim about the permissions of a broker credential. The Paper decision and submission paths apply only to a separately enabled local rehearsal. The Azure revision scales to zero, which discards its in-memory chat sessions.
 
 ## Controls and trade-offs
 
