@@ -1,5 +1,7 @@
 import json
+import os
 import sys
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -10,9 +12,16 @@ from anyio import ClosedResourceError
 from asesoria import alpaca
 from asesoria.alpaca import AlpacaMCP, BrokerUnavailable
 
-TOOLS = {
-    "get_stock_latest_quote", "get_stock_bars", "get_news", "get_account_info",
-    "get_all_positions", "get_orders", "place_stock_order",
+MARKET_TOOLS = {"get_stock_latest_quote", "get_stock_bars", "get_news"}
+TOOLS = MARKET_TOOLS | {
+    "get_account_info", "get_all_positions", "get_orders", "place_stock_order",
+    "get_order_by_client_id", "get_clock",
+}
+ORDER = {
+    "id": "broker-123", "status": "accepted", "note": "private", "qty": "5",
+    "symbol": "MSFT", "client_order_id": "asesoria-order1", "type": "limit",
+    "limit_price": "500.00", "time_in_force": "day", "side": "buy", "extended_hours": False,
+    "filled_qty": "0", "filled_avg_price": None,
 }
 
 
@@ -65,12 +74,12 @@ async def test_pinned_stdio_and_explicit_paper_credentials(mcp, monkeypatch, tmp
         assert mcp.options["command"] == "uvx"
         assert mcp.options["args"] == ["--python", sys.executable, "alpaca-mcp-server==2.4.1"]
         assert mcp.options["load_prompts"] is False
-        assert set(mcp.options["allowed_tools"]) == TOOLS
+        assert set(mcp.options["allowed_tools"]) == MARKET_TOOLS
         assert mcp.options["env"] == {
             "ALPACA_API_KEY": "fake-key",
             "ALPACA_SECRET_KEY": "fake-secret",
             "ALPACA_PAPER_TRADE": "true",
-            "ALPACA_TOOLSETS": "account,trading,stock-data,news",
+            "ALPACA_TOOLSETS": "stock-data,news",
             "DATA_API_URL": "https://data.alpaca.markets",
             "PYTHON_DOTENV_DISABLED": "1",
             "UV_CACHE_DIR": str(tmp_path),
@@ -91,7 +100,7 @@ async def test_market_normalizes_known_fields_and_ignores_untrusted_payload(mcp)
             {"t": "2026-01-12T00:00:00Z", "c": 110},
             {"t": "2026-01-09T00:00:00Z", "c": 100},
         ]}}),
-        "get_news": content({"news": [
+        "get_news": content({"next_page_token": "more-news", "news": [
             {"headline": " Microsoft\n report ", "source": "Example", "created_at": "2026-01-12T00:00:00Z",
              "url": "https://example.com/msft", "content": "not public"},
             {"headline": "unsafe", "source": "Example", "created_at": "2026-01-12T00:00:00Z",
@@ -133,22 +142,32 @@ async def test_unavailable_evidence_is_safe_and_dispatch_denies_other_tools(mcp)
             await adapter._call("cancel_all_orders")
         with pytest.raises(BrokerUnavailable, match="^Paper broker operation is not allowed\\.$"):
             await adapter._call("place_stock_order", side="sell")
+        for name in TOOLS - MARKET_TOOLS:
+            with pytest.raises(BrokerUnavailable, match="operation is not allowed"):
+                await adapter._call(name)
         with pytest.raises(BrokerUnavailable, match="^Market ticker is not supported\\.$"):
             await adapter.market("TSLA")
     assert [call[0] for call in mcp.calls] == ["get_stock_latest_quote", "get_stock_bars", "get_news"]
 
 
 async def test_broker_shapes_and_limit_buy_parameters(mcp):
+    now = datetime.now(UTC)
     mcp.results.update({
+        "get_clock": content({"is_open": True, "timestamp": now.isoformat(),
+                              "next_close": (now + timedelta(hours=1)).isoformat()}),
         "get_account_info": content({"_alpaca_mcp_security": {}, "data": {
+            "status": "ACTIVE", "currency": "USD", "trade_suspended_by_user": False,
             "cash": "6000", "buying_power": "12000", "trading_blocked": False,
             "account_blocked": True, "account_number": "private",
         }}),
         "get_all_positions": content([{"symbol": "MSFT", "market_value": "500", "asset_id": "private"}]),
         "get_orders": content({"orders": [{"symbol": "MSFT", "side": "buy", "qty": "2", "limit_price": "500"}]}),
-        "place_stock_order": content({"id": "broker-123", "status": "accepted", "note": "private"}),
+        "place_stock_order": content(ORDER),
     })
-    async with AlpacaMCP("fake-key", "fake-secret") as adapter:
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
+        assert adapter.submission_method == "alpaca-mcp-server==2.4.1/place_stock_order"
+        assert set(mcp.options["allowed_tools"]) == TOOLS
+        assert mcp.options["env"]["ALPACA_TOOLSETS"] == "account,trading,assets,stock-data,news"
         assert await adapter.account() == {
             "cash": "6000", "buying_power": "12000", "trading_blocked": True,
         }
@@ -158,7 +177,7 @@ async def test_broker_shapes_and_limit_buy_parameters(mcp):
         ]
         assert await adapter.submit_buy(
             symbol="MSFT", qty=5, limit_price=Decimal("500.00"), client_order_id="asesoria-order1",
-        ) == {"id": "broker-123", "status": "accepted"}
+        ) == {"id": "broker-123", "status": "accepted", "filled_qty": "0", "filled_avg_price": None}
     assert mcp.calls[-2:] == [
         ("get_orders", {"status": "open", "limit": 50}),
         ("place_stock_order", {"symbol": "MSFT", "side": "buy", "qty": "5", "type": "limit",
@@ -169,9 +188,67 @@ async def test_broker_shapes_and_limit_buy_parameters(mcp):
 
 async def test_open_order_snapshot_rejects_pagination(mcp):
     mcp.results["get_orders"] = content({"orders": [], "next_page_token": "another-page"})
-    async with AlpacaMCP("fake-key", "fake-secret") as adapter:
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
         with pytest.raises(BrokerUnavailable, match="^Alpaca paper broker evidence is unavailable\\.$"):
             await adapter.open_orders()
+
+
+async def test_fastmcp_openapi_arrays_are_wrapped_in_result(mcp):
+    def wrapped(rows):
+        return content({"_alpaca_mcp_security": {}, "data": {"result": rows}})
+
+    position = {"symbol": "MSFT", "market_value": "500.00"}
+    mcp.results.update({"get_all_positions": wrapped([position]), "get_orders": wrapped([])})
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
+        assert await adapter.positions() == [position]
+        assert await adapter.open_orders() == []
+        mcp.results["get_orders"] = wrapped({"result": []})
+        with pytest.raises(BrokerUnavailable):
+            await adapter.open_orders()
+
+
+@pytest.mark.parametrize(("is_open", "seconds_ago"), [(False, 0), (True, 150), (True, -10)])
+async def test_regular_session_requires_fresh_open_clock(mcp, is_open, seconds_ago):
+    now = datetime.now(UTC)
+    mcp.results["get_clock"] = content({
+        "is_open": is_open, "timestamp": (now - timedelta(seconds=seconds_ago)).isoformat(),
+        "next_close": (now + timedelta(hours=1)).isoformat(),
+    })
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
+        with pytest.raises(BrokerUnavailable):
+            await adapter.account()
+    assert mcp.calls == [("get_clock", {})]
+
+
+async def test_status_read_projects_known_fields_and_requires_matching_client_id(mcp):
+    mcp.results["get_order_by_client_id"] = content(ORDER)
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
+        data = await adapter.order_status("asesoria-order1")
+        assert "note" not in data and data["symbol"] == "MSFT"
+        with pytest.raises(BrokerUnavailable):
+            await adapter.order_status("asesoria-order2")
+    assert mcp.calls == [
+        ("get_order_by_client_id", {"client_order_id": name})
+        for name in ("asesoria-order1", "asesoria-order2")
+    ]
+
+
+@pytest.mark.skipif(os.getenv("ASESORIA_TEST_CACHED_MCP") != "1", reason="needs uvx offline cache")
+async def test_cached_official_mcp_discovery_only():
+    """Use the real stdio handshake with dummy values. No tools/call RPC."""
+    for trading, expected in ((False, MARKET_TOOLS), (True, TOOLS)):
+        adapter = AlpacaMCP("fake-key", "fake-secret", trading=trading)
+        adapter._mcp.args.insert(0, "--offline")
+        async with adapter:
+            assert {f.name for f in adapter._mcp.functions} == expected
+            if trading:
+                schema = adapter._mcp._tool_param_names_by_name
+                assert {"client_order_id"} <= schema["get_order_by_client_id"]
+                assert {"status", "limit"} <= schema["get_orders"]
+                assert {
+                    "symbol", "side", "qty", "type", "time_in_force", "limit_price",
+                    "client_order_id", "extended_hours",
+                } <= schema["place_stock_order"]
 
 
 async def test_framework_write_dispatch_never_reconnects_and_retries(monkeypatch):

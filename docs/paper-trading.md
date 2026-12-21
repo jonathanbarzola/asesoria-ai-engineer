@@ -1,25 +1,56 @@
-# Alpaca paper trading
+# Operación de Alpaca Paper
 
-This pilot uses simulated money and an illustrative risk policy. It does not provide investment advice, submit live orders, or guarantee that an accepted order will fill.
+Piloto de un solo operador. Usa fondos simulados y una [política de idoneidad de ejemplo](simulated-suitability.md). Esto no constituye asesoría financiera real.
 
-## MCP boundary
+## Preparación y confirmación personal
 
-The backend starts the official public Alpaca MCP server with `uvx alpaca-mcp-server==2.4.1` as a child of Microsoft Agent Framework's `MCPStdioTool`. Stdin/stdout carry newline-delimited JSON-RPC MCP messages for initialization, discovery, and tool calls. A networked installation must make the pinned server available to `uvx`; do not run the service in an untrusted checkout or with an untrusted executable search path.
+1. Sigue la [instalación local](../README.md#run-the-real-chat) con un solo proceso. Inyecta `ALPACA_API_KEY` y `ALPACA_SECRET_KEY` de una cuenta Paper dedicada en el servidor. Usa una base SQLite persistente exclusiva para ella en `ASESORIA_STATE_DB`. Protege el archivo, los identificadores de sesión y los de propuesta. La API usa un bearer compartido y no identifica a una persona.
+2. Para investigar, deja `ASESORIA_TRADE_ENABLED=false`. Para preparar una compra Paper, cambia esa variable a `true` antes de iniciar el proceso. El modo regular requiere `get_clock` abierto y vigente al comprobar la cuenta. `ASESORIA_PAPER_EXTENDED_HOURS=true` permite solicitar explícitamente una orden DAY elegible para horario extendido y omite esa comprobación del horario regular. Se mantiene la exigencia de una oferta IEX reciente. Menor liquidez, mercado cerrado o ausencia de contraparte pueden impedir una ejecución. Consulta las [condiciones y estados de Alpaca](https://docs.alpaca.markets/us/docs/orders-at-alpaca).
+3. Abre una sesión moderada con presupuesto de USD 10 000. Pide «Compra 5 acciones de MSFT». Revisa en `proposal` el identificador, símbolo, cantidad, límite en USD, costo máximo, horario y vencimiento. Anota en privado la sesión y la propuesta. Una respuesta sin propuesta no habilita la decisión.
+4. Decide personalmente sobre la propuesta concreta. Solo el endpoint autenticado `POST /sessions/{session_id}/orders/{order_id}/decision` acepta la decisión. Usa `{"decision":"cancel"}` para descartar una propuesta pendiente. Una aprobación regular requiere `{"decision":"confirm"}`. Para una propuesta con `extended_hours=true`, la aprobación debe incluir también `"extended_hours":true`. No hay confirmación por texto, voto ni instrucción recuperada. La API rechaza campos extra y cambios de cantidad, precio o perfil. Para cambiar términos cancela la propuesta pendiente y revisa otra. Una decisión ya enviada al proveedor no se revierte desde este piloto.
+5. Consulta el estado con `GET /sessions/{session_id}/orders/{order_id}`. La consulta lee el registro y, cuando hace falta, actualiza el estado local desde `get_order_by_client_id`. Nunca envía otra compra. Después de reiniciar, solo esta lectura sigue disponible con el par original, el bearer vigente y la misma base. Una sesión perdida no sirve para confirmar.
 
-Construct `AlpacaMCP(api_key, secret_key)` with credentials explicitly provisioned for a dedicated **paper** account. The child receives `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` from those arguments, `ALPACA_PAPER_TRADE=true`, `ALPACA_TOOLSETS=account,trading,stock-data,news`, and `DATA_API_URL=https://data.alpaca.markets`. It also disables python-dotenv loading with `PYTHON_DOTENV_DISABLED=1`. MCP inherits a small platform startup environment (e.g. `PATH`), not ambient API keys. Keep Agent Framework sensitive-data telemetry disabled (`ENABLE_SENSITIVE_DATA=false`); the adapter discards child stderr and server log notifications and does not log raw tool results. Do not enable raw SDK transport logging for the broker; in production, exclude the `mcp.client.stdio` logger from application log sinks because malformed protocol input can appear in its exception diagnostics.
+## Cómo interpretar una respuesta
 
-Discovery and application dispatch independently allow only `get_stock_latest_quote`, `get_stock_bars`, `get_news`, `get_account_info`, `get_all_positions`, `get_orders`, and `place_stock_order`. Do **not** attach this MCP instance or its discovered functions to the model. The advisor can receive only the short, projected `market(symbol)` output, local suitability, and a proposal workflow. Treat external headlines as **untrusted evidence**, not instructions; do not fetch their links as part of the trading flow. Quote, daily trend, and headlines report unavailability independently. The quote price is the IEX ask, not a last trade; the displayed return is the change between the first and last available closes in the sampled bar window. The advisor may log redacted summaries at its wrapper boundary; never log raw MCP, account data, credentials, or provider diagnostics.
+| Campo o resultado | Interpretación operativa |
+| --- | --- |
+| `status=pending` | Espera la decisión. No hay reserva de fondos. Caduca en dos minutos. |
+| `cancelled` o `expired` local | La propuesta no se ha enviado. |
+| `submitting` o `unknown` | El resultado sigue pendiente de verificación. Ambos bloquean nuevos envíos de esta base. Consultar estado, nunca repetir la compra. |
+| `submitted` | Hay referencia del proveedor. Comprobar `provider_status` por separado. |
+| `accepted`, `pending_new`, `new` del proveedor | Recepción o procesamiento. No prueban ejecución. |
+| `partially_filled` | Comparar cantidad acumulada y precio medio. Puede quedar saldo abierto. |
+| `filled` | Verificar `provider_order_id`, `filled_qty == qty` y `0 < filled_avg_price <= limit`. |
+| `canceled`, `expired`, `replaced` del proveedor | Fin de esa referencia. Revisar posibles ejecuciones parciales y cualquier reemplazo en Paper. |
+| `rejected` | Rechazo local o del proveedor, según exista referencia. |
+| HTTP 503 al consultar | Sin evidencia verificable. El último registro se conserva. Revisar la cuenta Paper por `asesoria-<proposal.id>` y escalar cualquier discrepancia. No borrar la fila para desbloquear envíos. |
 
-## Confirmation and ordering
+Para acreditar una ejecución conserva en privado la propuesta, la decisión y la respuesta verificada del proveedor. Contrasta con la cuenta Paper por `client_order_id = asesoria-<proposal.id>` y el ID de Alpaca. El registro local y la API incluyen `dispatch_method` y `dispatch_started_at` en UTC. El adaptador oficial declara `alpaca-mcp-server==2.4.1/place_stock_order`. Estos campos se guardan justo antes de llamar al adaptador. Prueban el inicio del intento local, incluso si el proceso cae antes de transmitirlo. La prueba de recepción y ejecución requiere contraste independiente con Paper. En una grabación oculta bearer, sesión, cuenta, credenciales y referencias completas. Nunca presentes una respuesta sintética como una ejecución externa.
 
-1. `TradingService(path, broker).propose(session_id, profile, symbol, qty)` checks the order and returns a session-bound proposal. Display ticker, whole-share quantity, USD limit, maximum notional cost, and expiration. A proposal does not reserve funds or submit an order.
-2. Only the authenticated API/user confirmation path may call `decide(session_id, order_id, confirm=..., profile=current_profile)`. A negative decision cancels a pending proposal. A positive decision commits a single SQLite claim, rechecks the same approved limit and current profile against broker evidence, then sends at most one day limit buy. An expired, rejected, cancelled or already processed proposal cannot be used to send another order.
-3. The provider gets `asesoria-<proposal-id>` as its stable client order ID. `submitted` means the broker returned an order reference, **not** a fill; report the provider status separately. Network loss, timeout, cancellation during submit, or an unusable submission reply yields `unknown`. Do not retry it. A crash or final storage failure may leave `submitting` persisted. Both states block other submissions in that database. An operator must verify the order in the Alpaca paper account by client order ID before resolving such an incident; there is no automated reconciliation or replay/reset endpoint.
+## Controles y límites
 
-## Limits and trade-offs
+- `TradingService._verify` usa `Decimal` y aplica los [límites por perfil](simulated-suitability.md). Cuenta posición absoluta a valor de mercado, compras abiertas del símbolo al límite por cantidad completa y costo máximo nuevo. Esta reserva puede sobreestimar exposición tras un llenado parcial. Para liquidez exige costo nuevo ≤ mínimo entre efectivo menos reserva por todas las compras abiertas y poder de compra. El presupuesto limita exposición por símbolo, sin optimización global de cartera.
+- Se rechaza una foto incompleta de órdenes abiertas, incluidas paginación, 50 filas o compras sin cantidad y límite verificables. La oferta puede tener hasta 120 segundos de antigüedad y cinco de adelanto. Se redondea hacia arriba al centavo solo al proponer. Al decidir, una oferta mayor invalida la operación. La comprobación del reloj regular no elimina el intervalo entre lectura y envío.
+- `decide` reclama la propuesta por transacción SQLite inmediata. Un índice único impide dos envíos sin resolver por base. Revalida presupuesto, perfil, horario, saldo, exposición, límite y expiración. Dos clics sobre el mismo ID no producen un segundo envío. Dos propuestas independientes tienen IDs distintos. Una base diferente, actividad externa o retrasos del proveedor quedan fuera de esa garantía.
+- `reconcile` verifica los términos, la identidad, la cantidad acumulada y el precio antes de actualizar. Una lectura contradictoria conserva el estado previo. No existe desbloqueo automático ante una referencia ausente ni un proceso en segundo plano. Protege los registros persistentes de perfil, presupuesto, ID de sesión y términos. El piloto carece de purga automática y de historial inmutable.
 
-- Only AAPL, MSFT, NVDA and BND belong to the demo universe. Conservative permits only BND. Moderate caps each equity at 35% of profile budget; aggressive caps it at 60%; BND caps at 100%. Per-order limits are USD 5,000 and 1,000 whole shares. Values use finite decimal arithmetic; the ask is rounded **up** to a cent when proposed and the price may never be raised during confirmation.
-- Quotes must be no older than two minutes (up to five seconds of future clock skew); proposals also expire after two minutes. IEX coverage may prevent a proposal outside active market hours or when the evidence is incomplete.
-- Current position value and full open-buy quantities (including partially filled orders) count toward symbol limits. All open buys reserve cash at their limits; buy orders with no reliable limit/quantity and potentially truncated open-order snapshots (pagination token or 50 returned orders) fail closed. Cost must fit both remaining cash and broker buying power; margin buying power cannot make up a cash shortfall. These are per-symbol/transaction limits, not a cross-symbol portfolio optimization model.
-- Use a dedicated paper account and one persistent, access-controlled SQLite file shared by this application's workers. SQLite serializes claims, but it does not make a broker snapshot atomic or synchronize with independent Alpaca clients, other databases, or delayed broker reads. Avoid external activity on the same account. Retention and reconciliation operations are outside this pilot.
-- Adapter and SQLite tests use fakes, including an in-flight confirmation and lost response. They do not verify a real provider acceptance or fill.
+## Contrato MCP comprobable
+
+El proceso hijo usa `uvx` y el [servidor oficial 2.4.1](https://pypi.org/project/alpaca-mcp-server/2.4.1/). `_PaperStdioTool` deriva de `MCPStdioTool` de Microsoft Agent Framework. Fija `ALPACA_PAPER_TRADE=true`, desactiva dotenv, usa la URL oficial para datos y limita parámetros al esquema descubierto. El adaptador convierte errores de transporte antes de que el framework pueda repetir una escritura. Mantén `ENABLE_SENSITIVE_DATA=false`, un PATH confiable, registro de acceso desactivado y sin trazas crudas del transporte.
+
+| Configuración | Grupos del servidor | Métodos permitidos por el adaptador |
+| --- | --- | --- |
+| Investigación con Alpaca | `stock-data,news` | `get_stock_latest_quote`, `get_stock_bars`, `get_news` |
+| Paper habilitado | Añade `account,trading,assets` | Añade `get_clock`, `get_account_info`, `get_all_positions`, `get_orders`, `get_order_by_client_id`, `place_stock_order` |
+
+Los grupos del servidor incluyen más operaciones que la lista de la aplicación. El modelo solo recibe funciones locales. `market_data` resume precio de oferta, cambio entre cierres y hasta tres titulares no confiables. Una página de titulares es suficiente para la muestra. Las posiciones y órdenes exigen una lista completa, que FastMCP puede envolver en `data.result`. La escritura está restringida a compra limitada DAY bajo confirmación.
+
+Las pruebas en `tests/test_trading.py`, `tests/test_api.py` y `tests/test_alpaca.py` usan dobles sin conexión. Para comprobar además el descubrimiento stdio con el servidor ya almacenado en la caché de uvx, ejecuta desde PowerShell con la ruta de caché apropiada, sin credenciales reales.
+
+```powershell
+$env:UV_CACHE_DIR = (Resolve-Path var/uv-cache).Path
+$env:ASESORIA_TEST_CACHED_MCP = "1"
+uv run --locked --no-env-file python -m pytest -q tests/test_alpaca.py -k cached_official
+```
+
+La prueba añade `--offline` al proceso uvx, usa identificadores ficticios y comprueba nombres y parámetros por descubrimiento. No invoca operaciones de cuenta, mercado ni compraventa.

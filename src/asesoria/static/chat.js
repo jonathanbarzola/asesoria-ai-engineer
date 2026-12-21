@@ -133,7 +133,7 @@
     return block;
   }
 
-  function metrics(interaction) {
+  function metrics(interaction, trace) {
     const box = element('details', undefined, 'metrics');
     const fields = element('dl');
     const latency = interaction?.latency_ms;
@@ -144,10 +144,19 @@
       ['Tokens de salida', count(interaction?.output_tokens)],
       ['Latencia', Number.isFinite(latency) && latency >= 0 ? `${latency} ms` : unavailable],
       ['Llamadas a herramientas', count(interaction?.tool_calls)],
+      ['ID de interacción', textValue(interaction?.id)],
     ]) {
       fields.append(element('dt', label), element('dd', value));
     }
     box.append(element('summary', 'Detalles técnicos de la interacción'), fields);
+    if (Array.isArray(trace) && trace.length) {
+      const list = element('ol');
+      for (const event of trace) {
+        const time = Number.isFinite(event?.duration_ms) ? ` · ${event.duration_ms} ms` : '';
+        list.append(element('li', `${textValue(event?.tool)} · ${textValue(event?.status)}${time}`));
+      }
+      box.append(element('p', 'Herramientas por orden de finalización'), list);
+    }
     return box;
   }
 
@@ -231,6 +240,103 @@
     return box;
   }
 
+  const orderStates = {
+    pending: 'Pendiente de tu decisión', submitting: 'Enviando', submitted: 'Enviada a Alpaca Paper',
+    rejected: 'Rechazada', cancelled: 'Cancelada', expired: 'Vencida',
+    unknown: 'Estado incierto: consulta el estado antes de cualquier otra acción',
+  };
+
+  function orderSummary(order) {
+    const parts = [`Estado: ${orderStates[order.status] ?? unavailable}`];
+    if (typeof order.provider_status === 'string') parts.push(`Alpaca: ${order.provider_status}`);
+    if (typeof order.provider_order_id === 'string') parts.push(`ID Alpaca: ${order.provider_order_id}`);
+    if (typeof order.dispatch_started_at === 'string' && order.dispatch_method) {
+      parts.push(`Intento local: ${order.dispatch_method} · ${order.dispatch_started_at}`);
+    }
+    if (typeof order.filled_qty === 'string') parts.push(`Ejecutadas: ${order.filled_qty}`);
+    if (typeof order.filled_avg_price === 'string') parts.push(`Precio promedio: USD ${order.filled_avg_price}`);
+    return parts.join(' · ');
+  }
+
+  function orderDecision(current, proposal) {
+    // Human-in-the-loop: a separate, explicit click on reviewed terms. Chat text never decides.
+    const box = element('div', undefined, 'order');
+    const extended = proposal.extended_hours === true;
+    const terms = extended ? 'incluye horario extendido' : 'solo horario regular';
+    if (!Number.isSafeInteger(proposal.qty) || proposal.qty <= 0 || !proposal.ticker ||
+        !proposal.limit || !proposal.max_cost || !Number.isFinite(Date.parse(proposal.expires))) {
+      return element('p', 'Faltan términos. No se puede confirmar la compra.', 'support');
+    }
+    box.append(element('h3', 'Revisar compra en Alpaca Paper'));
+    box.append(element('p', `${proposal.qty} ${proposal.ticker} · DAY · ${terms} · límite USD ${proposal.limit} `
+      + `por unidad · máximo USD ${proposal.max_cost}. La propuesta vence ${proposal.expires}.`));
+    const status = element('p', orderSummary(proposal), 'support');
+    status.setAttribute('role', 'status');
+    let base;
+    try {
+      base = `${current.path}/orders/${pathSegment(proposal.id)}`;
+    } catch {
+      status.textContent = 'Esta propuesta no se puede decidir desde aquí.';
+      box.append(status);
+      return box;
+    }
+    const group = element('div', undefined, 'order-actions');
+    const confirmButton = element('button', extended ? 'Confirmar compra simulada con horario extendido'
+      : 'Confirmar compra simulada', 'primary');
+    const cancelButton = element('button', 'Cancelar', 'secondary');
+    const refreshButton = element('button', 'Consultar estado', 'secondary');
+    refreshButton.hidden = true;
+    let busy = false;
+    const settle = order => {
+      status.textContent = orderSummary(order);
+      // A refresh must never reactivate a decision, even after a lost response.
+      refreshButton.hidden = !['submitting', 'submitted', 'unknown'].includes(order.status);
+    };
+    const act = async (path, method, body) => {
+      if (busy || session !== current || sending) return;
+      if (method === 'POST' && confirmButton.disabled) return;
+      confirmButton.disabled = cancelButton.disabled = true;
+      if (method === 'POST' && Date.now() >= Date.parse(proposal.expires)) {
+        status.textContent = 'La propuesta venció. No se envió ninguna decisión.';
+        return;
+      }
+      busy = true;
+      sending = true;
+      updateControls();
+      for (const control of [confirmButton, cancelButton, refreshButton]) control.setAttribute('aria-disabled', 'true');
+      status.textContent = 'Procesando…';
+      try {
+        const order = await request(path, method, body, current.bearer);
+        if (session !== current) return;
+        if (order?.id !== proposal.id || order.ticker !== proposal.ticker || order.qty !== proposal.qty ||
+            order.limit !== proposal.limit || order.max_cost !== proposal.max_cost ||
+            Boolean(order.extended_hours) !== extended || !Object.hasOwn(orderStates, order.status)) {
+          throw new Error('Unexpected order');
+        }
+        settle(order);
+      } catch (error) {
+        if (session !== current) return;
+        if (error.status === 401 || error.status === 403) disconnect(unauthorized);
+        else if (error.status === 409) status.textContent = 'Decisión no permitida por los controles del servidor.';
+        else status.textContent = 'No se pudo verificar; no reintentes la compra. Consulta el estado.';
+        refreshButton.hidden = error.status === 401 || error.status === 403;
+      } finally {
+        busy = false;
+        sending = false;
+        updateControls();
+        for (const control of [confirmButton, cancelButton, refreshButton]) control.setAttribute('aria-disabled', 'false');
+      }
+    };
+    for (const button of [confirmButton, cancelButton, refreshButton]) button.type = 'button';
+    confirmButton.addEventListener('click', () => act(`${base}/decision`, 'POST',
+      extended ? { decision: 'confirm', extended_hours: true } : { decision: 'confirm' }));
+    cancelButton.addEventListener('click', () => act(`${base}/decision`, 'POST', { decision: 'cancel' }));
+    refreshButton.addEventListener('click', () => act(base, 'GET'));
+    group.append(confirmButton, cancelButton, refreshButton);
+    box.append(group, status);
+    return box;
+  }
+
   function showTurn(message, result, current) {
     const turn = element('article', undefined, 'turn');
     turn.append(element('h2', 'Tu consulta'), element('p', message, 'question-text'));
@@ -239,8 +345,9 @@
     if (result.insufficient === true) reply.append(element('p', 'Información insuficiente.', 'answer-note'));
     if (result.proposal?.status === 'pending') {
       reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
+      reply.append(orderDecision(current, result.proposal));
     }
-    reply.append(sources(result.citations), turnFeedback(current, result.interaction), metrics(result.interaction));
+    reply.append(sources(result.citations), turnFeedback(current, result.interaction), metrics(result.interaction, result.trace));
     turn.append(reply);
     transcript.append(turn);
   }

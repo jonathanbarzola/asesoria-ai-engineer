@@ -14,7 +14,9 @@ An unsuccessful request leaves the draft available. After an unauthorized or mis
 
 ## Read sources and rate the answer
 
-A response shows its cited source titles, sections, report dates and source/fragment IDs when supplied. Only credential-free HTTPS citations are clickable. If a reply has insufficient evidence, the interface labels it as such. A pending simulated proposal may be described, but no chat control or vote executes, confirms or cancels an order. The Paper decision is a separate operator flow.
+A response shows source titles, sections, report dates and source/fragment IDs. Only credential-free HTTPS citations are clickable. Expand the technical details for the interaction ID and tool outcomes in completion order. The panel omits tool arguments and payloads.
+
+When Paper is enabled, a pending proposal has a separate decision panel. Review the quantity, limit, maximum cost, DAY duration, trading hours and expiry before choosing. Only an explicit click can post this decision. Chat text and votes cannot authorize it. Buttons lock on the first decision. After an uncertain result use **Consultar estado** for a read-only update. Keep the session open and follow the [operator procedure](paper-trading.md).
 
 Use the thumbs below an actual answer to vote. The selection changes only after server acknowledgment. You can replace the vote, or retry a failed save; the last acknowledged choice stays selected until a replacement is acknowledged. A disabled vote means that answer cannot accept feedback. **Detalles técnicos de la interacción** shows detected intent, outcome, input/output tokens, latency and tool calls; zero is distinguished from unavailable data.
 

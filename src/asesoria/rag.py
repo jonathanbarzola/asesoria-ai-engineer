@@ -406,6 +406,10 @@ class RagIndex:
         if not rows:
             return []
         with self._lock:
+            # FastEmbed would silently discard the end of a long query. Reject it so
+            # the model can retry with shorter keywords instead of citing partial input.
+            if self._embedder.token_count(query) > MAX_TOKENS:
+                raise ValueError("search query exceeds embedding token limit")
             (vector,) = self._embedder.embed([query])
         matrix = np.stack([np.frombuffer(row[-1], dtype="<f4") for row in rows])
         scores = np.clip(matrix @ _vector(vector), -1, 1)

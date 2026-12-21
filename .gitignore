@@ -20,6 +20,6 @@ __pycache__/
 build/
 dist/
 .atl/
-.pi/skills/impeccable/
+.pi/
 design/**/handoffs.json
 odd/

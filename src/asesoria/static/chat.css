@@ -173,6 +173,11 @@ summary:hover { color: var(--accent-ink); }
 .metrics { margin-top: .4rem; border-top: 1px solid var(--rule); font-size: .875rem; color: var(--muted); }
 .metrics dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .28rem .8rem; }
 .metrics dt { font-weight: 660; }
+.metrics dl + p { margin-top: .9rem; font-weight: 660; }
+.metrics ol { padding-left: 1.3rem; }
+.order { margin-block: .9rem; padding: 1rem; background: var(--white); border-left: 3px solid var(--accent-ink); }
+.order h3 + p { margin-top: .5rem; }
+.order-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-block: .9rem; }
 
 @media (max-width: 46rem) {
   .masthead-inner, .desk { width: calc(100% - 2rem); }

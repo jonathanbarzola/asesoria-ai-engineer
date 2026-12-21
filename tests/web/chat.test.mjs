@@ -242,3 +242,71 @@ test('progress, rejected credentials, chat retry, expired session and reset neve
   assert.equal(ui.risk.disabled, false);
   assert.equal(ui.transcript.textContent, '');
 });
+
+test('a pending paper proposal is decided only by an explicit click and then reconciled read-only', async () => {
+  const { ui, calls, queue, connect, ask, all } = harness();
+  await connect();
+  const proposal = { id: 'abc123', ticker: 'MSFT', qty: 5, limit: '480.10', max_cost: '2400.50',
+    expires: new Date(Date.now() + 120000).toISOString(), status: 'pending', provider_order_id: null, provider_status: null };
+  await ask('Compra 5 acciones de MSFT.', reply({ proposal }));
+  const button = label => all('button').find(node => node.textContent === label);
+  assert.ok(ui.transcript.textContent.includes('límite USD 480.10'));
+  assert.equal(button('Consultar estado').hidden, true);
+
+  queue({ ...proposal, status: 'submitted', provider_order_id: 'alp-1', provider_status: 'accepted' });
+  await button('Confirmar compra simulada').fire('click');
+  request(calls.at(-1), `${session}/orders/abc123/decision`, 'POST', { decision: 'confirm' });
+  assert.equal(button('Confirmar compra simulada').disabled, true);
+  assert.equal(button('Cancelar').disabled, true);
+  assert.equal(button('Consultar estado').hidden, false);
+
+  queue({ ...proposal, status: 'submitted', provider_order_id: 'alp-1', provider_status: 'filled',
+    filled_qty: '5', filled_avg_price: '479.95' });
+  await button('Consultar estado').fire('click');
+  assert.equal(calls.at(-1).path, `${session}/orders/abc123`);
+  assert.equal(calls.at(-1).options.method, 'GET');
+  const text = ui.transcript.textContent;
+  assert.ok(text.includes('Alpaca: filled') && text.includes('Ejecutadas: 5') && text.includes('USD 479.95'));
+});
+
+test('an uncertain confirmation is never retried by the page', async () => {
+  const { calls, queue, connect, ask, all } = harness();
+  await connect();
+  const proposal = { id: 'abc124', ticker: 'MSFT', qty: 1, limit: '480.10', max_cost: '480.10',
+    expires: new Date(Date.now() + 120000).toISOString(), status: 'pending' };
+  await ask('Compra 1 acciones de MSFT.', reply({ proposal }));
+  const button = label => all('button').find(node => node.textContent === label);
+  queue({ detail: 'x' }, 503);
+  await button('Confirmar compra simulada').fire('click');
+  const sent = calls.filter(call => call.path.endsWith('/decision')).length;
+  assert.equal(sent, 1);
+  assert.equal(button('Confirmar compra simulada').disabled, true);
+  assert.equal(button('Cancelar').disabled, true);
+  assert.equal(button('Consultar estado').hidden, false);
+});
+
+test('extended hours are displayed and bound, repeats are inert and traces omit arguments', async () => {
+  const { ui, calls, queue, connect, ask, all } = harness();
+  await connect();
+  const proposal = { id: 'q', ticker: 'BND', qty: 2, limit: '70.00', max_cost: '140.00',
+    expires: new Date(Date.now() + 120000).toISOString(), status: 'pending', extended_hours: true };
+  await ask('Compra 2 BND.', reply({ proposal, trace: [{ tool: 'propose_buy', duration_ms: 3.5,
+    status: 'ok', arguments: { text: 'private-data' } }] }));
+  const button = all('button').find(node => node.textContent.includes('horario extendido'));
+  assert.ok(ui.transcript.textContent.includes('propose_buy · ok · 3.5 ms'));
+  assert.ok(!ui.transcript.textContent.includes('private-data'));
+  queue({ ...proposal, status: 'unknown' });
+  await Promise.all([button.fire('click'), button.fire('click')]);
+  request(calls.at(-1), `${session}/orders/q/decision`, 'POST', { decision: 'confirm', extended_hours: true });
+  assert.equal(calls.length, 3);
+});
+
+test('a stale card cannot send a decision', async () => {
+  const { calls, connect, ask, all } = harness();
+  await connect();
+  const proposal = { id: 'old', ticker: 'MSFT', qty: 1, limit: '420', max_cost: '420',
+    expires: '2020-01-01T00:00:00Z', status: 'pending' };
+  await ask('Compra 1 MSFT.', reply({ proposal }));
+  await all('button').find(node => node.textContent === 'Confirmar compra simulada').fire('click');
+  assert.equal(calls.length, 2);
+});

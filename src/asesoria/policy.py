@@ -50,8 +50,15 @@ _BUY = re.compile(
     re.ASCII | re.IGNORECASE,
 )
 _GREETING = re.compile(r"[¡!,. ]*(?:hola|buen(?:os)? dias|buenas(?: tardes| noches)?)[!,. ]*")
-_SUITABILITY = re.compile(r"\b(?:idone[oa]s?|idoneidad|elegib\w*|perfil|conviene|conveniente)\b")
-_COMPARISON = re.compile(r"\b(?:compar\w*|diferencias? entre|oportunidades? entre)\b")
+# A stated profile is context. Only an eligibility question can be answered from policy alone.
+_SUITABILITY = re.compile(
+    r"\b(?:idone[oa]s?|idoneidad|elegib\w*|conviene|conveniente|"
+    r"(?:apt[oa]s?|adecuad[oa]s?|compatibles?|encaja\w*) (?:para|con|en) (?:mi|el|un) perfil|"
+    r"(?:limite|tope) de (?:exposicion|concentracion))\b"
+)
+_COMPARISON = re.compile(
+    r"\b(?:compar\w*|diferencias? entre|oportunidad(?:es)?(?: \w+){0,4} entre|versus|vs)\b"
+)
 _FINANCE = re.compile(
     r"\b(?:apple|aapl|microsoft|msft|nvidia|nvda|bnd|mercados?|finanzas?|financier[oa]s?|"
     r"riesgos?|inversi(?:on|ones)|invertir|inversor(?:es)?|acciones?|bonos?|etfs?|cartera|"

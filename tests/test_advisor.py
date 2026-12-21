@@ -149,6 +149,8 @@ async def test_agent_routes_tools_and_resolves_only_backend_citation(caplog):
     assert by_tool["lookup_suitability"]["output"]["max_exposure_usd"] == "3500.00"
     assert by_tool["calculate"]["output"] == {"value": "600"}
     assert all(row["status"] == "ok" for row in payload["trace"])
+    assert all(row["duration_ms"] >= 0 for row in payload["trace"])
+    assert result.diagnostics.llm_calls == len(script.requests) == 4
     assert "private-account-data" not in json.dumps(script.requests + payload["trace"])
     first = script.requests[0]
     assert "response_format" not in first
@@ -254,6 +256,7 @@ async def test_proposal_is_backend_owned_and_does_not_submit():
     assert result.proposal.qty == 5
     assert str(result.proposal.max_cost) == "600.00"
     assert result.proposal.id in result.answer
+    assert "Orden limitada DAY (horario regular)" in result.answer
     assert "confirma" in result.answer.lower()
     assert "Ya se ejecutó" not in result.answer
     assert result.answer.endswith(DISCLAIMER)
@@ -501,6 +504,7 @@ async def test_local_preflight_never_constructs_an_agent(monkeypatch, tmp_path, 
     before = database.read_bytes()
     result = await Advisor(object(), rag, broker, trading).chat("session", PROFILE, message)
     assert not constructions
+    assert result.diagnostics.llm_calls == 0
     assert (result.answer, result.insufficient, result.trace, result.citations, result.proposal) == (
         f"{local_answer}\n\n{DISCLAIMER}", insufficient, [], [], None,
     )
@@ -697,8 +701,58 @@ async def test_policy_note_comes_from_the_server_even_if_the_model_misstates_it(
         result = await Advisor(script.client(sdk), Rag(), None, None).chat(
             "session", CONSERVATIVE, "¿Es idóneo comprar acciones de NVDA con mi perfil conservador?"
         )
-    # The model's prose is not trusted for eligibility; the rendered server fact contradicts it.
+    assert "perfecta" not in result.answer
     assert "NVDA: no elegible." in result.answer
+
+
+@pytest.mark.parametrize("message", [
+    "¿Qué riesgos describe MSFT en su reporte anual?",
+    "Compara las oportunidades de MSFT y NVDA.",
+    "Con perfil moderado, ¿cuál es la cifra del presupuesto interno de NVDA?",
+    "¿Es idóneo BND con mi perfil?",  # wrong asset
+])
+async def test_policy_cannot_authorize_uncited_prose_or_other_symbols(message):
+    script = Script(
+        [call("lookup_suitability", symbol="NVDA")],
+        final("Según el informe, la empresa planea duplicar su presupuesto."),
+    )
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(), None, None).chat(
+            "session", PROFILE, message,
+        )
+    assert result.answer == ABSTAIN and result.insufficient
+
+
+async def test_policy_excludes_contradictory_cited_prose():
+    script = Script(
+        [call("lookup_suitability", symbol="AAPL"), call("search_knowledge", query="Apple")],
+        final("Apple es elegible según su informe financiero.", HIT.chunk_id),
+    )
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), Rag(HIT), None, None).chat(
+            "session", CONSERVATIVE, "¿Es AAPL elegible con mi perfil?",
+        )
+    assert "AAPL: no elegible" in result.answer
+    assert not result.citations and "informe" not in result.answer
+
+
+async def test_mismatched_market_data_and_oversized_query_are_rejected():
+    class MismatchedMarket:
+        async def market(self, symbol):
+            return {"ticker": "MSFT", "price": "234.56"}
+
+    script = Script(
+        [call("market_data", symbol="AAPL"), call("search_knowledge", query="apple " * 120)],
+        final("No hay datos.", insufficient=True),
+    )
+    rag = Rag(HIT)
+    async with script.sdk() as sdk:
+        result = await Advisor(script.client(sdk), rag, MismatchedMarket(), None).chat(
+            "session", PROFILE, "¿Cuál es el precio de Apple?",
+        )
+    assert result.answer == ABSTAIN and not rag.searches
+    assert [event.status for event in result.trace] == ["invalid", "invalid"]
+    assert "234.56" not in str(script.requests)
 
 
 async def test_market_data_alone_does_not_ground_an_uncited_answer():

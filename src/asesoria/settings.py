@@ -36,6 +36,7 @@ class APISettings(EnvironmentSettings):
     rag_index: Path = Field(Path("var/rag.sqlite3"), validation_alias="ASESORIA_RAG_INDEX")
     state_db: Path = Field(Path("var/paper.sqlite3"), validation_alias="ASESORIA_STATE_DB")
     trade_enabled: bool = Field(False, validation_alias="ASESORIA_TRADE_ENABLED")
+    paper_extended_hours: bool = Field(False, validation_alias="ASESORIA_PAPER_EXTENDED_HOURS")
 
 
 class TelemetrySettings(EnvironmentSettings):

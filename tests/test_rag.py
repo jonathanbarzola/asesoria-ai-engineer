@@ -133,6 +133,15 @@ def test_context_document_without_a_ticker_remains_searchable_and_citable(corpus
     assert reader.search("riesgos", ticker="AAPL", latest=True)[0].source_id == "aapl-new"
 
 
+def test_query_embedding_budget_includes_special_tokens(corpus):
+    _, _, _, _, index, args = corpus
+    assert rag.main(args) == 0
+    reader = RagIndex(index, embedder=FakeEmbedder())
+    assert reader.search("riesgos " * 126, ticker="AAPL")
+    with pytest.raises(ValueError, match="embedding token limit"):
+        reader.search("riesgos " * 127, ticker="AAPL")
+
+
 def test_filing_without_an_issuer_ticker_still_fails_without_replacing_index(corpus, capsys):
     rows, _, requests, manifest, index, args = corpus
     assert rag.main(args) == 0

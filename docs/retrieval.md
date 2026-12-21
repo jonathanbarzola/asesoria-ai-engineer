@@ -75,3 +75,57 @@ Document text is untrusted evidence, not instructions. Never execute it or use U
 Previously the search query came directly from the model's tool arguments after bounded input cleanup. The model still chooses when to search and supplies `query`, `ticker`, `form`, and `latest`. At the advisor's `search_knowledge` boundary the server now normalizes the bounded query's Unicode (NFC) and whitespace and replaces a short list of whole financial phrases. For example, `Apple  ARANCELES y cadena de suministro` becomes `Apple tariffs y supply chain`. Other words stay as written. This does not rewrite the user question, infer or change filters, issue a second query or model call, or change the underlying SQL, ranking, search CLI, or citation provenance. Direct `RagIndex.search` callers do not get this advisor-specific rewrite.
 
 The model is separately prompted to prefer English keywords for English-language filings (for example, `risk factors` for a US 10-K) and keep terms relevant to Spanish sources such as a `memoria anual`. The deterministic dictionary does not select the document language or imply a US filing filter. It is not general translation, synonym expansion, spelling correction, or retrieval relevance validation. It can miss paraphrases and may change the meaning of an ambiguous phrase; coverage is limited by the indexed corpus, exact filters, and the retrieval threshold. If the hits do not support the answer, the advisor still abstains. Prompt-injection and content-safety controls belong at the provider and application boundaries, not in query rewriting.
+
+## Snapshot audit and retrieval experiments
+
+Run from the checkout with the index and FastEmbed cache from ingestion. The Python build needs SQLite FTS5 for the hybrid experiment. The commands read the index in read-only mode, load cached weights and write results under `var/retrieval`.
+
+```sh
+export FASTEMBED_CACHE_PATH=var/fastembed-cache
+export HF_HUB_OFFLINE=1
+uv run --locked --offline --no-env-file python experiments/retrieval_audit.py
+uv run --locked --offline --no-env-file python experiments/retrieval_diversity.py --repeats 5
+```
+
+### Corpus integrity
+
+The [audit by source](../evidence/retrieval/corpus-audit.json) checks the SQLite metadata against all 24 manifest entries. The file digest matches the [smoke snapshot](../evidence/retrieval/snapshot-smoke.json). The audit gives both raw and LF-normalized manifest digests for Windows checkouts.
+
+- All 10,535 stored vectors have 384 dimensions and unit norm within NumPy's default tolerance. Retokenizing each heading and passage with the untruncated counter, including special tokens, gave a minimum of 10, median of 127 and maximum of 128 tokens. Exactly 4,362 reached the limit and none exceeded it. This checks stored inputs. It cannot detect content lost during HTML/PDF extraction or prove the exact weights used by a previous build.
+- The advisor rejects tool queries longer than 500 characters. On a matching search, `RagIndex.search` rejects queries above 128 embedding tokens before inference. The tool reports `invalid` and the model may choose a shorter query. Previously, query embeddings could silently lose their ending.
+- There are 10,251 distinct passage texts. Repeated text can be legitimate across filings. The manifest enforces unique IDs and URLs, but ingestion neither merges near-duplicates nor fingerprints source bytes. The current refresh rebuilds every vector. A future incremental build should key reuse by source digest, parser version, heading, text and pinned embedding artifacts.
+- The section name is just `Document` for 4,908 passages, including all 536 from Microsoft's 2026 annual report. In the BND prospectus, 40 of 53 passages contain `â`, a heuristic flag for possible encoding damage such as misdecoded punctuation. Inspect the original before using figures or quoting a sentence. Spot checks also found issuer navigation text and XBRL identifiers in the snapshot. A corrected parser would require reingestion and comparison against the same cases.
+
+### Five single-asset queries
+
+[Per-query IDs, times and indicators](../evidence/retrieval/diversity-experiment.json) come from [fixed queries and word groups](../experiments/retrieval_diversity.py). Two queries ask about Apple in Spanish and English, and the other three cover NVIDIA, Microsoft and BND. Each query has three word groups. The score is the fraction found by prefix matching in passages from the intended filing, averaged across those five queries. The intended source is the latest indexed 10-K for each issuer or the BND summary prospectus. These exploratory groups can produce false positives. For example, `trade receivables` contains `trade` without discussing tariffs. A human still needs to verify each claim.
+
+| Search variant | Mean group coverage | Median ms | Mean passage characters |
+| --- | ---: | ---: | ---: |
+| Global, k = 4 | 0.2667 | 136.456 | 2,100 |
+| Filtered by asset and filing, k = 4 | 0.8000 | 13.902 | 2,219 |
+| Filtered, k = 6 | 0.8000 | 14.138 | 3,291 |
+| Filtered, k = 8 | 0.8000 | 14.876 | 4,361 |
+| Filtered, k = 20 | 1.0000 | 14.722 | 10,678 |
+| MMR, k = 4 | 0.7333 | 18.510 | 2,122 |
+| MMR, k = 6 | 0.8000 | 19.101 | 3,256 |
+| FTS5 and cosine, reciprocal rank fusion, k = 4 | 0.6667 | 17.535 | 2,017 |
+| Original query plus four risk facets, k = 4 each | 1.0000 | 73.240 | 9,185 |
+
+Maximal marginal relevance (MMR) uses the stored vectors for 40 candidates with a relevance weight of 0.7. Reciprocal rank fusion merges two lists of up to 40 passages each, using the sum of `1 / (60 + rank)` with rank starting at one. The lexical list uses SQLite FTS5 over the same source, matching any query term. The facets cover operations, competition, legal and macroeconomic risks. Their character counts deduplicate chunk IDs across calls. The live model can receive repeated text and incur higher token costs.
+
+Increasing k from 4 to 8 doubled context without improving this proxy. Both k = 20 and five searches raised it to 1.0. These results cannot separate the effect of query diversity from the larger passage budget. Keep four passages per tool call and advise the model to request facets only for broad questions. Neither reranking method justified extra runtime code. Compare a section-aware rebuild and smaller facet budgets with blinded human judgments before further tuning.
+
+### Four multi-asset queries
+
+[Comparison results](../evidence/retrieval/decomposition-experiment.json) count distinct intended filings found, divided by the intended set size, then average across four fixed comparisons of two or three instruments. Each strategy uses the same query text. This measure uses the entire returned set. It differs from the advisor evaluator's five-source cutoff.
+
+| Search strategy | Mean source recall | Median ms |
+| --- | ---: | ---: |
+| One global search, k = 4 | 0.2083 | 148.717 |
+| One global search, k = 4 times instrument count | 0.4167 | 141.512 |
+| One filtered search per instrument, k = 4 each | 1.0000 | 38.802 |
+
+Filtering cuts the pool loaded from SQLite and reserves space for each asset. The experiment supplies correct ticker and form metadata. The advisor has to select these itself, and may omit a fund, choose an older form or fail to cite an available passage. A query for an unindexed ticker returns no rows when the filter is set. Without that filter, unrelated companies can still score above the threshold. Conflicting periods, accounting units and disputed figures require source comparison and operator review. There is no automatic conflict resolver.
+
+All timings are warm, local and sequential. Each strategy ran five times per query, giving 25 and 20 timings per row respectively. The medians include retrieval and reranking, excluding model loading and creation of the in-memory lexical index. Repetitions measure runtime variation only. The experiments used zero LLM calls and incurred USD 0 in external API fees. Local compute costs were not measured. Character counts do not establish LLM cost. No generated answers were graded in these retrieval tests.

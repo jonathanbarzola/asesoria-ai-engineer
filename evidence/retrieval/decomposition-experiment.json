@@ -1,42 +1,424 @@
 {
- "facets": [
-  "operational and supply risks",
-  "competitive and market risks",
-  "legal, regulatory and international risks",
-  "financial and macroeconomic risks"
- ],
- "k_per_search": 4,
- "concept_labels": "experiments/retrieval_diversity.py",
- "rows": [
-  {
-   "query": "aapl-risks-es",
-   "single_k4": 0.667,
-   "single_plus_4_facets": 1.0,
-   "chunks": 20
+  "index_sha256": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825",
+  "repeats": 5,
+  "llm_calls": 0,
+  "provider_cost_usd": 0,
+  "local_compute_cost_usd": null,
+  "summary": {
+    "global4": {
+      "queries": 4,
+      "measurements": 20,
+      "mean_source_recall": 0.2083,
+      "median_ms": 148.717,
+      "mean_excerpt_chars": 2181.5
+    },
+    "global_same_budget": {
+      "queries": 4,
+      "measurements": 20,
+      "mean_source_recall": 0.4167,
+      "median_ms": 141.512,
+      "mean_excerpt_chars": 5150.2
+    },
+    "per_asset": {
+      "queries": 4,
+      "measurements": 20,
+      "mean_source_recall": 1.0,
+      "median_ms": 38.802,
+      "mean_excerpt_chars": 5476
+    }
   },
-  {
-   "query": "aapl-risks-en",
-   "single_k4": 0.667,
-   "single_plus_4_facets": 1.0,
-   "chunks": 20
-  },
-  {
-   "query": "nvda-risks-en",
-   "single_k4": 1.0,
-   "single_plus_4_facets": 1.0,
-   "chunks": 20
-  },
-  {
-   "query": "msft-risks-en",
-   "single_k4": 0.667,
-   "single_plus_4_facets": 1.0,
-   "chunks": 14
-  },
-  {
-   "query": "bnd-risks-en",
-   "single_k4": 1.0,
-   "single_plus_4_facets": 1.0,
-   "chunks": 7
-  }
- ]
+  "rows": [
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "variant": "global4",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [],
+      "source_recall": 0.0,
+      "searches": 1,
+      "durations_ms": [
+        148.822,
+        139.421,
+        151.33,
+        138.672,
+        158.248
+      ],
+      "median_ms": 148.822,
+      "excerpt_chars": 2149,
+      "chunk_ids": [
+        "smv-blum-acciones-globales-2026:0010",
+        "nvda-10k-2023-ir:0153",
+        "nvda-10k-2023-ir:0194",
+        "smv-blum-cash-soles-2026:0022"
+      ]
+    },
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "variant": "global_same_budget",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "bnd-prospectus-2026"
+      ],
+      "source_recall": 0.3333333333333333,
+      "searches": 1,
+      "durations_ms": [
+        133.14,
+        130.859,
+        126.968,
+        142.47,
+        162.519
+      ],
+      "median_ms": 133.14,
+      "excerpt_chars": 6268,
+      "chunk_ids": [
+        "smv-blum-acciones-globales-2026:0010",
+        "nvda-10k-2023-ir:0153",
+        "nvda-10k-2023-ir:0194",
+        "smv-blum-cash-soles-2026:0022",
+        "msft-10k-2022:0445",
+        "nvda-10k-2023-ir:0497",
+        "msft-10k-2020:0442",
+        "smv-blum-acciones-globales-2026:0008",
+        "msft-10k-2023:0335",
+        "bnd-prospectus-2026:0053",
+        "msft-10k-2021:0437",
+        "nvda-10k-2023-ir:0503"
+      ]
+    },
+    {
+      "query": "Microsoft Nvidia bond ETF fundamentals and principal risks",
+      "variant": "per_asset",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "bnd-prospectus-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "source_recall": 1.0,
+      "searches": 3,
+      "durations_ms": [
+        44.446,
+        40.72,
+        41.666,
+        42.493,
+        41.059
+      ],
+      "median_ms": 41.666,
+      "excerpt_chars": 6319,
+      "chunk_ids": [
+        "msft-10k-2026:0368",
+        "msft-10k-2026:0369",
+        "msft-10k-2026:0188",
+        "msft-10k-2026:0251",
+        "nvda-10k-2026:0260",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0285",
+        "bnd-prospectus-2026:0053",
+        "bnd-prospectus-2026:0001",
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0029"
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "variant": "global4",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026"
+      ],
+      "source_recall": 0.5,
+      "searches": 1,
+      "durations_ms": [
+        191.14,
+        148.895,
+        148.085,
+        144.543,
+        149.062
+      ],
+      "median_ms": 148.895,
+      "excerpt_chars": 2060,
+      "chunk_ids": [
+        "aapl-10k-2026:0343",
+        "aapl-10k-2026:0378",
+        "aapl-10k-2026:0077",
+        "aapl-10k-2026:0078"
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "variant": "global_same_budget",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026"
+      ],
+      "source_recall": 0.5,
+      "searches": 1,
+      "durations_ms": [
+        150.947,
+        146.892,
+        159.784,
+        149.226,
+        155.033
+      ],
+      "median_ms": 150.947,
+      "excerpt_chars": 3612,
+      "chunk_ids": [
+        "aapl-10k-2026:0343",
+        "aapl-10k-2026:0378",
+        "aapl-10k-2026:0077",
+        "aapl-10k-2026:0078",
+        "aapl-10k-2026:0390",
+        "aapl-10k-2026:0418",
+        "aapl-10k-2026:0345",
+        "aapl-10k-2026:0541"
+      ]
+    },
+    {
+      "query": "Riesgos operativos y financieros de Apple y Microsoft",
+      "variant": "per_asset",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026"
+      ],
+      "source_recall": 1.0,
+      "searches": 2,
+      "durations_ms": [
+        33.694,
+        33.906,
+        36.884,
+        34.958,
+        34.794
+      ],
+      "median_ms": 34.794,
+      "excerpt_chars": 4450,
+      "chunk_ids": [
+        "aapl-10k-2026:0343",
+        "aapl-10k-2026:0378",
+        "aapl-10k-2026:0077",
+        "aapl-10k-2026:0078",
+        "msft-10k-2026:0028",
+        "msft-10k-2026:0045",
+        "msft-10k-2026:0105",
+        "msft-10k-2026:0084"
+      ]
+    },
+    {
+      "query": "Nvidia and bond ETF portfolio risks",
+      "variant": "global4",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [],
+      "source_recall": 0.0,
+      "searches": 1,
+      "durations_ms": [
+        158.079,
+        154.808,
+        149.414,
+        148.612,
+        139.028
+      ],
+      "median_ms": 149.414,
+      "excerpt_chars": 2373,
+      "chunk_ids": [
+        "msft-10k-2023:0335",
+        "msft-10k-2022:0445",
+        "msft-10k-2022:0284",
+        "msft-10k-2021:0275"
+      ]
+    },
+    {
+      "query": "Nvidia and bond ETF portfolio risks",
+      "variant": "global_same_budget",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "bnd-prospectus-2026"
+      ],
+      "source_recall": 0.5,
+      "searches": 1,
+      "durations_ms": [
+        147.154,
+        140.598,
+        147.028,
+        142.426,
+        140.246
+      ],
+      "median_ms": 142.426,
+      "excerpt_chars": 4731,
+      "chunk_ids": [
+        "msft-10k-2023:0335",
+        "msft-10k-2022:0445",
+        "msft-10k-2022:0284",
+        "msft-10k-2021:0275",
+        "msft-10k-2020:0327",
+        "msft-10k-2025:0243",
+        "msft-10k-2023:0336",
+        "bnd-prospectus-2026:0017"
+      ]
+    },
+    {
+      "query": "Nvidia and bond ETF portfolio risks",
+      "variant": "per_asset",
+      "expected_sources": [
+        "bnd-prospectus-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "bnd-prospectus-2026",
+        "nvda-10k-2026"
+      ],
+      "source_recall": 1.0,
+      "searches": 2,
+      "durations_ms": [
+        25.629,
+        26.766,
+        26.246,
+        26.647,
+        26.003
+      ],
+      "median_ms": 26.246,
+      "excerpt_chars": 4099,
+      "chunk_ids": [
+        "nvda-10k-2026:0285",
+        "nvda-10k-2026:0590",
+        "nvda-10k-2026:0284",
+        "nvda-10k-2026:0594",
+        "bnd-prospectus-2026:0017",
+        "bnd-prospectus-2026:0013",
+        "bnd-prospectus-2026:0001",
+        "bnd-prospectus-2026:0023"
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "variant": "global4",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026"
+      ],
+      "source_recall": 0.3333333333333333,
+      "searches": 1,
+      "durations_ms": [
+        149.744,
+        136.175,
+        146.908,
+        146.926,
+        136.19
+      ],
+      "median_ms": 146.908,
+      "excerpt_chars": 2144,
+      "chunk_ids": [
+        "nvda-10k-2023-ir:0153",
+        "aapl-10k-2026:0173",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0296"
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "variant": "global_same_budget",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026"
+      ],
+      "source_recall": 0.3333333333333333,
+      "searches": 1,
+      "durations_ms": [
+        128.73,
+        140.205,
+        134.017,
+        138.445,
+        135.404
+      ],
+      "median_ms": 135.404,
+      "excerpt_chars": 5990,
+      "chunk_ids": [
+        "nvda-10k-2023-ir:0153",
+        "aapl-10k-2026:0173",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0253",
+        "aapl-10k-2026:0283",
+        "aapl-10k-2026:0212",
+        "nvda-10k-2023-ir:0300",
+        "nvda-10k-2023-ir:0354",
+        "nvda-10k-2024-ir:0388",
+        "nvda-10k-2025-ir:0350",
+        "nvda-10k-2025-ir:0247"
+      ]
+    },
+    {
+      "query": "Apple Microsoft and Nvidia risk factors",
+      "variant": "per_asset",
+      "expected_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "matched_sources": [
+        "aapl-10k-2026",
+        "msft-10k-2026",
+        "nvda-10k-2026"
+      ],
+      "source_recall": 1.0,
+      "searches": 3,
+      "durations_ms": [
+        42.812,
+        48.247,
+        50.746,
+        42.331,
+        45.331
+      ],
+      "median_ms": 45.331,
+      "excerpt_chars": 7036,
+      "chunk_ids": [
+        "aapl-10k-2026:0173",
+        "aapl-10k-2026:0211",
+        "aapl-10k-2026:0296",
+        "aapl-10k-2026:0253",
+        "msft-10k-2026:0090",
+        "msft-10k-2026:0105",
+        "msft-10k-2026:0181",
+        "msft-10k-2026:0167",
+        "nvda-10k-2026:0245",
+        "nvda-10k-2026:0244",
+        "nvda-10k-2026:0230",
+        "nvda-10k-2026:0258"
+      ]
+    }
+  ]
 }

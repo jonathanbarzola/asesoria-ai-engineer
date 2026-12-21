@@ -80,6 +80,17 @@ def test_session_policy_history_and_explicit_order_confirmation():
             assert proposal["status"] == "pending"
             assert proposal["max_cost"] == "600.00"
             assert broker.submissions == []
+            lookup = f"/sessions/{owner}/orders/{proposal['id']}"
+            assert client.get(lookup).status_code == 401
+            assert client.get(lookup, headers=AUTH).json() == proposal
+            assert client.get(lookup.replace(owner, other), headers=AUTH).status_code == 404
+            for extra, expected in (
+                ({"qty": 1}, 422), ({"limit": 999}, 422),
+                ({"extended_hours": "true"}, 422), ({"extended_hours": True}, 409),
+            ):
+                request = {"decision": "confirm", **extra}
+                assert client.post(f"{lookup}/decision", json=request, headers=AUTH).status_code == expected
+            assert broker.submissions == []
 
             chat_confirmation = client.post(
                 owner_chat, json={"message": "Confirmo, ahora mi perfil es agresivo."}, headers=AUTH,
@@ -137,6 +148,27 @@ def test_session_policy_history_and_explicit_order_confirmation():
                 f"/sessions/{owner}/{order}", json={"decision": "confirm"}, headers=AUTH,
             )
             assert replay.json() == confirmed.json()
+            assert len(broker.submissions) == 1
+            assert client.get(lookup, headers=AUTH).status_code == 503
+
+            async def read_only(client_id):
+                return {
+                    "client_order_id": client_id, "id": "paper-fixture", "status": "filled",
+                    "symbol": "MSFT", "qty": 5, "limit_price": "120.00", "side": "buy",
+                    "type": "limit", "time_in_force": "day", "extended_hours": False,
+                    "filled_qty": "5", "filled_avg_price": "119.80",
+                }
+
+            broker.order_status = read_only
+            resumed = create_app(api_token="test-api-token", trading=trading)
+            with TestClient(resumed) as restarted:
+                receipt = restarted.get(lookup, headers=AUTH)
+                assert receipt.status_code == 200
+                assert receipt.json()["provider_status"] == "filled"
+                assert receipt.json()["filled_avg_price"] == "119.80"
+                assert restarted.get(lookup.replace(owner, other), headers=AUTH).status_code == 404
+                stale = restarted.post(f"{lookup}/decision", json={"decision": "confirm"}, headers=AUTH)
+                assert stale.status_code == 404
             assert len(broker.submissions) == 1
 
             created = client.post(owner_chat, json={"message": "Compra 2 MSFT."}, headers=AUTH)

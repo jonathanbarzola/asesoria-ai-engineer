@@ -1,0 +1,191 @@
+{
+  "index_sha256": "cc6af4a00209eacf7a2e5e2ee141745561d1a6359e28a0c03da04179529f2825",
+  "manifest_sha256": "5ad0d7c3d213cc5a7e38fa987d0f73c7004cf889121915e873f6fc74a1ad184f",
+  "manifest_lf_sha256": "90992be89b4c9895de4704e7d668ae27ce6173a95fa1bfef63fe645dd6a8120e",
+  "manifest_matches": true,
+  "sources": 24,
+  "chunks": 10535,
+  "distinct_texts": 10251,
+  "generic_section_chunks": 4908,
+  "embedding_model_configured": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "dimensions": 384,
+  "invalid_vectors": 0,
+  "token_budget": 128,
+  "tokens_including_heading_and_special_tokens": {
+    "min": 10,
+    "median": 127.0,
+    "max": 128,
+    "at_budget": 4362,
+    "over_budget": 0
+  },
+  "per_source": [
+    {
+      "source_id": "aapl-10k-2026",
+      "chunks": 640,
+      "sections": 24,
+      "generic_section_chunks": 71,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "bnd-prospectus-2026",
+      "chunks": 53,
+      "sections": 1,
+      "generic_section_chunks": 53,
+      "possible_encoding_artifacts": 40
+    },
+    {
+      "source_id": "bvl-incarail-hecho-2019-07-31",
+      "chunks": 9,
+      "sections": 1,
+      "generic_section_chunks": 9,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "bvl-pacasmayo-memoria-2018",
+      "chunks": 240,
+      "sections": 1,
+      "generic_section_chunks": 240,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "finra-concentration-2022",
+      "chunks": 15,
+      "sections": 1,
+      "generic_section_chunks": 15,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "finra-risk-tolerance-2024",
+      "chunks": 16,
+      "sections": 1,
+      "generic_section_chunks": 16,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "investor-gov-2026-tips",
+      "chunks": 10,
+      "sections": 1,
+      "generic_section_chunks": 10,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2020",
+      "chunks": 615,
+      "sections": 1,
+      "generic_section_chunks": 615,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2021",
+      "chunks": 615,
+      "sections": 1,
+      "generic_section_chunks": 615,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2022",
+      "chunks": 620,
+      "sections": 1,
+      "generic_section_chunks": 620,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2023",
+      "chunks": 618,
+      "sections": 1,
+      "generic_section_chunks": 618,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2024",
+      "chunks": 619,
+      "sections": 1,
+      "generic_section_chunks": 619,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2025",
+      "chunks": 517,
+      "sections": 1,
+      "generic_section_chunks": 517,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-10k-2026",
+      "chunks": 536,
+      "sections": 1,
+      "generic_section_chunks": 536,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-earnings-2026-03-31",
+      "chunks": 61,
+      "sections": 1,
+      "generic_section_chunks": 61,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "msft-earnings-2026-09-30",
+      "chunks": 58,
+      "sections": 1,
+      "generic_section_chunks": 58,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "nvda-10k-2023-ir",
+      "chunks": 1510,
+      "sections": 27,
+      "generic_section_chunks": 13,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "nvda-10k-2024-ir",
+      "chunks": 932,
+      "sections": 29,
+      "generic_section_chunks": 14,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "nvda-10k-2025-ir",
+      "chunks": 1281,
+      "sections": 29,
+      "generic_section_chunks": 14,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "nvda-10k-2026",
+      "chunks": 921,
+      "sections": 24,
+      "generic_section_chunks": 102,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "nvda-10q-2026-07-26-ir",
+      "chunks": 565,
+      "sections": 12,
+      "generic_section_chunks": 8,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "smv-blum-acciones-globales-2026",
+      "chunks": 30,
+      "sections": 1,
+      "generic_section_chunks": 30,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "smv-blum-cash-soles-2026",
+      "chunks": 29,
+      "sections": 1,
+      "generic_section_chunks": 29,
+      "possible_encoding_artifacts": 0
+    },
+    {
+      "source_id": "vanguard-bnd-fact-sheet-2026",
+      "chunks": 25,
+      "sections": 1,
+      "generic_section_chunks": 25,
+      "possible_encoding_artifacts": 0
+    }
+  ]
+}

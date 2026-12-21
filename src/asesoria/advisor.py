@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from contextvars import ContextVar
 from decimal import ROUND_HALF_EVEN, Decimal, localcontext
 from threading import BoundedSemaphore
+from time import perf_counter
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
 
@@ -47,6 +48,7 @@ from .trading import (
 )
 
 logger = logging.getLogger(__name__)
+interaction_id: ContextVar[str | None] = ContextVar("interaction_id", default=None)
 DISCLAIMER = "Esto no constituye asesoría financiera real."
 MAX_HISTORY = 8  # individual user/assistant messages
 MAX_ANSWER = 2_000
@@ -92,11 +94,14 @@ Para preguntas amplias sobre un documento (por ejemplo, qué riesgos menciona), 
 búsqueda directa haz búsquedas por facetas: riesgos operativos y de suministro; competencia y
 mercado; legales, regulatorios e internacionales; financieros y macroeconómicos. Resume las
 categorías encontradas y cita cada una.
-Para comparar oportunidades, en la primera ronda pide por cada emisor o fondo mencionado
-search_knowledge, market_data y lookup_suitability; luego contrasta fundamentos, precio,
-tendencia y noticias disponibles con la idoneidad del perfil e indica lo que falta.
+Al comparar oportunidades, busca primero documentos por separado para cada emisor y fondo.
+Consulta también market_data y lookup_suitability por instrumento. Puedes agrupar llamadas
+independientes, hasta diez herramientas en total por turno. Contrasta fundamentos, precio
+con fecha, tendencia y noticias disponibles con la idoneidad del perfil. Cita cada instrumento
+y señala las lagunas. El servidor muestra la elegibilidad exacta, no la deduzcas del informe.
 Para el último reporte anual de un emisor que reporta en 10-K, busca con ticker, form=10-K y latest=true.
-Para un fondo como BND, busca su prospecto con ticker y form=497K.
+Para un fondo como BND, busca su prospecto con ticker y form=497K. Si el usuario pide un ETF
+de bonos sin indicar el ticker, el único en el catálogo es BND. Declara ese supuesto.
 Para documentos en inglés, prefiere términos de búsqueda en inglés; para documentos en español,
 usa términos pertinentes al documento.
 Usa la calculadora para estimaciones y explica sus supuestos.
@@ -129,6 +134,7 @@ class ToolTrace(BaseModel):
     arguments: dict
     output: dict
     status: Status
+    duration_ms: float | None = Field(default=None, ge=0)
 
 
 class ChatDiagnostics(BaseModel):
@@ -136,6 +142,7 @@ class ChatDiagnostics(BaseModel):
     outcome: Outcome = "abstained"
     input_tokens: StrictInt | None = Field(default=None, ge=0)
     output_tokens: StrictInt | None = Field(default=None, ge=0)
+    llm_calls: StrictInt | None = Field(default=None, ge=0, exclude=True)
 
 
 class ChatResult(BaseModel):
@@ -414,6 +421,8 @@ class Advisor:
 
     def _market_evidence(self, raw: dict, ticker: str) -> dict:
         """Project only expected public market fields, never arbitrary provider payloads."""
+        if not isinstance(raw, dict) or raw.get("ticker", ticker) != ticker:
+            raise ValueError
         evidence: dict = {"ticker": ticker}
         for section, keys in (
             ("quote", ("price", "ask", "bid", "timestamp")),
@@ -466,7 +475,7 @@ class Advisor:
                 diagnostics=ChatDiagnostics(
                     intent=decision.intent,
                     outcome="answered" if decision.intent == "greeting" else "blocked_input",
-                    input_tokens=0, output_tokens=0,
+                    input_tokens=0, output_tokens=0, llm_calls=0,
                 ),
             )
 
@@ -477,17 +486,31 @@ class Advisor:
         attempted_proposal = False
         policy: dict[str, dict] = {}  # server-owned suitability results from this turn
 
-        def record(name: str, arguments: dict, status: Status, output: dict | None = None) -> dict:
+        def record(name: str, arguments: dict, started: float, status: Status,
+                   output: dict | None = None) -> dict:
             output = output if output is not None else {"status": status}
-            event = ToolTrace(tool=name, arguments=arguments, output=output, status=status)
+            event = ToolTrace(tool=name, arguments=arguments, output=output, status=status,
+                              duration_ms=round((perf_counter() - started) * 1000, 3))
             trace.append(event)
             audit = event.model_dump()
+            audit["interaction_id"] = interaction_id.get()
+            # The authenticated response carries the full projection. Keep monetary values,
+            # arbitrary text and account-related terms out of the application log.
+            if name != "search_knowledge":
+                audit["arguments"] = {
+                    k: v for k, v in arguments.items()
+                    if k == "operation" or (k == "symbol" and v in UNIVERSE)
+                }
+                audit["output"] = {"fields": sorted(output)}
             if name == "search_knowledge":
                 # Keep the returned trace useful; logs omit verbatim user-derived queries/excerpts.
                 query = audit["arguments"].pop("query")
                 audit["arguments"]["query_length"] = len(query)
+                for key in ("ticker", "form"):
+                    audit["arguments"].pop(key, None)
                 for hit in audit["output"].get("hits", []):
-                    hit.pop("text", None)
+                    for key in set(hit) - {"source_id", "chunk_id", "report_date"}:
+                        del hit[key]
             logger.info("advisor_tool", extra={"tool_event": audit})
             return output
 
@@ -496,29 +519,29 @@ class Advisor:
             if tool_count >= MAX_TOOLS:
                 return {"status": "limit"}
             tool_count += 1
+            started = perf_counter()
             try:
                 async with asyncio.timeout(TOOL_TIMEOUT):
                     status, output = await operation()
             except TimeoutError:
-                record(name, arguments, "timeout")
-                return {"status": "timeout"}
+                return record(name, arguments, started, "timeout")
             except asyncio.CancelledError:
-                record(name, arguments, "timeout")
+                record(name, arguments, started, "timeout")
                 raise
             except OrderDenied:
-                return record(name, arguments, "denied")
+                return record(name, arguments, started, "denied")
             except (ValueError, ArithmeticError):
-                return record(name, arguments, "invalid")
+                return record(name, arguments, started, "invalid")
             except Exception:
-                return record(name, arguments, "unavailable")
-            return record(name, arguments, status, output)
+                return record(name, arguments, started, "unavailable")
+            return record(name, arguments, started, status, output)
 
         @tool
         async def search_knowledge(
             query: str, ticker: str | None = None, form: str | None = None,
             latest: StrictBool = False,
         ) -> dict:
-            """Search public filings; prefer English keywords for English filings. Latest defaults to 10-K."""
+            """Search one issuer or fund with short keywords (<128 tokens). Latest defaults to 10-K."""
             arguments = {
                 "query": self._text(rewrite_query(self._text(query, MAX_QUERY)), MAX_QUERY),
                 "ticker": self._text(ticker, 16) or None,
@@ -526,7 +549,7 @@ class Advisor:
             }
 
             async def execute():
-                if not arguments["query"]:
+                if not arguments["query"] or len(query) > MAX_QUERY:
                     raise ValueError
                 hits = await asyncio.to_thread(self._search, **arguments)
                 output = []
@@ -690,10 +713,14 @@ class Advisor:
                     logger.info("advisor_no_valid_draft")
                 else:
                     outcome = "abstained"
-                    # Evidence is either cited document chunks or the server's own policy result.
-                    # Market data alone never supports an answer, and uncited prose is not a source.
-                    grounded = bool(ids) or bool(policy)
-                    if not draft.insufficient and grounded and ABSTENTION[:-1] not in body.lower():
+                    # A filing cannot establish eligibility. Conversely, a policy lookup must
+                    # never authorize uncited prose on any other question.
+                    if decision.intent == "suitability":
+                        requested = UNIVERSE.intersection(re.findall(r"\b[A-Z]+\b", message.upper()))
+                        if policy and (not requested or requested == policy.keys()):
+                            answer = _policy_note(profile, policy)
+                            outcome = "answered"
+                    elif ids and not draft.insufficient and ABSTENTION[:-1] not in body.lower():
                         answer = body.removesuffix(DISCLAIMER).strip() or ABSTENTION
                         if answer != ABSTENTION:
                             citations = [retrieved[cid] for cid in ids]
@@ -704,17 +731,19 @@ class Advisor:
             logger.info("advisor_no_valid_draft")
         except TimeoutError:
             outcome = "provider_error"
-            logger.info("advisor_no_valid_draft")
+            logger.warning("advisor_model_unavailable")
         except Exception:
             outcome = "provider_error"
             logger.warning("advisor_model_unavailable")
 
         if proposal is not None:
             outcome = "proposal_pending"
+            hours = "incluye horario extendido" if proposal.extended_hours else "horario regular"
             answer = (
                 f"Compra simulada pendiente: {proposal.qty} acciones de {proposal.ticker}, "
                 f"precio límite de USD {proposal.limit}, costo máximo de USD {proposal.max_cost}. "
-                f"Vence: {proposal.expires.isoformat()}. Orden: {proposal.id}. "
+                f"Orden limitada DAY ({hours}). La propuesta vence: {proposal.expires.isoformat()}. "
+                f"Orden: {proposal.id}. "
                 "Confirma o cancela únicamente en el endpoint de decisión; "
                 "no se ha enviado ninguna orden."
             )
@@ -723,5 +752,6 @@ class Advisor:
             citations=citations if proposal is None else [], trace=trace, proposal=proposal,
             diagnostics=ChatDiagnostics(
                 intent=decision.intent, outcome=outcome, input_tokens=input_tokens, output_tokens=output_tokens,
+                llm_calls=len(rounds) if isinstance(self.client, _ProjectChatCompletionClient) else None,
             ),
         )

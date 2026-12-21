@@ -7,6 +7,7 @@ import re
 import sys
 import unicodedata
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -21,19 +22,23 @@ from .trading import (
     MAX_ORDER,
     MAX_QTY,
     OPEN_ORDERS_LIMIT,
+    QUOTE_AGE,
     UNIVERSE,
     BrokerUnavailable,
     aware_timestamp,
     bounded_decimal,
     broker_reference,
     normalize_symbol,
+    verified_fill,
 )
 
 _SUBMIT = "place_stock_order"
-_TOOLS = frozenset({
-    "get_stock_latest_quote", "get_stock_bars", "get_news", "get_account_info",
-    "get_all_positions", "get_orders", _SUBMIT,
-})
+_SERVER = "alpaca-mcp-server==2.4.1"
+_MARKET_TOOLS = frozenset({"get_stock_latest_quote", "get_stock_bars", "get_news"})
+_PAPER_TOOLS = _MARKET_TOOLS | {
+    "get_account_info", "get_all_positions", "get_orders", "get_order_by_client_id",
+    "get_clock", _SUBMIT,
+}
 _MAX_PAYLOAD = 512_000
 _REQUEST_TIMEOUT = 10
 _UNAVAILABLE = "Alpaca paper broker evidence is unavailable."
@@ -55,9 +60,8 @@ class _PaperStdioTool(MCPStdioTool):
     async def _invoke_tool(self, tool_name, kwargs, trace_context):
         # The pinned framework retries transport losses in call_tool. Convert them at
         # the RPC boundary so an ambiguous order is never sent a second time.
-        if tool_name in {_SUBMIT, "get_orders"} and not (
-            kwargs.keys() <= self._tool_param_names_by_name.get(tool_name, set())
-        ):
+        declared = self._tool_param_names_by_name.get(tool_name)
+        if declared is None or not kwargs.keys() <= declared:
             raise ToolExecutionException("Alpaca paper order schema could not be verified.")
         try:
             return await super()._invoke_tool(tool_name, kwargs, trace_context)
@@ -107,9 +111,12 @@ def _unpack(result):
 
 def _rows(data, field: str, *, maximum: int = 500) -> list[dict]:
     if isinstance(data, dict):
-        if data.get("next_page_token"):
+        if field != "news" and data.get("next_page_token"):
             raise ValueError
-        if field in data:
+        if field in {"orders", "positions"} and data.keys() == {"result"}:
+            # FastMCP wraps OpenAPI top-level arrays in a structured result object.
+            data = data["result"]
+        elif field in data:
             data = data[field]
         elif "symbol" in data:  # Some MCP text arrays contain one record per block.
             data = [data]
@@ -150,7 +157,11 @@ def _iso(value: object) -> str:
 
 
 class AlpacaMCP:
-    def __init__(self, api_key: str, secret_key: str):
+    submission_method = f"{_SERVER}/{_SUBMIT}"
+
+    def __init__(
+        self, api_key: str, secret_key: str, *, trading: bool = False, extended_hours: bool = False,
+    ):
         if not all(
             isinstance(value, str) and 1 <= len(value) <= 256
             and value.isascii() and value.isprintable() and not any(c.isspace() for c in value)
@@ -158,26 +169,35 @@ class AlpacaMCP:
         ):
             raise ValueError("Explicit Alpaca paper credentials are required.")
         self._secrets = (api_key, secret_key)
+        self._tools = _PAPER_TOOLS if trading is True else _MARKET_TOOLS
+        groups = "account,trading,assets,stock-data,news" if trading is True else "stock-data,news"
         self._mcp = _PaperStdioTool(
             name="alpaca-paper", command="uvx",
-            args=["--python", sys.executable, "alpaca-mcp-server==2.4.1"],
+            args=["--python", sys.executable, _SERVER],
             env={
                 "ALPACA_API_KEY": api_key,
                 "ALPACA_SECRET_KEY": secret_key,
                 "ALPACA_PAPER_TRADE": "true",
-                "ALPACA_TOOLSETS": "account,trading,stock-data,news",
+                "ALPACA_TOOLSETS": groups,
                 "DATA_API_URL": "https://data.alpaca.markets",
                 "PYTHON_DOTENV_DISABLED": "1",
                 "UV_CACHE_DIR": os.environ.get("UV_CACHE_DIR", str(Path("var/uv-cache").resolve())),
                 "UV_PYTHON_DOWNLOADS": "never",
             },
-            allowed_tools=_TOOLS,
+            allowed_tools=self._tools,
             load_prompts=False,
             request_timeout=_REQUEST_TIMEOUT,
             max_discovery_items=128,
             parse_tool_results=_parse_result,
         )
         self._active = False
+        # Opt-in: lets a day limit buy rest in pre-market/after-hours sessions (Alpaca requires
+        # type=limit, time_in_force=day). It does not relax the quote-freshness checks.
+        self._extended_hours = trading is True and extended_hours is True
+
+    @property
+    def extended_hours(self) -> bool:
+        return self._extended_hours
 
     async def __aenter__(self):
         if self._active or OBSERVABILITY_SETTINGS.SENSITIVE_DATA_ENABLED:
@@ -199,7 +219,7 @@ class AlpacaMCP:
                 raise BrokerUnavailable("Alpaca paper broker could not be closed.") from None
 
     async def _call(self, name: str, **kwargs):
-        if name not in _TOOLS or name == _SUBMIT and (
+        if name not in self._tools or name == _SUBMIT and (
             kwargs.get("side"), kwargs.get("type"), kwargs.get("time_in_force")
         ) != ("buy", "limit", "day"):
             raise BrokerUnavailable("Paper broker operation is not allowed.")
@@ -224,7 +244,7 @@ class AlpacaMCP:
             response = await self._call("get_stock_latest_quote", symbols=ticker, feed="iex")
             row = response["quotes"][ticker]
             ask, bid = bounded_decimal(row["ap"]), bounded_decimal(row["bp"])
-            if ask <= 0 or bid < 0:
+            if ask <= 0 or bid < 0 or bid > ask:
                 raise ValueError
             return {"price": str(ask), "ask": str(ask), "bid": str(bid), "timestamp": _iso(row["t"])}
         except (KeyError, TypeError, ValueError, OverflowError):
@@ -276,16 +296,27 @@ class AlpacaMCP:
         return result
 
     async def account(self) -> dict:
-        data = await self._call("get_account_info")
         try:
+            if not self.extended_hours:
+                clock = await self._call("get_clock")
+                now = datetime.now(UTC)
+                age = now - aware_timestamp(clock["timestamp"])
+                if (
+                    clock["is_open"] is not True or not -timedelta(seconds=5) <= age <= QUOTE_AGE
+                    or aware_timestamp(clock["next_close"]) <= now
+                ):
+                    raise ValueError
+            data = await self._call("get_account_info")
+            if data["status"] != "ACTIVE" or data["currency"] != "USD":
+                raise ValueError
             return {
                 "cash": str(bounded_decimal(data["cash"])),
                 "buying_power": str(bounded_decimal(data["buying_power"])),
-                "trading_blocked": any(data.get(key, False) is not False for key in (
+                "trading_blocked": any(data.get(key) is not False for key in (
                     "account_blocked", "trade_suspended_by_user",
                 )) or data["trading_blocked"] is not False,
             }
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, OverflowError):
             raise BrokerUnavailable(_UNAVAILABLE) from None
 
     async def _records(self, tool: str, field: str, fields: tuple[str, ...], **kwargs) -> list[dict]:
@@ -319,13 +350,36 @@ class AlpacaMCP:
         data = await self._call(
             _SUBMIT, symbol=ticker, side="buy", qty=str(qty), type="limit", time_in_force="day",
             limit_price=str(limit_price.quantize(CENT)), client_order_id=client_order_id,
+            **({"extended_hours": True} if self._extended_hours else {}),
         )
         try:
             order_id, status = broker_reference(data)
             if any(secret in order_id for secret in self._secrets):
                 raise ValueError
-            if "client_order_id" in data and data["client_order_id"] != client_order_id:
-                raise ValueError
+            filled, price = verified_fill(
+                data, client_order_id=client_order_id, ticker=ticker, qty=qty,
+                limit=limit_price, extended_hours=self.extended_hours,
+            )
         except (KeyError, TypeError, ValueError):
             raise BrokerUnavailable(_UNAVAILABLE) from None
-        return {"id": order_id, "status": status}
+        return {"id": order_id, "status": status, "filled_qty": filled, "filled_avg_price": price}
+
+    async def order_status(self, client_order_id: str) -> dict:
+        """Project the provider's order by our idempotency key; read-only."""
+        if not isinstance(client_order_id, str) or not re.fullmatch(
+            r"asesoria-[A-Za-z0-9]{1,32}", client_order_id
+        ):
+            raise BrokerUnavailable("Paper order reference is invalid.")
+        data = await self._call("get_order_by_client_id", client_order_id=client_order_id)
+        try:
+            order_id, status = broker_reference(data)
+            if data.get("client_order_id") != client_order_id or any(
+                secret in order_id for secret in self._secrets
+            ):
+                raise ValueError
+            return {key: data[key] for key in (
+                "id", "status", "client_order_id", "filled_qty", "filled_avg_price",
+                "symbol", "qty", "limit_price", "side", "type", "time_in_force", "extended_hours",
+            )}
+        except (KeyError, TypeError, ValueError):
+            raise BrokerUnavailable(_UNAVAILABLE) from None

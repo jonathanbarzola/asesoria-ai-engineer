@@ -36,6 +36,8 @@ ASESORIA_TELEMETRY_DB=var/interaction-metrics.sqlite3
 
 # Leave both Alpaca credentials unset for RAG-only use (especially on Azure).
 ASESORIA_TRADE_ENABLED=false
+# Optional for Paper DAY limit orders. Requires explicit agreement at confirmation.
+ASESORIA_PAPER_EXTENDED_HOURS=false
 # ALPACA_API_KEY=<dedicated-paper-key>
 # ALPACA_SECRET_KEY=<dedicated-paper-secret>
 # Optional uvx cache override; ensure the runtime user can write it.

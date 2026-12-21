@@ -16,7 +16,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import UUID4, BaseModel, ConfigDict, Field
+from pydantic import UUID4, BaseModel, ConfigDict, Field, StrictBool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -27,6 +27,7 @@ from .advisor import (
     ChatDiagnostics,
     ChatResult,
     build_chat_client,
+    interaction_id,
 )
 from .alpaca import AlpacaMCP
 from .azure_telemetry import build_azure_telemetry
@@ -72,6 +73,7 @@ class _ChatRequest(BaseModel):
 class _Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     decision: Literal["confirm", "cancel"]
+    extended_hours: StrictBool = False
 
 
 class _Feedback(BaseModel):
@@ -243,7 +245,10 @@ def create_app(
                         secret = alpaca.alpaca_secret.get_secret_value()
                         if bool(key) != bool(secret) or (settings.trade_enabled and not key):
                             raise ValueError
-                        market = await resources.enter_async_context(AlpacaMCP(key, secret)) if key else None
+                        market = await resources.enter_async_context(AlpacaMCP(
+                            key, secret, trading=settings.trade_enabled,
+                            extended_hours=settings.paper_extended_hours,
+                        )) if key else None
                         if settings.trade_enabled and market is not None:
                             if settings.state_db.resolve() == settings.rag_index.resolve():
                                 raise ValueError
@@ -313,12 +318,17 @@ def create_app(
                 app.state.api_token.decode("ascii"), "[redacted]",
             )
             started = perf_counter_ns()
-            result = await backend.chat(session_id, session.profile, message,
-                                        history=tuple(session.history))
+            turn_id = str(uuid4())
+            binding = interaction_id.set(turn_id)
+            try:
+                result = await backend.chat(session_id, session.profile, message,
+                                            history=tuple(session.history))
+            finally:
+                interaction_id.reset(binding)
             if result.diagnostics.outcome != "blocked_input":
                 session.history.extend((("user", message), ("assistant", result.answer)))
             interaction = _Interaction(
-                **result.diagnostics.model_dump(), id=str(uuid4()),
+                **result.diagnostics.model_dump(), id=turn_id,
                 latency_ms=(perf_counter_ns() - started) // 1_000_000, tool_calls=len(result.trace),
             )
             if store := app.state.telemetry:
@@ -361,8 +371,10 @@ def create_app(
             raise HTTPException(503, "Operaciones simuladas no disponibles.")
         async with session.serialize():
             try:
-                return await guard.decide(session_id, order_id, confirm=body.decision == "confirm",
-                                          profile=session.profile)
+                return await guard.decide(
+                    session_id, order_id, confirm=body.decision == "confirm",
+                    profile=session.profile, extended_hours=body.extended_hours,
+                )
             except OrderNotFound:
                 raise HTTPException(404, "Orden no encontrada.") from None
             except OrderDenied:
@@ -370,6 +382,28 @@ def create_app(
             except Exception:
                 logger.warning("paper_decision_unavailable")
                 raise HTTPException(503, "No se pudo verificar la decisión; no reintente.") from None
+
+    @app.get("/sessions/{session_id}/orders/{order_id}")
+    async def order_status(session_id: str, order_id: str) -> Proposal:
+        """The original session/order pair remains usable for reads after a restart."""
+        guard = app.state.trading
+        if guard is None:
+            raise HTTPException(503, "Operaciones simuladas no disponibles.")
+        try:
+            session = app.state.sessions.get(session_id)
+            if session is None:
+                return await guard.reconcile(session_id, order_id)
+            async with session.serialize():
+                return await guard.reconcile(session_id, order_id)
+        except (OrderNotFound, OrderDenied):
+            raise HTTPException(404, "Orden no encontrada.") from None
+        except HTTPException:
+            raise
+        except Exception:
+            logger.warning("paper_status_unavailable")
+            raise HTTPException(
+                503, "Estado de la orden no verificable; no reintente la compra."
+            ) from None
 
     return app
 

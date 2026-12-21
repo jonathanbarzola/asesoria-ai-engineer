@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from asesoria.trading import (
+    BrokerUnavailable,
     OrderDenied,
     OrderNotFound,
     Profile,
@@ -39,6 +40,17 @@ class Broker:
         self.entered = asyncio.Event()
         self.resume = None
         self.fail = False
+        self.reads = []
+        self.update = {}
+
+    async def order_status(self, client_order_id):
+        self.reads.append(client_order_id)
+        return {
+            "client_order_id": client_order_id, "id": "paper-123", "status": "filled",
+            "symbol": "MSFT", "qty": "5", "limit_price": "500.00", "side": "buy",
+            "type": "limit", "time_in_force": "day", "extended_hours": False,
+            "filled_qty": "5", "filled_avg_price": "499.99", **self.update,
+        }
 
     async def quote(self, symbol):
         return {
@@ -98,6 +110,11 @@ async def test_explicit_approval_is_session_bound_durable_and_single_winner(setu
         "status": "pending",
         "provider_order_id": None,
         "provider_status": None,
+        "filled_qty": None,
+        "filled_avg_price": None,
+        "extended_hours": False,
+        "dispatch_method": None,
+        "dispatch_started_at": None,
     }
     other_instance = TradingService(path, broker, clock=clock)
     with pytest.raises(OrderNotFound, match="^Paper order not found\\.$"):
@@ -196,7 +213,7 @@ async def test_proposal_denies_unsupported_quantity_symbol_and_risk(setup):
     assert broker.submissions == []
 
 
-@pytest.mark.parametrize("change", ["price", "profile", "cash", "pending", "stale"])
+@pytest.mark.parametrize("change", ["price", "profile", "budget", "hours", "cash", "pending", "stale"])
 async def test_confirmation_revalidates_without_raising_approved_limit(setup, change):
     service, broker, _, _ = setup
     proposal = await service.propose("session", PROFILE, "MSFT", 5)
@@ -205,6 +222,10 @@ async def test_confirmation_revalidates_without_raising_approved_limit(setup, ch
         broker.ask = "500.01"
     elif change == "profile":
         profile = Profile(risk="conservative", budget_usd="10000")
+    elif change == "budget":
+        profile = Profile(risk="moderate", budget_usd="12000")
+    elif change == "hours":
+        broker.extended_hours = True
     elif change == "cash":
         broker.cash = "2499"
     elif change == "pending":
@@ -230,6 +251,7 @@ async def test_confirmation_uses_original_limit_after_ask_decreases(setup):
 
 async def test_uncertain_submit_is_durable_and_never_retried(setup):
     service, broker, clock, path = setup
+    broker.submission_method = "synthetic-transport"
     proposal = await service.propose("session", PROFILE, "MSFT", 5)
     second = await service.propose("session", PROFILE, "NVDA", 1)
     broker.fail = True
@@ -237,6 +259,8 @@ async def test_uncertain_submit_is_durable_and_never_retried(setup):
     assert unknown.status == "unknown"
     assert unknown.provider_order_id is None
     assert unknown.provider_status is None
+    assert unknown.dispatch_method == "synthetic-transport"
+    assert unknown.dispatch_started_at == NOW
 
     other_instance = TradingService(path, broker, clock=clock)
     assert await other_instance.decide(
@@ -245,3 +269,50 @@ async def test_uncertain_submit_is_durable_and_never_retried(setup):
     with pytest.raises(OrderDenied, match="^Another paper order requires resolution\\.$"):
         await other_instance.decide("session", second.id, confirm=True, profile=PROFILE)
     assert broker.submissions == [("MSFT", 5, Decimal("500.00"), f"asesoria-{proposal.id}")]
+
+    broker.update = {"status": "partially_filled", "filled_qty": "2"}
+    partial = await other_instance.reconcile("session", proposal.id)
+    assert partial.provider_status == "partially_filled" and partial.filled_qty == "2"
+    broker.update["filled_qty"] = "1"
+    with pytest.raises(BrokerUnavailable):
+        await other_instance.reconcile("session", proposal.id)
+    broker.update = {}
+    filled = await other_instance.reconcile("session", proposal.id)
+    assert filled.status == "submitted" and filled.provider_status == "filled"
+    assert filled.dispatch_method == "synthetic-transport" and filled.dispatch_started_at == NOW
+    assert (filled.filled_qty, filled.filled_avg_price) == ("5", "499.99")
+    assert await service.reconcile("session", proposal.id) == filled
+    assert broker.reads == [f"asesoria-{proposal.id}"] * 3
+    assert len(broker.submissions) == 1
+
+
+@pytest.mark.parametrize("invalid", [
+    {"client_order_id": None}, {"client_order_id": "other"}, {"id": "different"},
+    {"symbol": "NVDA"}, {"qty": "6"}, {"limit_price": "501"}, {"side": "sell"},
+    {"type": "market"}, {"time_in_force": "gtc"}, {"extended_hours": True},
+    {"filled_qty": "-1"}, {"filled_qty": "6"}, {"filled_qty": "4"},
+    {"filled_avg_price": "NaN"}, {"filled_avg_price": None}, {"filled_avg_price": "501"},
+    {"status": "partially_filled"}, {"status": "rejected"}, {"status": "bogus"},
+])
+async def test_inconsistent_broker_report_preserves_previous_state(setup, invalid):
+    service, broker, _, _ = setup
+    proposal = await service.propose("session", PROFILE, "MSFT", 5)
+    accepted = await service.decide("session", proposal.id, confirm=True, profile=PROFILE)
+    broker.update = invalid
+    with pytest.raises(BrokerUnavailable):
+        await service.reconcile("session", proposal.id)
+    assert await service.decide("session", proposal.id, confirm=False, profile=PROFILE) == accepted
+    assert len(broker.submissions) == 1
+
+
+async def test_extended_session_requires_matching_explicit_choice(setup):
+    service, broker, clock, _ = setup
+    broker.extended_hours = True
+    proposal = await service.propose("session", PROFILE, "MSFT", 5)
+    assert proposal.extended_hours is True
+    with pytest.raises(OrderDenied):
+        await service.decide("session", proposal.id, confirm=True, profile=PROFILE)
+    assert await service.reconcile("session", proposal.id) == proposal
+    clock.now = proposal.expires
+    assert (await service.reconcile("session", proposal.id)).status == "expired"
+    assert broker.submissions == [] and broker.reads == []
