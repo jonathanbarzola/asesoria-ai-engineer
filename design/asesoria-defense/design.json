@@ -1,0 +1,14 @@
+{
+  "title": "AsesorIA · Investigación de inversiones con evidencia",
+  "brief": "Una presentación ejecutiva autónoma para explicar la decisión, las fuentes de inversión y los límites del piloto.",
+  "feature": "odd/tasks/asesoria-defense.md",
+  "artboards": [
+    {
+      "file": "01-asesoria.html",
+      "title": "AsesorIA · De la consulta a la decisión",
+      "tradeoff": "Nueve láminas para exponer y una de respaldo. El detalle técnico queda en las notas.",
+      "width": 1440,
+      "height": 810
+    }
+  ]
+}

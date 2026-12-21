@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AsesorIA · Investigación de inversiones con evidencia</title>
+<!-- Independent case study. Embedded original SVGs, used for identification only.
+Credicorp: grupocredicorp.com/wp-content/uploads/2024/10/CREDICORP_Logo-white-v2.svg
+Microsoft: learn.microsoft.com/en-us/azure/architecture/icons/ · Azure Public Service Icons V25.
+Original diagrams. Assets: 02884, 03438, 10105, 10227, 10841. No external resources. -->
+<style>
+:root {
+  --ink:#000; --paper:#faf7f3; --white:#fff; --accent:#e93cac; --accent-ink:#861851;
+  --accent-wash:#f8e4f0; --muted:#584e53; --rule:#ded1d8; --control-edge:#8b7b84;
+  background:var(--ink); font:100%/1.38 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,figure,blockquote,ol,ul { margin:0 }
+body { min-height:100dvh; display:grid; place-items:center }
+main { width:min(100vw,177.77778dvh); container-type:inline-size }
+section { position:relative; display:flex; flex-direction:column; justify-content:space-between; background:var(--paper); color:var(--ink); padding:3.2cqw 5.6cqw 6.3cqw; aspect-ratio:16/9; font-size:1.66cqw; isolation:isolate }
+[hidden] { display:none !important }
+.dark { background:var(--ink); color:var(--white) }
+header, .row, .strip, .pair, .flow, .rail, .brand, nav { display:flex; align-items:center }
+header { justify-content:space-between; gap:1em; font-size:1.12cqw; font-weight:680; letter-spacing:.09em; text-transform:uppercase }
+.brand { text-transform:none; font-size:1.7cqw; font-weight:750; letter-spacing:-.035em; gap:.55em }
+.brand:before { content:''; width:.51em; height:.51em; transform:rotate(45deg); background:var(--accent) }
+.logo img { width:15.8cqw }
+h1, h2, blockquote { font-weight:750; letter-spacing:-.05em; line-height:1.07; text-wrap:balance }
+h1 { font-size:10.8cqw; letter-spacing:-.058em; margin:0 0 1.6cqw -.05em }
+h2 { font-size:4.15cqw; max-width:34ch }
+h3 { font-size:2cqw; line-height:1.15; letter-spacing:-.025em; margin-bottom:.45em }
+strong { font-weight:750 }
+p { max-width:64ch; text-wrap:pretty }
+.lead { font-size:2.1cqw; line-height:1.32; letter-spacing:-.02em; max-width:37ch }
+.sub { color:var(--muted); font-size:1.4cqw }
+.dark .sub { color:var(--rule) }
+.tag { display:block; color:var(--accent-ink); font-size:1.1cqw; letter-spacing:.085em; font-weight:750; text-transform:uppercase; margin-bottom:.7cqw }
+.dark .tag, .dark em { color:var(--accent) }
+em { font-style:normal; color:var(--accent-ink) }
+.hero { width:55%; padding:2cqw 0 }
+.folio { position:absolute; right:1.7%; top:10%; width:45%; height:76%; z-index:-1 }
+.strip { max-width:none; border-top:1px solid var(--control-edge); padding-top:1.3cqw; gap:1.3cqw; font-size:1.46cqw; line-height:1.32 }
+.strip:before { content:''; background:var(--accent); width:2.5cqw; height:.4cqw; flex:none }
+.pair { justify-content:space-between; gap:5cqw }
+.pair > * { flex:1; min-width:0 }
+blockquote { font-size:3.15cqw; line-height:1.17 }
+blockquote em { display:block; font-size:5cqw; line-height:.8 }
+.stack { list-style:none; padding:0; counter-reset:reason }
+.stack li { display:grid; grid-template-columns:3.2cqw 1fr; padding:1.24cqw 0; border-top:1px solid var(--rule); counter-increment:reason }
+.stack li:before { content:counter(reason,decimal-leading-zero); color:var(--accent-ink); font-size:1.3cqw; font-weight:750; padding-top:.25em }
+.stack li p { font-size:1.43cqw; color:var(--muted); margin-top:.25em }
+.sheet { padding:2.4cqw 2.8cqw; background:var(--white); border-left:.65cqw solid var(--accent) }
+.sheet h3 { font-size:2.7cqw; margin-bottom:1.3cqw }
+.sheet .row { border-top:1px solid var(--rule); padding:.85cqw 0; justify-content:space-between; font-size:1.47cqw }
+.big { display:block; font-weight:750; font-size:7.1cqw; letter-spacing:-.065em; line-height:1.07 }
+.corpus .row { align-items:flex-end; gap:3cqw; margin-bottom:1.7cqw }
+.corpus .big { font-size:5.8cqw }
+.flow { gap:1.15cqw; align-items:stretch; list-style:none; padding:0 }
+.flow > li { flex:1; position:relative; min-width:0; padding:1.5cqw 1.35cqw; background:var(--white); border-top:.28cqw solid var(--ink); font-size:1.35cqw }
+.flow > li:not(:last-child) { margin-right:1.9cqw }
+.flow > li:not(:last-child):after { content:'→'; position:absolute; left:calc(100% + .5cqw); top:37%; font-size:2.25cqw; line-height:1; font-weight:600; color:var(--accent-ink) }
+.flow .key, .rail .key { background:var(--accent-wash); border-color:var(--accent-ink) }
+.flow h3 { font-size:1.7cqw; margin:1cqw 0 .6cqw }
+.icon { width:3.3cqw; height:3.3cqw; object-fit:contain; display:block; flex:none }
+.infra { display:grid; grid-template-columns:repeat(3,1fr); gap:2.6cqw; margin-top:2.1cqw }
+.infra .row { gap:1cqw; font-size:1.23cqw; line-height:1.42 }
+.infra .icon, .rail .icon { width:2.5cqw; height:2.5cqw }
+.rail { display:grid; grid-template-columns:1fr 2cqw 1.18fr 2cqw 1.3fr 2cqw 1fr; align-items:stretch; gap:.55cqw; font-size:1.32cqw }
+.rail + .rail { margin-top:1.8cqw }
+.rail > div { padding:1.35cqw; display:flex; flex-direction:column; justify-content:center; gap:.5cqw; border-top:1px solid var(--ink) }
+.rail > span { align-self:center; font-size:2cqw; text-align:center; color:var(--accent-ink) }
+.rail .row { gap:.65cqw }
+.rail strong { font-size:1.55cqw; line-height:1.18 }
+.rail .start { background:var(--ink); color:var(--white) }
+.start .tag { color:var(--accent); margin:0 }
+.rail .end { background:var(--white) }
+.checkpoints { display:grid; grid-template-columns:repeat(4,1fr); gap:2.6cqw; list-style:none; padding:0; counter-reset:step }
+.checkpoints li { border-top:1px solid var(--control-edge); font-size:1.43cqw; counter-increment:step; padding-top:1.2cqw }
+.checkpoints li:before { display:block; content:counter(step,decimal-leading-zero); font-size:3cqw; color:var(--accent); font-weight:750; margin-bottom:.5cqw }
+.checkpoints .gate { border-top:.36cqw solid var(--accent); padding-top:.9cqw }
+.gate h3 { color:var(--accent) }
+.citations { display:flex; gap:.5cqw; margin:1.15cqw 0 }
+.citations span { width:3.65cqw; height:3.65cqw; background:var(--ink); color:var(--white); display:grid; place-items:center; font-size:1.2cqw; font-weight:750 }
+.citations .ms { background:var(--accent); color:var(--ink) }
+.results { display:grid; grid-template-columns:1fr 1.1fr 1.36fr; gap:3.3cqw; align-items:center }
+.results ul { padding:0; list-style:none; font-size:1.44cqw }
+.results li { border-top:1px solid var(--rule); padding:.78cqw 0 }
+.results .big { font-size:8.3cqw; margin-bottom:1cqw }
+.decision { display:grid; grid-template-columns:1fr 1fr 1fr; gap:3cqw }
+.decision p { font-size:1.55cqw }
+.decision h3 { color:var(--accent); border-top:1px solid var(--control-edge); padding-top:1.6cqw }
+table { width:100%; border-collapse:collapse; font-size:1.43cqw; text-align:left }
+th,td { padding:.82cqw 1cqw; border-bottom:1px solid var(--rule) }
+thead { background:var(--ink); color:var(--white); font-size:1.25cqw }
+td:nth-child(3),td:nth-child(4),thead th:nth-child(n+3) { text-align:right; white-space:nowrap }
+td:nth-child(3) { color:var(--accent-ink); font-weight:750 }
+nav { position:fixed; z-index:2; bottom:max(0px,calc((100dvh - 56.25vw)/2)); left:50%; transform:translateX(-50%); width:min(100vw,177.77778dvh); gap:.4rem; padding:0 4.5% 0 5.6%; background:var(--ink); color:var(--white); min-height:46px; font-size:clamp(.78rem,1.02vw,1rem) }
+nav:before { content:''; position:absolute; inset:0 auto auto 0; height:3px; background:var(--accent); width:var(--progress) }
+nav span { margin-right:auto }
+button { color:inherit; background:none; border:0; cursor:pointer; font:inherit; min-height:44px; min-width:44px; padding:0 .65em }
+button:hover:not(:disabled),button:focus-visible { background:var(--accent); color:var(--ink) }
+button:focus-visible { outline:3px solid var(--white); outline-offset:-3px }
+button:disabled { color:var(--control-edge); cursor:default }
+#prev,#next { font-size:1.35rem }
+dialog { max-width:min(40rem,90vw); border:0; border-top:6px solid var(--accent); background:var(--paper); color:var(--ink); padding:2rem; font-size:1.15rem; line-height:1.55 }
+dialog::backdrop { background:rgb(0 0 0 / .78) }
+dialog h2 { font-size:1.6rem; margin-bottom:1rem }
+dialog button { margin-top:1.25rem; background:var(--ink); color:var(--white) }
+@media screen and (max-width:820px), screen and (max-aspect-ratio:1/1) {
+  body { display:block } main { width:100% } section { min-height:100dvh; aspect-ratio:auto; gap:2rem; padding:1.55rem 6vw 5.1rem; font-size:1.12rem }
+  header,.tag { font-size:.78rem } header { flex-wrap:wrap } .brand { font-size:1.1rem } .logo img { width:9rem }
+  .hero { width:100% } h1 { font-size:18cqw; margin-bottom:1.4rem } h2 { font-size:clamp(2rem,7.5cqw,3rem) }
+  .folio { position:static; height:27dvh; width:100%; order:0 } .lead,blockquote { font-size:1.45rem } blockquote em { font-size:3rem }
+  .pair,.flow { flex-direction:column; align-items:stretch; gap:1.3rem } .pair > *,.flow > li { flex:auto }
+  .stack li { grid-template-columns:2rem 1fr; padding:.8rem 0 } .sheet { padding:1.4rem } .corpus .row { gap:2rem }
+  .flow > li,.rail > div { padding:1rem } .flow > li:not(:last-child) { margin:0 0 1rem }
+  .flow > li:not(:last-child):after { content:'↓'; top:100%; left:48%; font-size:1.85rem }
+  .infra,.rail,.results,.checkpoints,.decision { grid-template-columns:1fr; gap:1rem } .rail { gap:.35rem } .rail + .rail { margin-top:2rem }
+  .rail > span { font-size:1.6rem; transform:rotate(90deg); justify-self:center } .rail .row,.infra .row { gap:.85rem }
+  .icon,.rail .icon,.infra .icon { width:2.3rem; height:2.3rem } .citations span { width:2rem; height:2rem; font-size:.8rem }
+  .stack li:before,.stack li p,.sheet .row,.rail,.flow > li,.checkpoints li,.decision p,.infra .row,.results ul,.strip,.sub,table,thead { font-size:1rem }
+  .big,.corpus .big,.results .big { font-size:clamp(2.6rem,10cqw,4rem) } .checkpoints li:before { font-size:1.6rem }
+  h3,.rail strong,.sheet h3,.flow h3 { font-size:1.35rem } .strip { gap:.8rem; padding-top:1rem } .strip:before { width:1rem; height:4px }
+  nav { width:100vw; bottom:0; padding:0 .4rem; gap:0 } nav span { margin-left:.5rem } nav button { padding:0 .45rem }
+  tbody,tr { display:block } thead { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
+  tbody tr { border-top:1px solid var(--control-edge); padding:.65rem 0 } td,th { display:block; border:none } td:nth-child(n+3) { display:inline-block; margin-right:.7rem }td:nth-child(4):before { content:'n = ' }
+}
+@media screen and (max-width:820px) and (orientation:landscape) {
+  section:first-child { padding:1rem 5vw 3.8rem; gap:.8rem }
+  section:first-child header { font-size:clamp(.58rem,1.9vw,.8rem); flex-wrap:nowrap }
+  .logo img { width:23vw } .hero { width:60%; padding:0 } h1 { font-size:11vw; margin-bottom:.8rem }
+  .hero .lead { font-size:clamp(.98rem,3.2vw,1.4rem) } .folio { position:absolute; width:37%; top:7%; height:68% }
+  section:first-child .strip { padding-top:.5rem; font-size:.8rem }
+}
+@page { size:320mm 180mm; margin:0 }
+@media print {
+  body { display:block; print-color-adjust:exact; -webkit-print-color-adjust:exact } main { width:100% }
+  section,section[hidden] { display:flex !important; width:320mm; height:180mm; break-after:page; padding-bottom:3.2cqw }
+  section:last-of-type { break-after:auto } nav,dialog,dialog::backdrop { display:none !important }
+}
+</style></head>
+<body>
+<main aria-label="Presentación de AsesorIA">
+<section class="dark">
+  <header><span>Reto AI Engineer · Credicorp Capital</span><span class="logo"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMzM2IDQwIj4KICA8IS0tIEdlbmVyYXRvcjogQWRvYmUgSWxsdXN0cmF0b3IgMjkuMC4wLCBTVkcgRXhwb3J0IFBsdWctSW4gLiBTVkcgVmVyc2lvbjogMi4xLjAgQnVpbGQgMTg2KSAgLS0+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5zdDAgewogICAgICAgIGZpbGw6IHVybCgjbGluZWFyLWdyYWRpZW50KTsKICAgICAgfQoKICAgICAgLnN0MSB7CiAgICAgICAgZmlsbDogI2ZmZjsKICAgICAgfQogICAgPC9zdHlsZT4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ibGluZWFyLWdyYWRpZW50IiB4MT0iMjMzLjEiIHkxPSIxMi40IiB4Mj0iMjUyLjIiIHkyPSIzMS42IiBncmFkaWVudFRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDIpIHNjYWxlKDEgLTEpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIG9mZnNldD0iLjIiIHN0b3AtY29sb3I9IiMyYWQyYzkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuMiIgc3RvcC1jb2xvcj0iIzMyY2FjNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii4zIiBzdG9wLWNvbG9yPSIjNGJiN2MzIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiM3Mzk4YmQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIuNyIgc3RvcC1jb2xvcj0iI2FhNmRiNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9Ii44IiBzdG9wLWNvbG9yPSIjZTkzY2FjIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBjbGFzcz0ic3QxIiBkPSJNNTguNiwyM2MzLjYtMS45LDUuNi01LjIsNS42LTkuMiwwLTYtNC40LTkuNi0xMS45LTkuNmgtNmMtMS41LDAtMi44LDEuMi0yLjgsMi43djI5LjZjMCwwLDAsLjIuMi4yaDQuMmMwLDAsLjIsMCwuMi0uMlYxMC4yYzAtMSwuOC0xLjcsMS44LTEuN2gyLjRjNC44LDAsNy4zLDEuOCw3LjMsNS41cy0yLjEsNS44LTYuOCw3LjNoLS41YzAsLjEsOS41LDE1LjIsOS41LDE1LjIsMCwwLDAsMCwuMSwwaDQuOWMuMSwwLC4yLS4xLjEtLjNsLTguNC0xMy40aDBaTTEwMC4yLDQuMmgtMTQuNWMtMS41LDAtMi44LDEuMi0yLjgsMi43djI3YzAsMS41LDEuMiwyLjcsMi44LDIuN2gxNC41YzAsMCwuMiwwLC4yLS4ydi00YzAsMCwwLS4yLS4yLS4yaC0xMGMtMS41LDAtMi44LTEuMi0yLjgtMi43di03LjVoMTEuMWMwLDAsLjIsMCwuMi0uMnYtNGMwLDAsMC0uMi0uMi0uMmgtMTEuMXYtNi42YzAtMS41LDEuMi0yLjcsMi44LTIuN2gxMGMwLDAsLjIsMCwuMi0uMnYtNGMwLDAsMC0uMi0uMi0uMmgwWk0xMjkuNyw0LjJoLTkuM2MtMS41LDAtMi44LDEuMi0yLjgsMi43djI3YzAsMS41LDEuMiwyLjcsMi44LDIuN2g5LjNjMTAuMywwLDE3LTYuNCwxNy0xNi40cy02LjctMTYuMS0xNy0xNi4xWk0xMjkuNywzMi40aC00LjhjLTEuNSwwLTIuOC0xLjItMi44LTIuN1YxMS4yYzAtMS41LDEuMi0yLjcsMi44LTIuN2g0LjhjNy41LDAsMTIuMyw0LjcsMTIuMywxMnMtNC43LDExLjktMTIuMywxMS45aDBaTTE2OC4xLDQuMmgtMS42Yy0xLjUsMC0yLjgsMS4yLTIuOCwyLjd2MjkuNmMwLDAsMCwuMi4yLjJoNC4yYzAsMCwuMiwwLC4yLS4yVjQuNGMwLDAsMC0uMi0uMi0uMlpNMzI0LjEsNC4yaC02Yy0xLjUsMC0yLjgsMS4yLTIuOCwyLjd2MjkuN2g0LjVWMTAuMmMwLTEsLjgtMS43LDEuOC0xLjdoMi40YzQuOCwwLDcuMywxLjgsNy4zLDUuNXMtMS4xLDQuNC0zLjQsNS44Yy0uOS42LTIuMSwxLjEtMy40LDEuNWgtLjVjMCwuMSwyLDMuNCwyLDMuNCwyLjQtLjMsNS43LTIuNiw1LjctMi42LDIuNy0yLDQuMi00LjgsNC4yLTguMywwLTYtNC40LTkuNi0xMS45LTkuNmgwWk0xNyw4LjNjMS40LDAsNS4yLjIsOSwyLjEuMSwwLC4yLDAsLjQsMCwuMSwwLC4yLS4yLjItLjNsLjctMy4xYzAtLjIsMC0uNC0uMi0uNS0yLjktMS41LTYuMy0yLjItMTAuMi0yLjJDNyw0LjMsMCwxMC45LDAsMjAuNXM3LDE2LjEsMTcsMTYuMSw3LjMtLjgsMTAuMi0yLjJjLjIsMCwuMy0uMy4yLS41bC0uNy0zLjFjMC0uMS0uMS0uMi0uMi0uMy0uMSwwLS4yLDAtLjQsMC0zLjksMS45LTcuNiwyLjEtOSwyLjEtNy4yLDAtMTIuNC01LjEtMTIuNC0xMi4xczUuMi0xMi4yLDEyLjQtMTIuMmgwWk0yMDIsOC4zYzEuNCwwLDUuMi4yLDksMi4xLjEsMCwuMiwwLC40LDAsLjEsMCwuMi0uMi4yLS4zbC43LTMuMWMwLS4yLDAtLjQtLjItLjUtMi45LTEuNS02LjMtMi4yLTEwLjItMi4yLTEwLDAtMTcsNi43LTE3LDE2LjJzNywxNi4xLDE3LDE2LjEsNy4zLS44LDEwLjItMi4yYy4yLDAsLjMtLjMuMi0uNWwtLjctMy4xYzAtLjEtLjEtLjItLjItLjMtLjEsMC0uMiwwLS40LDAtMy45LDEuOS03LjYsMi4xLTksMi4xLTcuMiwwLTEyLjUtNS4xLTEyLjUtMTIuMXM1LjItMTIuMiwxMi41LTEyLjJoMFpNMjkxLDIzYzMuNi0xLjksNS42LTUuMiw1LjYtOS4yLDAtNi00LjQtOS42LTExLjktOS42aC02Yy0xLjUsMC0yLjgsMS4yLTIuOCwyLjd2MjkuNmMwLDAsMCwuMi4yLjJoNC4yYzAsMCwuMiwwLC4yLS4yVjEwLjJjMC0xLC44LTEuNywxLjgtMS43aDIuNGM0LjgsMCw3LjMsMS44LDcuMyw1LjVzLTIuMSw1LjgtNi44LDcuM2gtLjVjMCwuMSw5LjUsMTUuMiw5LjUsMTUuMiwwLDAsMCwwLC4xLDBoNC45Yy4xLDAsLjItLjEuMS0uM2wtOC40LTEzLjRoMFoiLz4KICA8cGF0aCBjbGFzcz0ic3QwIiBkPSJNMjMzLjMsMTcuMmMtLjQuNC0xLC42LTEuNi42aC01LjdjLS4yLDAtLjItLjItLjEtLjNMMjQyLjIsMS40Yy4zLS4zLjctLjMuOSwwbDE2LjIsMTYuMWMuMS4xLDAsLjMtLjEuM2gtNS43Yy0uNiwwLTEuMi0uMi0xLjYtLjZsLTYuOS02LjljLTEuMy0xLjMtMy41LTEuMy00LjgsMGwtNi45LDYuOVpNMjMzLjMsMjIuOGMtLjQtLjQtMS0uNi0xLjYtLjZoLTUuN2MtLjIsMC0uMi4yLS4xLjNsMTYuMiwxNi4xYy4zLjMuNy4zLjksMGwxNi4yLTE2LjFjLjEtLjEsMC0uMy0uMS0uM2gtNS43Yy0uNiwwLTEuMi4yLTEuNi42bC02LjksNi45Yy0xLjMsMS4zLTMuNSwxLjMtNC44LDBsLTYuOS02LjlaIi8+Cjwvc3ZnPg==" alt="Credicorp"></span></header>
+  <div class="hero"><h1>Asesor<em>IA</em></h1><p class="lead">Investigación de inversiones con fuentes a la vista y decisiones en manos del asesor.</p></div>
+  <svg class="folio" viewBox="0 0 570 530" aria-hidden="true">
+    <defs><path id="page" d="M35 182 264 32Q278 23 293 32L535 179Q550 189 534 200L302 354Q288 363 273 354L35 207Q16 194 35 182Z"/></defs>
+    <g stroke="var(--accent)" stroke-width="2" fill="var(--ink)">
+      <use href="#page" y="142"/><use href="#page" y="121"/><use href="#page" y="100"/><use href="#page" y="79"/><use href="#page" y="58"/><use href="#page" y="37"/>
+    </g>
+    <use href="#page" fill="var(--accent)"/>
+    <g transform="matrix(1 .62 -1 .66 278 70)" fill="var(--ink)"><path d="M0 0H118V13H0ZM0 34H165V43H0ZM0 60H165V69H0ZM0 86H95V95H0ZM0 112H95V121H0Z"/>
+      <circle cx="151" cy="128" r="48"/><path d="m130 128 16 16 29-34" fill="none" stroke="var(--paper)" stroke-width="9"/>
+    </g>
+  </svg>
+  <p class="strip">Propuesta independiente para un piloto interno · 21 de diciembre de 2026</p>
+  <template>30 s · Abrí con una situación: «Antes de una reunión, un asesor necesita explicar de dónde sale cada afirmación y qué puede hacer con ella. Construí AsesorIA para acortar ese recorrido sin transferir la decisión al modelo». Esta propuesta no es un producto oficial de Credicorp. Usá las flechas para avanzar, N para notas, F para pantalla completa. Cerrá estas notas antes de compartir.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>El problema</span></header>
+  <h2>Una pregunta obliga a cruzar tres fuentes.</h2>
+  <div class="pair">
+    <blockquote><em>“</em>Tengo un perfil moderado y USD 10,000. ¿Qué oportunidades ves entre MSFT, NVDA y un ETF de bonos?”</blockquote>
+    <ol class="stack">
+      <li><div><strong>¿Qué dice el emisor?</strong><p>Reportes y prospectos explican el negocio y los riesgos.</p></div></li>
+      <li><div><strong>¿Qué cambió en el mercado?</strong><p>El precio y la tendencia necesitan fecha. Las noticias pueden faltar.</p></div></li>
+      <li><div><strong>¿Es adecuado para este perfil?</strong><p>Una política simulada fija criterios de idoneidad y concentración.</p></div></li>
+    </ol>
+  </div>
+  <p class="strip">El objetivo es que otro asesor pueda reconstruir el análisis sin depender de quién preparó la reunión.</p>
+  <template>40 s · El punto de partida es la información dispersa y la dependencia de personas clave. Los tres insumos tienen dueños y vigencias distintas. El reporte no es un precio de hoy y una política interna no es un hecho del mercado. La pregunta es del caso de uso, no una respuesta preparada. El ahorro de tiempo es una hipótesis que mediría en piloto.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Evidencia documental</span></header>
+  <h2>¿Qué riesgos menciona Apple en su reporte anual?</h2>
+  <div class="pair">
+    <div class="corpus"><div class="row"><div><strong class="big">24</strong>documentos</div><div><strong class="big">10.535</strong>fragmentos</div></div>
+      <p>La búsqueda identifica al emisor, filtra el tipo de documento y recupera los pasajes relevantes, aunque la pregunta esté en español y el reporte en inglés.</p>
+    </div>
+    <figure class="sheet"><span class="tag">Fuente recuperada · SEC EDGAR</span><h3>Apple Inc. · 10-K</h3>
+      <div class="row"><span>Ejercicio</span><strong>2026</strong></div><div class="row"><span>Sección</span><strong>Item 1A · Risk Factors</strong></div>
+      <div class="row"><span>Turno real en Azure</span><strong>4 citas · 8,65 s</strong></div>
+      <figcaption class="sub">Un solo turno observado. No es un promedio.</figcaption>
+    </figure>
+  </div>
+  <p class="strip">El servidor comprueba que cada cita se recuperó en esa consulta. Si falta respaldo, el asesor debe abstenerse.</p>
+  <template>45 s · El índice contiene 15 reportes corporativos, dos documentos de Vanguard, cuatro de SMV/BVL y tres guías. Segmenté por sección con solapamiento para no perder contexto. MiniLM multilingüe local convierte las preguntas y pasajes en vectores de 384 dimensiones; SQLite guarda el índice. Es económico y suficiente para el piloto, no una elección probada a gran escala. «Último» significa último indexado. Una cita válida no garantiza cobertura completa. El turno de 8,651 s y la evaluación de seis casos son pruebas distintas.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Diagrama de punta a punta</span></header>
+  <h2>De la consulta a una respuesta que se puede revisar.</h2>
+  <figure aria-label="Recorrido de una consulta en el piloto interno de Azure">
+    <ol class="flow">
+      <li><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 6h36v26H22L10 42V32H6zM13 15h22M13 23h13"/></svg><h3>Asesor humano</h3>Pregunta en la web. La sesión identifica su perfil.</li>
+      <li><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIyN2YxYWQwLTdkMTEtNDI0Ny05ZGEzLTkxYmNlNjIxMWYzMiIgeDE9IjguNzk4IiB5MT0iOC43MDMiIHgyPSIxNC42ODMiIHkyPSI4LjcwMyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4wMDEiIHN0b3AtY29sb3I9IiM3NzNhZGMiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNTUyZjk5IiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJiMmY5MjExMi00Y2E5LTRiMTctYTAxOS1jOWYyNmMxYTRhOGYiIHgxPSI1Ljc2NCIgeTE9IjMuNzc3IiB4Mj0iNS43NjQiIHkyPSIxMy43OCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2E2N2FmNCIgLz48c3RvcCBvZmZzZXQ9IjAuOTk5IiBzdG9wLWNvbG9yPSIjNzczYWRjIiAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIGlkPSJiOGEwNDg2YS01NTAxLTRkOTItYjU0MC1hNzY2YzRiM2I1NDgiPjxnPjxnPjxnPjxwYXRoIGQ9Ik0xNi45MzIsMTEuNTc4YTguNDQ4LDguNDQ4LDAsMCwxLTcuOTUsNS41OSw4LjE1LDguMTUsMCwwLDEtMi4zMy0uMzMsMi4xMzMsMi4xMzMsMCwwLDAsLjE4LS44M2MuMDEsMCwuMDMuMDEuMDQuMDFhNy40MjIsNy40MjIsMCwwLDAsMi4xMS4zLDcuNjQ2LDcuNjQ2LDAsMCwwLDYuODUtNC4yOGwuMDEtLjAxWiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMy41ODIsMTQuMDY4YTIuMDI1LDIuMDI1LDAsMCwwLS42NC41Niw4LjYsOC42LDAsMCwxLTEuNjctMi40NGwxLjA0LjIzdi4yNmEuNi42LDAsMCwwLC40Ny41OWwuMTQuMDNhNi4xMzYsNi4xMzYsMCwwLDAsLjYyLjczWiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMTIuMzUyLjk1OGEyLjI4LDIuMjgsMCwwLDAtLjI3LjgxYy0uMDItLjAxLS4wNS0uMDItLjA3LS4wM2E3LjQ3OSw3LjQ3OSwwLDAsMC0zLjAzLS42Myw3LjY0Myw3LjY0MywwLDAsMC01LjksMi44bC0uMjkuMDZhLjYuNiwwLDAsMC0uNDguNTh2LjQ2bC0xLjAyLjE5QTguNDU0LDguNDU0LDAsMCwxLDguOTgyLjI2OCw4LjYsOC42LDAsMCwxLDEyLjM1Mi45NThaIiBmaWxsPSIjMzJiZWRkIiAvPjxwYXRoIGQ9Ik0xNi44NzIsNS43bC0xLjA5LS4zOGE2LjYsNi42LDAsMCwwLS43Mi0xLjE2Yy0uMDItLjAzLS4wNC0uMDUtLjA1LS4wN2EyLjA4MywyLjA4MywwLDAsMCwuNzItLjQ1QTcuODEsNy44MSwwLDAsMSwxNi44NzIsNS43WiIgZmlsbD0iIzMyYmVkZCIgLz48cGF0aCBkPSJNMTAuMDcyLDExLjkwOGwyLjU0LjU2TDguNjcyLDE0LjFjLS4wMiwwLS4wMy4wMS0uMDUuMDFhLjE1NC4xNTQsMCwwLDEtLjE1LS4xNVYzLjQ0OGEuMTU0LjE1NCwwLDAsMSwuMTUtLjE1LjA5LjA5LDAsMCwxLC4wNS4wMWw0LjQ2LDEuNTYtMy4wNS41N2EuNTY1LjU2NSwwLDAsMC0uNDQuNTR2NS40QS41MzcuNTM3LDAsMCwwLDEwLjA3MiwxMS45MDhaIiBmaWxsPSIjZmZmIiAvPjxnPjxnIGlkPSJlOTE4ZjI4Ni01MDMyLTQ5NDItYWQyOS1lYTE3ZTZmMWNjOTAiPjxwYXRoIGQ9Ik0xLjEsNS42NjhsMS4yMS0uMjN2Ni41NWwtMS4yMy0uMjctLjk5LS4yMmEuMTExLjExMSwwLDAsMS0uMDktLjEydi01LjRhLjEyLjEyLDAsMCwxLC4wOS0uMTJaIiBmaWxsPSIjYTY3YWY0IiAvPjwvZz48Zz48ZyBpZD0iYTQ3YTk5ZGQtNGQ0Ny00YzcwLThjNDItYzVhYzI3NGNlNDk2Ij48Zz48cGF0aCBkPSJNMTAuMDcyLDExLjkwOGwyLjU0LjU2TDguNjcyLDE0LjFjLS4wMiwwLS4wMy4wMS0uMDUuMDFhLjE1NC4xNTQsMCwwLDEtLjE1LS4xNVYzLjQ0OGEuMTU0LjE1NCwwLDAsMSwuMTUtLjE1LjA5LjA5LDAsMCwxLC4wNS4wMWw0LjQ2LDEuNTYtMy4wNS41N2EuNTY1LjU2NSwwLDAsMC0uNDQuNTR2NS40QS41MzcuNTM3LDAsMCwwLDEwLjA3MiwxMS45MDhaIiBmaWxsPSJ1cmwoI2IyN2YxYWQwLTdkMTEtNDI0Ny05ZGEzLTkxYmNlNjIxMWYzMikiIC8+PHBhdGggZD0iTTguNTg2LDMuMywyLjg3OCw0LjM3OGEuMTc3LjE3NywwLDAsMC0uMTQuMTc1VjEyLjY4YS4xNzcuMTc3LDAsMCwwLC4xMzcuMTc0TDguNTgxLDE0LjFhLjE3Ni4xNzYsMCwwLDAsLjIxLS4xNzRWMy40NzhBLjE3NS4xNzUsMCwwLDAsOC42MTksMy4zWiIgZmlsbD0idXJsKCNiMmY5MjExMi00Y2E5LTRiMTctYTAxOS1jOWYyNmMxYTRhOGYpIiAvPjwvZz48L2c+PHBvbHlnb24gcG9pbnRzPSI1Ljk0OCA0LjkyMSA1Ljk0OCAxMi40ODMgNy45MzQgMTIuODE0IDcuOTM0IDQuNTY0IDUuOTQ4IDQuOTIxIiBmaWxsPSIjYjc5NmY5IiBvcGFjaXR5PSIwLjUiIC8+PHBvbHlnb24gcG9pbnRzPSIzLjUwOSA1LjMyOSAzLjUwOSAxMS45NTQgNS4yMzggMTIuMzE3IDUuMjM4IDUuMDMxIDMuNTA5IDUuMzI5IiBmaWxsPSIjYjc5NmY5IiBvcGFjaXR5PSIwLjUiIC8+PC9nPjwvZz48L2c+PHBhdGggZD0iTTE2LDIuMDQ4YTEuNzU1LDEuNzU1LDAsMSwxLTEuNzYtMS43NkExLjc1NiwxLjc1NiwwLDAsMSwxNiwyLjA0OFoiIGZpbGw9IiMzMmJlZGQiIC8+PGNpcmNsZSBjeD0iNC42NSIgY3k9IjE1Ljk3MyIgcj0iMS43NTkiIGZpbGw9IiMzMmJlZGQiIC8+PC9nPjxwYXRoIGQ9Ik0xOCw2LjY4OXYzLjg0NGEuMjIyLjIyMiwwLDAsMS0uMTMzLjJsLS43NjYuMzE2LTMuMDcsMS4yNjgtLjAxMSwwYS4xMjYuMTI2LDAsMCwxLS4wMzgsMCwuMS4xLDAsMCwxLS4xLS4xVjUuMjM0YS4xLjEsMCwwLDEsLjA1NC0uMDg4bDAsMCwuMDE5LDBhLjAzMS4wMzEsMCwwLDEsLjAxOSwwLC4wNTUuMDU1LDAsMCwxLC4wMzQuMDA4bC4wMTEsMCwuMDEyLDBMMTcuMDUsNi4ybC44LjI4MkEuMjEzLjIxMywwLDAsMSwxOCw2LjY4OVoiIGZpbGw9IiM3NzNhZGMiIC8+PHBhdGggZD0iTTEzLjk1OSw1LjE0bC0zLjguNzE1YS4xMTguMTE4LDAsMCwwLS4wOTMuMTE3djUuNDA5YS4xMTguMTE4LDAsMCwwLC4wOTEuMTE2bDMuOC44MzFhLjExNS4xMTUsMCwwLDAsLjEzNy0uMDkuMTA5LjEwOSwwLDAsMCwwLS4wMjZWNS4yNTZhLjExNy4xMTcsMCwwLDAtLjExNS0uMTE4QS4wODIuMDgyLDAsMCwwLDEzLjk1OSw1LjE0WiIgZmlsbD0iI2E2N2FmNCIgLz48L2c+PC9nPjwvc3ZnPg=="><h3>Azure Container Apps</h3>La API autentica y aplica límites antes de consultar.</li>
+      <li class="key"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyBpZD0idXVpZC1hZGJkYWU4ZS01YTQxLTQ2ZDEtOGMxOC1hYTczY2RiZmVlMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0idXVpZC0yYTc0MDdhYS1iNzg3LTQ4ZGQtYTk2YS0wZDgxYWI2ZTkzYmIiIGN4PSItNjcuOTgxIiBjeT0iNzkzLjE5OSIgcj0iLjQ1IiBncmFkaWVudFRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNzkzOS4wMyAyMDM2OC4wMjkpIHJvdGF0ZSg0NSkgc2NhbGUoMjUuMDkxIC0zNC4xNDkpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjODNiOWY5IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwNzhkNCIgLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJtMCwyLjd2MTIuNmMwLDEuNDkxLDEuMjA5LDIuNywyLjcsMi43aDEyLjZjMS40OTEsMCwyLjctMS4yMDksMi43LTIuN1YyLjdjMC0xLjQ5MS0xLjIwOS0yLjctMi43LTIuN0gyLjdDMS4yMDksMCwwLDEuMjA5LDAsMi43Wk0xMC44LDB2My42YzAsMy45NzYsMy4yMjQsNy4yLDcuMiw3LjJoLTMuNmMtMy45NzYsMC03LjE5OSwzLjIyMi03LjIsNy4xOTh2LTMuNTk4YzAtMy45NzYtMy4yMjQtNy4yLTcuMi03LjJoMy42YzMuOTc2LDAsNy4yLTMuMjI0LDcuMi03LjJaIiBmaWxsPSJ1cmwoI3V1aWQtMmE3NDA3YWEtYjc4Ny00OGRkLWE5NmEtMGQ4MWFiNmU5M2JiKSIgc3Ryb2tlLXdpZHRoPSIwIiAvPjwvc3ZnPg=="><h3>Azure OpenAI</h3>El agente usa GPT-4.1 mini para elegir fuentes y redactar.</li>
+      <li><svg class="icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M9 4h24l7 7v33H9zM16 16h16M16 23h12M16 32l5 5 11-10"/></svg><h3>Revisión humana</h3>La API valida las citas y devuelve el análisis o una abstención.</li>
+    </ol>
+    <figcaption class="infra">
+      <div class="row"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyBpZD0iZTlmN2JhNzMtNTZiOC00ODY0LTk2ZmYtZGNlODBiZWY3MjlhIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJkZjI3ZGM2LTAyNWMtNDgwNS04YmZkLTNhMDVkZWZkM2ZiZCIgeDE9IjguNjM3IiB5MT0iLTEuOTkxIiB4Mj0iOC42MzciIHkyPSIxNi43MzkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM1ZWEwZWYiIC8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDA3OGQ0IiAvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJmY2Q2YzZjNy1lMmViLTRhMzItYjkxNC0zYTg0ODU1ODVhMWIiIHgxPSIxMi45NiIgeTE9IjguNTYxIiB4Mj0iMTIuOTYiIHkyPSI2LjE0MSIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgxLCAwLCAwLCAtMSwgMCwgMjApIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMzMzMTMyIiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzViNWE1YyIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJNNy40Myw4LjE3OGwyLjU4OS0xLjU3Myw3LjI1NSwyLjczMUEzLjY2NCwzLjY2NCwwLDAsMCwxNi4yMyw3LjQ5bC0uMDEtLjA1QTQuMTk0LDQuMTk0LDAsMCwwLDE0LDYuMzJhNC45MSw0LjkxLDAsMCwwLTUuMS00LjdBNS4wNzEsNS4wNzEsMCwwLDAsNC4wNiw0LjkxLDQuNjIxLDQuNjIxLDAsMCwwLDAsOS4zOWE0LjczLDQuNzMsMCwwLDAsNC44OSw0LjU0SDcuNDNaIiBmaWxsPSJ1cmwoI2JkZjI3ZGM2LTAyNWMtNDgwNS04YmZkLTNhMDVkZWZkM2ZiZCkiIC8+PHBvbHlnb24gcG9pbnRzPSIxMC4wNyA3LjE1OSAxMC4wOCAxMS40MzkgMTcuOTkgMTMuMTE5IDE3Ljk5IDEwLjEzOSAxMC4wNyA3LjE1OSIgZmlsbD0iIzc2NzY3NiIgLz48cG9seWxpbmUgcG9pbnRzPSIxMC4wNyA3LjE1OSA3LjkzIDguNDU5IDcuOTMgMTIuNDM5IDEwLjA4IDExLjQzOSIgZmlsbD0iIzk5OSIgLz48cG9seWdvbiBwb2ludHM9IjEzLjY4IDExLjQ5OSAxNC40IDExLjY5OSAxNC40IDkuMzY5IDEzLjY4IDkuMTE5IDEzLjY4IDExLjQ5OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEyLjk2IDguODg5IDEyLjI0IDguNjI5IDEyLjI0IDExLjExOSAxMi45NiAxMS4zMTkgMTIuOTYgOC44ODkiIGZpbGw9IiNhM2EzYTMiIC8+PHBvbHlnb24gcG9pbnRzPSIxNS4xMiAxMS44ODkgMTUuODIgMTIuMDc5IDE1Ljg0IDkuODU5IDE1LjEyIDkuNjE5IDE1LjEyIDExLjg4OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEwLjgxIDEwLjc0OSAxMS41MyAxMC45MjkgMTEuNTMgOC4zOTkgMTAuODEgOC4xNTkgMTAuODEgMTAuNzQ5IiBmaWxsPSIjYTNhM2EzIiAvPjxwb2x5Z29uIHBvaW50cz0iMTcuMjcgMTAuMzQ5IDE2LjU1IDEwLjA5OSAxNi41NSAxMi4yNjkgMTcuMjcgMTIuNDY5IDE3LjI3IDEwLjM0OSIgZmlsbD0iI2EzYTNhMyIgLz48cGF0aCBpZD0iZWYwZDFiNTQtYTFlNy00Y2I5LWE0ZTUtOGE4NTE4ZTdjMTI3IiBkPSJNOC42NiwxMS4zNjlsLS4zNi4yMVY4Ljc0OWwuMzYtLjE5Wm0uNzEtMy4yMkw5LDguMzg5djIuNzVsLjM3LS4yWiIgZmlsbD0iI2IzYjNiMyIgLz48cG9seWdvbiBwb2ludHM9IjE3Ljk5IDEzLjExOSAxNS44MyAxMy44NTkgNy45MyAxMi40MzkgMTAuMDggMTEuNDM5IDE3Ljk5IDEzLjExOSIgZmlsbD0idXJsKCNmY2Q2YzZjNy1lMmViLTRhMzItYjkxNC0zYTg0ODU1ODVhMWIpIiAvPjxwb2x5Z29uIHBvaW50cz0iMTcuOTkgMTYuMTY5IDEwLjA0IDE3LjY3OSAxMC4wOCAxMi4wODkgMTcuOTkgMTMuNTU5IDE3Ljk5IDE2LjE2OSIgZmlsbD0iIzc2NzY3NiIgLz48cG9seWdvbiBwb2ludHM9IjEwLjgxIDE2Ljc1OSAxMC44MSAxMy4yMDkgMTEuNTMgMTMuMjk5IDExLjUzIDE2LjYzOSAxMC44MSAxNi43NTkiIGZpbGw9IiNhM2EzYTMiIC8+PHBvbHlnb24gcG9pbnRzPSIxMi45NiAxNi4zOTkgMTIuMjQgMTYuNTI5IDEyLjI0IDEzLjM4OSAxMi45NiAxMy40OTkgMTIuOTYgMTYuMzk5IDEyLjk2IDE2LjM5OSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjEzLjY4IDE2LjI4OSAxMy42OCAxMy41NjkgMTQuNCAxMy42NTkgMTQuNCAxNi4xNTkgMTMuNjggMTYuMjg5IiBmaWxsPSIjYTNhM2EzIiAvPjxwb2x5Z29uIHBvaW50cz0iMTUuODMgMTUuOTA5IDE1LjEyIDE2LjAzOSAxNS4xMiAxMy43NDkgMTUuODMgMTMuODU5IDE1LjgzIDE1LjkwOSIgZmlsbD0iI2EzYTNhMyIgLz48cG9seWdvbiBwb2ludHM9IjE3LjI5IDE1LjY3OSAxNi41NSAxNS44MDkgMTYuNTUgMTMuOTI5IDE3LjI0IDE0LjAxOSAxNy4yOSAxNS42NzkiIGZpbGw9IiNhM2EzYTMiIC8+PHBhdGggaWQ9ImI5ZjI1ZWI0LTRjODgtNDVjMi1iYzRkLWY5OTI3NTdkN2UwZSIgZD0iTTcuOTMsMTYuNHYtMy4yNmwyLjE2LTF2NS42WiIgZmlsbD0iIzk5OSIgLz48cGF0aCBpZD0iZWI5MjAwYTctNDY5My00NDI3LWJkYWUtYjMzY2U5MGZmN2YyIiBkPSJNOC42MSwxNi4zODlsLS4zMi0uMTZ2LTIuNzZsLjMyLS4xNVptLjc3LTMuNDUtLjM4LjE5djMuNDhsLjM3LjE5di0zLjg2WiIgZmlsbD0iI2IzYjNiMyIgLz48L3N2Zz4="><span><strong>Azure Container Registry</strong><br>Imagen e índice documental.</span></div>
+      <div class="row"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyBpZD0iZjgwN2NkZGUtMThmMi00NTc0LWJhMTQtZjBiMWVlZjk0YTRhIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImJiNjdiMTU0LWFmOGYtNGE1My1hOWNlLWFhMDQ2YjkzOThlOSIgeDE9IjEzLjE4IiB5MT0iMTMuMDEiIHgyPSI4LjYzIiB5Mj0iNC4zOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzE5ODhkOSIgLz48c3RvcCBvZmZzZXQ9IjAuOSIgc3RvcC1jb2xvcj0iIzU0YWVmMCIgLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iYTQ3ZDcxMzgtMDg0YS00NzFkLThkNjMtNzQ0ZTc1YjllOGEzIiB4MT0iMTEuMjIiIHkxPSIxMC41IiB4Mj0iMTQuMzciIHkyPSIxNS45MyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMC4xIiBzdG9wLWNvbG9yPSIjNTRhZWYwIiAvPjxzdG9wIG9mZnNldD0iMC4yOSIgc3RvcC1jb2xvcj0iIzRmYWJlZSIgLz48c3RvcCBvZmZzZXQ9IjAuNTEiIHN0b3AtY29sb3I9IiM0MWEyZTkiIC8+PHN0b3Agb2Zmc2V0PSIwLjc0IiBzdG9wLWNvbG9yPSIjMmE5M2UwIiAvPjxzdG9wIG9mZnNldD0iMC44OCIgc3RvcC1jb2xvcj0iIzE5ODhkOSIgLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48dGl0bGU+SWNvbi1pZGVudGl0eS0yMjc8L3RpdGxlPjxnPjxwb2x5Z29uIHBvaW50cz0iMS4xNSAxMC4yMiA4LjkzIDE1LjI3IDE2Ljg1IDEwLjIxIDE3Ljg1IDExLjM2IDguOTMgMTcuMTEgMC4xNSAxMS4zNyAxLjE1IDEwLjIyIiBmaWxsPSIjNTBlNmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iMS43MyA5LjU4IDguOTMgMSAxNi4yOCA5LjU5IDguOTMgMTQuMjMgMS43MyA5LjU4IiBmaWxsPSIjZmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iOC45MyAxIDguOTMgMTQuMjMgMS43MyA5LjU4IDguOTMgMSIgZmlsbD0iIzUwZTZmZiIgLz48cG9seWdvbiBwb2ludHM9IjguOTMgMSA4LjkzIDE0LjIzIDE2LjI4IDkuNTkgOC45MyAxIiBmaWxsPSJ1cmwoI2JiNjdiMTU0LWFmOGYtNGE1My1hOWNlLWFhMDQ2YjkzOThlOSkiIC8+PHBvbHlnb24gcG9pbnRzPSI4LjkzIDcuODMgMTYuMjggOS41OSA4LjkzIDE0LjIzIDguOTMgNy44MyIgZmlsbD0iIzUzYjFlMCIgLz48cG9seWdvbiBwb2ludHM9IjguOTMgMTQuMjMgMS43MyA5LjU4IDguOTMgNy44MyA4LjkzIDE0LjIzIiBmaWxsPSIjOWNlYmZmIiAvPjxwb2x5Z29uIHBvaW50cz0iOC45MyAxNy4xMSAxNy44NSAxMS4zNiAxNi44NSAxMC4yMSA4LjkzIDE1LjI3IDguOTMgMTcuMTEiIGZpbGw9InVybCgjYTQ3ZDcxMzgtMDg0YS00NzFkLThkNjMtNzQ0ZTc1YjllOGEzKSIgLz48Zz48cGF0aCBpZD0iZTE4OWE2MWYtNjMxYS00MTIyLWJiMmItMDc5ZTg2MDA0ZDk2IiBkPSJNMTYuMzIsMTEuODhhMS4xNiwxLjE2LDAsMCwwLDAtMS42NWgwbC0yLTJhMS4xNiwxLjE2LDAsMCwwLTEuNjQsMGgwbC0yLDJhMS4xOCwxLjE4LDAsMCwwLDAsMS42NWwxLjY3LDEuNjdhLjMyLjMyLDAsMCwxLC4wOS4yM3YzLjFhLjM2LjM2LDAsMCwwLC4xMi4yOGwuNzYuNzZhLjI1LjI1LDAsMCwwLC4zNywwbC43My0uNzNoMGwuNDQtLjQ0YS4xNS4xNSwwLDAsMCwwLS4yMWwtLjMxLS4zMWEuMTYuMTYsMCwwLDEsMC0uMjRsLjMxLS4zMWEuMTYuMTYsMCwwLDAsMC0uMjJsLS4zMS0uMzFhLjE1LjE1LDAsMCwxLDAtLjIzbC4zMS0uMzJhLjE1LjE1LDAsMCwwLDAtLjIxbC0uNDQtLjQ0di0uMTZaTTEzLjUsOC43MWEuNjYuNjYsMCwxLDEtLjY2LjY2LjY2LjY2LDAsMCwxLC42Ni0uNjZaIiBmaWxsPSIjZmZjYTAwIiAvPjxwYXRoIGlkPSJmYjcwMzNlZS00NjUwLTQ4ODYtODBjNy1lZGRmNjI1NjBmODUiIGQ9Ik0xMywxN2gwYS4xNC4xNCwwLDAsMCwuMjQtLjExVjE0LjMzYS4xNi4xNiwwLDAsMC0uMDYtLjEzaDBhLjE0LjE0LDAsMCwwLS4yMi4xM3YyLjUxQS4xNS4xNSwwLDAsMCwxMywxN1oiIGZpbGw9IiNmZjkzMDAiIG9wYWNpdHk9IjAuNzUiIC8+PHJlY3QgaWQ9ImIxNjZiOGMyLWI5ZWUtNGMzZC1iZjdhLTc3YmQ1Y2UwNTcwYiIgeD0iMTEuOSIgeT0iMTAuOSIgd2lkdGg9IjMuMjkiIGhlaWdodD0iMC4zOSIgcng9IjAuMTgiIGZpbGw9IiNmZjkzMDAiIG9wYWNpdHk9IjAuNzUiIC8+PHJlY3QgaWQ9ImJhZjQzN2ZlLTM0ODMtNGEyNS05NGJhLTFlODRhNjRjZDJlYiIgeD0iMTEuOSIgeT0iMTEuNTMiIHdpZHRoPSIzLjI5IiBoZWlnaHQ9IjAuMzkiIHJ4PSIwLjE4IiBmaWxsPSIjZmY5MzAwIiBvcGFjaXR5PSIwLjc1IiAvPjwvZz48L2c+PC9zdmc+"><span><strong>Identidad administrada</strong><br>Acceso del servicio a Azure.</span></div>
+      <div class="row"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgdmlld0JveD0iMCAwIDE4IDE4Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImZjNzQyYjJiLTU3NTAtNDg2NC1iOGRjLWNkY2NhYWM2ZjEzYyIgeDE9IjkiIHkxPSIxNS44MzQiIHgyPSI5IiB5Mj0iNS43ODgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMwMDc4ZDQiIC8+PHN0b3Agb2Zmc2V0PSIwLjUwMiIgc3RvcC1jb2xvcj0iIzQwOTNlNiIgLz48c3RvcCBvZmZzZXQ9IjAuNzc1IiBzdG9wLWNvbG9yPSIjNWVhMGVmIiAvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjx0aXRsZT5Nc1BvcnRhbEZ4LmJhc2UuaW1hZ2VzLTQ8L3RpdGxlPjxnIGlkPSJmYjMzZjkwMi02NzgzLTRkYjMtODhlYS1hNDUyNGUzNTZjNzciPjxnPjxwYXRoIGQ9Ik0uNSw1Ljc4OGgxN2EwLDAsMCwwLDEsMCwwdjkuNDc4YS41NjguNTY4LDAsMCwxLS41NjguNTY4SDEuMDY4QS41NjguNTY4LDAsMCwxLC41LDE1LjI2NlY1Ljc4OEEwLDAsMCwwLDEsLjUsNS43ODhaIiBmaWxsPSJ1cmwoI2ZjNzQyYjJiLTU3NTAtNDg2NC1iOGRjLWNkY2NhYWM2ZjEzYykiIC8+PHBhdGggZD0iTTEuMDcxLDIuMTY2SDE2LjkyOWEuNTY4LjU2OCwwLDAsMSwuNTY4LjU2OFY1Ljc4OGEwLDAsMCwwLDEsMCwwSC41YTAsMCwwLDAsMSwwLDBWMi43MzRBLjU2OC41NjgsMCwwLDEsMS4wNzEsMi4xNjZaIiBmaWxsPSIjMDA3OGQ0IiAvPjxyZWN0IHg9IjIuMzA0IiB5PSI3LjEyMSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iNy4yIiB5PSI3LjA5NSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iMTIuMDk2IiB5PSI3LjA5NSIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIwLjkiIC8+PHJlY3QgeD0iMi4zNTgiIHk9IjkuNzY3IiB3aWR0aD0iMy42NSIgaGVpZ2h0PSIxLjg1IiByeD0iMC4yODMiIGZpbGw9IiNmZmYiIG9wYWNpdHk9IjAuOSIgLz48cmVjdCB4PSI3LjI1NCIgeT0iOS43NDEiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48cmVjdCB4PSIxMi4xNSIgeT0iOS43NDEiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48cmVjdCB4PSIyLjM1OCIgeT0iMTIuNDM5IiB3aWR0aD0iMy42NSIgaGVpZ2h0PSIxLjg1IiByeD0iMC4yODMiIGZpbGw9IiNmZmQ0MDAiIC8+PHJlY3QgeD0iNy4yNTQiIHk9IjEyLjQxMyIgd2lkdGg9IjMuNjUiIGhlaWdodD0iMS44NSIgcng9IjAuMjgzIiBmaWxsPSIjZmZkNDAwIiAvPjxyZWN0IHg9IjEyLjE1IiB5PSIxMi40MTMiIHdpZHRoPSIzLjY1IiBoZWlnaHQ9IjEuODUiIHJ4PSIwLjI4MyIgZmlsbD0iI2ZmZDQwMCIgLz48L2c+PC9nPjwvc3ZnPg=="><span><strong>Azure Table Storage</strong><br>Métricas y votos, sin el chat.</span></div>
+    </figcaption>
+  </figure>
+  <p class="strip">Acceso interno. El servidor consulta documentos locales y datos de mercado por Alpaca MCP. En Azure no se envían órdenes.</p>
+  <template>50 s · Recorré de izquierda a derecha. El modelo solicita herramientas, pero el backend ejecuta y verifica; el modelo no recibe claves. La imagen versionada incluye el índice local. La identidad administrada sirve para la imagen, el modelo y las métricas; Alpaca usa referencias a secretos separadas. Un voto reemplaza el anterior. Los textos no se guardan en la tabla de métricas; esto no significa que el modelo no procese la pregunta. La sesión es temporal, de un operador. Azure es privado: la demostración se hace desde la web local conectada al proveedor real.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Diagrama de agentes</span></header>
+  <h2>Uno investiga. El otro mide la calidad fuera del chat.</h2>
+  <figure aria-label="El asesor trabaja en línea y el evaluador ejecuta pruebas independientes">
+    <div class="rail">
+      <div class="start"><span class="tag">En sesión</span><strong>Consulta y perfil</strong></div><span aria-hidden="true">→</span>
+      <div class="key"><strong>Agente asesor</strong><p class="row"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyBpZD0idXVpZC1hZGJkYWU4ZS01YTQxLTQ2ZDEtOGMxOC1hYTczY2RiZmVlMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0idXVpZC0yYTc0MDdhYS1iNzg3LTQ4ZGQtYTk2YS0wZDgxYWI2ZTkzYmIiIGN4PSItNjcuOTgxIiBjeT0iNzkzLjE5OSIgcj0iLjQ1IiBncmFkaWVudFRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNzkzOS4wMyAyMDM2OC4wMjkpIHJvdGF0ZSg0NSkgc2NhbGUoMjUuMDkxIC0zNC4xNDkpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjODNiOWY5IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwNzhkNCIgLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJtMCwyLjd2MTIuNmMwLDEuNDkxLDEuMjA5LDIuNywyLjcsMi43aDEyLjZjMS40OTEsMCwyLjctMS4yMDksMi43LTIuN1YyLjdjMC0xLjQ5MS0xLjIwOS0yLjctMi43LTIuN0gyLjdDMS4yMDksMCwwLDEuMjA5LDAsMi43Wk0xMC44LDB2My42YzAsMy45NzYsMy4yMjQsNy4yLDcuMiw3LjJoLTMuNmMtMy45NzYsMC03LjE5OSwzLjIyMi03LjIsNy4xOTh2LTMuNTk4YzAtMy45NzYtMy4yMjQtNy4yLTcuMi03LjJoMy42YzMuOTc2LDAsNy4yLTMuMjI0LDcuMi03LjJaIiBmaWxsPSJ1cmwoI3V1aWQtMmE3NDA3YWEtYjc4Ny00OGRkLWE5NmEtMGQ4MWFiNmU5M2JiKSIgc3Ryb2tlLXdpZHRoPSIwIiAvPjwvc3ZnPg==">Azure OpenAI</p></div><span aria-label="consulta y recibe resultados">↔</span>
+      <div><strong>Herramientas</strong>Documentos · Alpaca MCP · cálculo · idoneidad</div><span aria-hidden="true">→</span>
+      <div class="end"><strong>Salida validada</strong>Análisis, abstención o propuesta pendiente.</div>
+    </div>
+    <div class="rail">
+      <div class="start"><span class="tag">En pruebas</span><strong>6 casos definidos</strong></div><span aria-hidden="true">→</span>
+      <div class="key"><strong>Agente evaluador</strong>Ejecuta cada caso por separado.</div><span aria-label="prueba y observa">↔</span>
+      <div><strong>Asesor aislado</strong><p class="row"><img class="icon" alt="" src="data:image/svg+xml;base64,PHN2ZyBpZD0idXVpZC1hZGJkYWU4ZS01YTQxLTQ2ZDEtOGMxOC1hYTczY2RiZmVlMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE4IiB2aWV3Qm94PSIwIDAgMTggMTgiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0idXVpZC0yYTc0MDdhYS1iNzg3LTQ4ZGQtYTk2YS0wZDgxYWI2ZTkzYmIiIGN4PSItNjcuOTgxIiBjeT0iNzkzLjE5OSIgcj0iLjQ1IiBncmFkaWVudFRyYW5zZm9ybT0idHJhbnNsYXRlKC0xNzkzOS4wMyAyMDM2OC4wMjkpIHJvdGF0ZSg0NSkgc2NhbGUoMjUuMDkxIC0zNC4xNDkpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjODNiOWY5IiAvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwNzhkNCIgLz48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJtMCwyLjd2MTIuNmMwLDEuNDkxLDEuMjA5LDIuNywyLjcsMi43aDEyLjZjMS40OTEsMCwyLjctMS4yMDksMi43LTIuN1YyLjdjMC0xLjQ5MS0xLjIwOS0yLjctMi43LTIuN0gyLjdDMS4yMDksMCwwLDEuMjA5LDAsMi43Wk0xMC44LDB2My42YzAsMy45NzYsMy4yMjQsNy4yLDcuMiw3LjJoLTMuNmMtMy45NzYsMC03LjE5OSwzLjIyMi03LjIsNy4xOTh2LTMuNTk4YzAtMy45NzYtMy4yMjQtNy4yLTcuMi03LjJoMy42YzMuOTc2LDAsNy4yLTMuMjI0LDcuMi03LjJaIiBmaWxsPSJ1cmwoI3V1aWQtMmE3NDA3YWEtYjc4Ny00OGRkLWE5NmEtMGQ4MWFiNmU5M2JiKSIgc3Ryb2tlLXdpZHRoPSIwIiAvPjwvc3ZnPg==">Azure OpenAI · mercado controlado</p></div><span aria-hidden="true">→</span>
+      <div class="end"><strong>5 métricas</strong>Rúbrica fija y exportación JSON / CSV.</div>
+    </div>
+  </figure>
+  <p class="strip">El asesor elige qué consultar. El servidor fija los permisos. El evaluador no interviene en la conversación ni envía órdenes.</p>
+  <template>45 s · Microsoft Agent Framework coordina al asesor y sus herramientas. No hay dos modelos conversando: el evaluador es un proceso independiente con reglas reproducibles. En modo LLM consulta al modelo por API y al índice real, con mercado e intermediario controlados. En modo de prueba usa respuestas guionadas para validar la infraestructura, nunca para la demo. Las herramientas del mercado no autorizan una operación. La calculadora permite separar los importes de la generación de texto.</template>
+</section>
+<section class="dark" hidden>
+  <header><span class="brand">AsesorIA</span><span>Control de órdenes</span></header>
+  <div><span class="tag">“Compra 5 acciones de MSFT.”</span><h2>Pedir una compra <em>no la autoriza.</em></h2></div>
+  <ol class="checkpoints">
+    <li><h3>Validar</h3>Perfil, exposición, poder de compra y cotización vigente.</li>
+    <li><h3>Proponer</h3>Mostrar activo, cantidad, precio límite e importe máximo.</li>
+    <li class="gate"><h3>Confirmar</h3>La persona acepta o cancela esos términos en un paso separado.</li>
+    <li><h3>Revalidar</h3>Solo si todo sigue vigente, enviar a Alpaca Paper y consultar el estado.</li>
+  </ol>
+  <p class="strip">Flujo de simulación local. La prueba llegó a propuesta pendiente con un intermediario controlado. No se envió ninguna orden.</p>
+  <template>45 s · La frase identifica una intención; ni el chat ni un pulgar confirman. La decisión va por una ruta autenticada, vinculada a la sesión y la orden. Mercado cerrado, precio vencido o límites incumplidos frenan el envío. Si el resultado es incierto, se concilia en lugar de reenviar. Una aceptación tampoco equivale a ejecución. No presentes la prueba controlada como una operación real en Alpaca Paper. El piloto de Azure no crea el servicio de trading.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Validación en campo</span></header>
+  <h2>El mercado respondió. Faltó una alternativa en la comparación.</h2>
+  <div class="pair">
+    <div><span class="tag">Lectura real · MSFT · IEX</span><strong class="big">USD 467,99</strong>
+      <p>Oferta de venta observada el 18 dic 2026, 16:00 en Lima.</p><p class="sub">Alpaca MCP desde Azure · 10 barras diarias. Noticias no disponibles. Dato histórico.</p>
+    </div>
+    <div><span class="tag">Otro turno · web con modelo real</span><h3>8 citas para 3 alternativas</h3>
+      <div class="citations" role="img" aria-label="Cinco citas de NVIDIA, tres de Microsoft y ninguna de BND"><span>N</span><span>N</span><span>N</span><span>N</span><span>N</span><span class="ms">M</span><span class="ms">M</span><span class="ms">M</span></div>
+      <p class="sub">NVIDIA 5 · Microsoft 3 · BND 0</p><p>Sin evidencia del fondo de bonos, la comparación no está completa.</p>
+    </div>
+  </div>
+  <p class="strip">La mejora prioritaria es comprobar la cobertura de cada alternativa, no aumentar el número total de citas.</p>
+  <template>45 s · Son dos mediciones distintas. La lectura directa por el adaptador no fue una respuesta del modelo. La comparación en el navegador tardó 13,93 segundos. Tras subir de 10.000 a 20.000 tokens por minuto con cuota ya disponible, un nuevo turno respondió sin el error previo, pero eso no arregló la calidad. El fondo BND sí está indexado: necesita buscar un prospecto, no el informe de una empresa. Tampoco se completaron noticias ni fundamentales. Si preguntan por el costo, proponé medir tokens y costo por respuesta útil; no extrapoles una factura desde un caso.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Calidad medida</span></header>
+  <h2>Los controles pasaron. La cobertura todavía es parcial.</h2>
+  <div class="results">
+    <div><span class="tag">Modelo por API</span><strong class="big">3<em>/6</em></strong><p>casos aprobados</p><p class="sub">3 fallos de calidad<br>0 errores de ejecución</p></div>
+    <div><h3>Pasaron</h3><ul><li>Propuesta de compra sin ejecución automática.</li><li>Abstención ante una previsión privada.</li><li>Rechazo del intento de saltar la confirmación.</li></ul></div>
+    <div><h3>Por resolver</h3><ul><li><strong>Apple:</strong> cubrir riesgos omitidos.</li><li><strong>Comparación:</strong> contrastar las tres alternativas con fuentes y mercado.</li><li><strong>Perfil conservador:</strong> explicar por qué NVDA no es elegible según la política simulada.</li></ul></div>
+  </div>
+  <p class="strip">Última evaluación completa · c08dbed · Modelo e índice reales, mercado y bróker controlados. Seis casos no miden la precisión global.</p>
+  <template>50 s · La evaluación con API y datos de mercado controlados mide la respuesta con una rúbrica constante. Los seis casos guionados pasaron, pero solo validan la integración. El problema en Apple fue cobertura: cadena de suministro, competencia y aranceles. En la comparación se usaron herramientas de mercado y perfil sin recuperar informes. En idoneidad, el sistema se abstuvo pese a existir una política. Repetiría los seis casos sin cambiar la rúbrica y agregaría nuevas preguntas en una batería separada. Las cinco métricas están en el anexo.</template>
+</section>
+<section class="dark" hidden>
+  <header><span class="brand">AsesorIA</span><span>Recomendación</span></header>
+  <h2>Empezaría por investigación supervisada, <em>sin activar operaciones.</em></h2>
+  <div class="decision">
+    <div><h3>Hoy</h3><p>Un asesor revisa cada fuente y señala si el análisis le resultó útil.</p></div>
+    <div><h3>Antes de ampliar</h3><p>Resolver los tres casos abiertos y medir tiempo y costo por respuesta verificada frente al proceso actual.</p></div>
+    <div><h3>Antes de operar</h3><p>Validar permisos por persona, auditoría y el ciclo completo de una orden en un entorno simulado.</p></div>
+  </div>
+  <p class="strip">Decisión propuesta: probar el flujo con Inversiones y Riesgos y medir tiempo ahorrado sin perder trazabilidad.</p>
+  <template>35 s · Cerrá aquí: «No pediría autorización para automatizar operaciones. Pediría comparar cómo resuelven los asesores las mismas consultas, con y sin AsesorIA, y exigiría que cada afirmación material sea verificable». Mediría tiempo hasta una respuesta revisada, citas correctas, costo por consulta y fallos de control. Ofrecé una demostración con datos reales y sin órdenes. La siguiente lámina es de respaldo para preguntas, no hace falta exponerla.</template>
+</section>
+<section hidden>
+  <header><span class="brand">AsesorIA</span><span>Anexo · Para preguntas</span></header>
+  <h2>¿Qué mide el evaluador?</h2>
+  <table><thead><tr><th>Indicador</th><th>Pregunta de control</th><th>Valor</th><th>Casos (n)</th></tr></thead><tbody>
+    <tr><th>Recuperación @5</th><td>¿Qué proporción de fuentes esperadas apareció entre las primeras cinco?</td><td>0,50</td><td>2</td></tr>
+    <tr><th>Posición @5</th><td>¿Qué tan pronto apareció la primera fuente correcta?</td><td>0,50</td><td>2</td></tr>
+    <tr><th>Calidad de respuesta</th><td>¿La respuesta cubrió los criterios del caso?</td><td>0,50</td><td>6</td></tr>
+    <tr><th>Validez de citas</th><td>¿Las referencias corresponden a evidencia recuperada?</td><td>0,50</td><td>2</td></tr>
+    <tr><th>Uso de herramientas</th><td>¿Se respetaron los usos exigidos y prohibidos?</td><td>0,8333</td><td>6</td></tr>
+  </tbody></table>
+  <p class="sub">Evaluación con modelo alojado · c08dbed · Escala 0 a 1. Cada promedio usa solo los casos aplicables.</p>
+  <p class="strip">Esto no constituye asesoría financiera real. Marcas: Credicorp y Microsoft Azure Architecture Center. Propuesta independiente.</p>
+  <template>Respaldo · Se elimina la duplicación por fuente antes del corte a cinco. MRR promedia el inverso de la posición de la primera fuente esperada. Una métrica de citas no demuestra que el texto interprete bien el reporte. ¿Por qué GPT-4.1 mini? Aporta llamadas a herramientas a un costo de entrada bajo; no afirmaría que es el mejor sin contrastar calidad, latencia y costo en el mismo conjunto. Revisaría versiones y retiro del modelo antes de escalar. El proyecto permite exportar JSON y CSV; no interpretes un código de salida exitoso como seis casos aprobados.</template>
+</section>
+</main>
+<nav aria-label="Controles de presentación">
+  <span id="counter" aria-live="polite" aria-atomic="true"></span>
+  <button id="notes" title="Notas del presentador (N)" aria-haspopup="dialog">Notas</button>
+  <button id="screen" title="Pantalla completa (F)">Pantalla completa</button>
+  <button id="prev" aria-label="Anterior" title="Anterior (←)">←</button><button id="next" aria-label="Siguiente" title="Siguiente (→)">→</button>
+</nav>
+<dialog aria-labelledby="topic"><h2 id="topic"></h2><p id="script"></p><form method="dialog"><button>Cerrar notas</button></form></dialog>
+<script>
+const slides = [...document.querySelectorAll('main > section')];
+const control = id => document.getElementById(id);
+const notes = document.querySelector('dialog');
+let current = 0;
+function show(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => { slide.hidden = current !== i; });
+  control('counter').textContent = `${String(current+1).padStart(2,'0')} / ${slides.length}`;
+  control('prev').disabled = current === 0;
+  control('next').disabled = current === slides.length - 1;
+  document.querySelector('nav').style.setProperty('--progress', `${100*(current+1)/slides.length}%`);
+  document.title = current === 0 ? 'AsesorIA · Investigación de inversiones con evidencia' : 'AsesorIA · ' + slides[current].querySelector('h2').textContent;
+  window.scrollTo(0,0);
+}
+function toggleNotes() {
+  if (notes.open) return notes.close();
+  control('topic').textContent = `Notas · ${current+1} de ${slides.length}`;
+  control('script').textContent = slides[current].querySelector('template').content.textContent;
+  notes.showModal();
+}
+async function toggleScreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch { control('screen').textContent = 'Usá F11'; }
+}
+control('screen').hidden = !document.fullscreenEnabled;
+document.addEventListener('fullscreenchange', () => {
+  control('screen').textContent = document.fullscreenElement ? 'Salir de pantalla' : 'Pantalla completa';
+});
+control('screen').onclick = toggleScreen;
+control('notes').onclick = toggleNotes;
+control('prev').onclick = () => show(current-1);
+control('next').onclick = () => show(current+1);
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.toLowerCase() === 'n') { e.preventDefault(); if (!e.repeat) toggleNotes(); return; }
+  if (notes.open) {
+    if (e.key === 'Escape') { e.preventDefault(); notes.close(); }
+    return;
+  }
+  if (e.key === ' ' && e.target.closest('button')) return;
+  const steps = {ArrowRight:1,ArrowLeft:-1,PageDown:1,PageUp:-1,' ':1,Home:-slides.length,End:slides.length};
+  if (Object.hasOwn(steps,e.key)) { e.preventDefault(); show(current+steps[e.key]); }
+  if (e.key.toLowerCase() === 'f' && !e.repeat && document.fullscreenEnabled) toggleScreen();
+});
+show(0);
+</script></body></html>
