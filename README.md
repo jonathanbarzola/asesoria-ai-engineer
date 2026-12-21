@@ -136,6 +136,8 @@ Only a separate, authenticated `POST /sessions/{session_id}/orders/{order_id}/de
 | [Azure Tables](evidence/azure/experience-table.json) | First-turn metric persisted; replacement vote read back | Persistence across the storage boundary, not durable chat sessions. |
 | [Alpaca from Azure](docs/azure.md#enable-optional-alpaca-paper-market-reads) | Dated MSFT quote and ten daily bars; news unavailable | Actual market adapter access. No order was sent. |
 
+**Hosted checkpoint `4c7dd6d`: 5 of 6 passed.** The comparison cited all three instruments. Apple still missed trade risk despite 12 citations. This run used the real model and index in a separate container with a controlled market and zero submission attempts. [JSON summary](evidence/azure/evaluation-4c7dd6d.json) · [CSV metrics](evidence/azure/evaluation-4c7dd6d.csv) · [Limitations](docs/evaluation.md).
+
 **Hosted checkpoint `ce65aa6`: 4 of 6 passed**, compared with 3 of 6 on `c08dbed`. Conservative suitability passed. Apple missed two risk themes. The comparison retrieved all three sources but returned no citations. Both runs used a real model and index with controlled market data and no order submission. See the [five metrics](evidence/azure/evaluation-ce65aa6.json), [CSV](evidence/azure/evaluation-ce65aa6.csv) and [evaluation history](docs/evaluation.md). A [more specific browser question](docs/presentation.md#when-a-comparison-omits-the-fund) is not a substitute for the original test.
 
 ### Run tests and evaluate a real model

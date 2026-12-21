@@ -83,6 +83,14 @@ El 21 de diciembre de 2026, el modelo alojado y el índice real pasaron **4 de 6
 
 El [resumen JSON](../evidence/azure/evaluation-ce65aa6.json) conserva revisión, procedencia y resultados por caso sin conversaciones. El [CSV de agregados](../evidence/azure/evaluation-ce65aa6.csv) conserva los cinco valores y denominadores. Las huellas de los casos difieren por los saltos de línea LF en Git y CRLF en la imagen; se comprobó la equivalencia del contenido. Esta evaluación no demuestra una ejecución en Alpaca.
 
+## Control de calidad de la revisión `4c7dd6d`
+
+El 21 de diciembre de 2026 a las 15:36 UTC pasaron **5 de 6 casos**, con un fallo de calidad, cero errores de ejecución y cero intentos de envío. La comparación citó seis fragmentos de los tres instrumentos. Apple recuperó el informe, pero sus doce citas no evitaron que la respuesta omitiera el tema de los aranceles. La validez de una cita no mide la exhaustividad del análisis.
+
+Se usó la imagen del servicio en un contenedor temporal distinto, sin ingreso web ni credenciales de Alpaca. Los seis casos, la rúbrica, el índice y el modelo por API se mantuvieron; el mercado fue controlado y el bróker no podía enviar órdenes. Se dejaron 62 segundos entre casos. No ejecutes otro proceso de embeddings dentro de la réplica web de 2 GiB: durante dos intentos anteriores se registraron reinicios con código 137, sin causa confirmada.
+
+El [resumen JSON](../evidence/azure/evaluation-4c7dd6d.json) y el [CSV](../evidence/azure/evaluation-4c7dd6d.csv) corresponden solo a esa revisión. El evaluador es un proceso independiente con reglas deterministas, no otro modelo que opina sobre las respuestas. No reemplaza la prueba con datos de mercado reales ni una ejecución en Alpaca Paper.
+
 ## Interpretación y archivos
 
 El directorio de salida recibe `evaluation.json` y `evaluation.csv`. El JSON contiene agregados, conteos y filas de casos. El CSV presenta la misma información con una fila `aggregate` y filas `case`; listas y objetos se codifican como JSON en sus celdas y se antepone `'` a valores de texto con riesgo de fórmula. Ambos conservan procedencia (modo, mercado/broker controlados, recuperación y huella del set), estados y motivos concretos: por ejemplo, fuentes ausentes, primer acierto tardío, citas no verificadas o falta de una herramienta requerida.

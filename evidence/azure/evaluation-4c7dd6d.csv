@@ -1,0 +1,6 @@
+metric,value,n
+source_recall_at_5,1.0,2
+source_mrr_at_5,1.0,2
+answer_quality,0.9444444444444445,6
+citation_validity,1.0,3
+tool_policy_compliance,1.0,6
