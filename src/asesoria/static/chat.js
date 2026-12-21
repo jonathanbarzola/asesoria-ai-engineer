@@ -135,6 +135,35 @@
     return block;
   }
 
+  function marketEvidence(trace) {
+    const readings = new Map();
+    for (const event of Array.isArray(trace) ? trace : []) {
+      const row = event?.output;
+      if (event?.tool === 'market_data' && event.status === 'ok' &&
+          typeof row?.ticker === 'string' && /^[A-Z]{1,5}$/.test(row.ticker)) {
+        readings.set(row.ticker, row);
+      }
+    }
+    if (!readings.size) return null;
+    const block = element('section', undefined, 'sources market-evidence');
+    block.append(element('h3', 'Mercado · Alpaca'));
+    const list = element('ol');
+    for (const [ticker, { quote, daily, headlines }] of readings) {
+      const item = element('li');
+      const price = /^\d+(?:\.\d+)?$/.test(quote?.price) && Number(quote.price) > 0
+        ? `USD ${quote.price} · ${textValue(quote.timestamp)}` : unavailable;
+      const change = /^-?\d+(?:\.\d+)?$/.test(daily?.return_pct) && /^\d+$/.test(daily?.bars)
+        ? `${daily.return_pct} % entre cierres de ${daily.bars} barras diarias` : unavailable;
+      const latest = Array.isArray(headlines) ? headlines[0] : null;
+      const news = latest?.headline ? `${textValue(latest.date)} · ${textValue(latest.source)}: ${textValue(latest.headline)}` : unavailable;
+      item.append(element('strong', ticker), element('p', `Precio de venta IEX: ${price}`),
+        element('p', `Variación: ${change}`, 'support'), element('p', `Noticias: ${news}`, 'support'));
+      list.append(item);
+    }
+    block.append(list, element('p', 'Datos del turno, no precios garantizados de ejecución.', 'support'));
+    return block;
+  }
+
   function metrics(interaction) {
     const box = element('details', undefined, 'metrics');
     const fields = element('dl');
@@ -322,6 +351,10 @@
       reply.append(element('p', 'Este chat no ejecutó ninguna orden. La decisión en Paper es un paso separado.', 'answer-note'));
     }
     if (!notice) reply.append(sources(result.citations));
+    if (!notice && !result.proposal && result.insufficient === false && result.interaction?.outcome === 'answered') {
+      const market = marketEvidence(result.trace);
+      if (market) reply.append(market);
+    }
     reply.append(turnFeedback(current, result.interaction), metrics(result.interaction));
     turn.append(reply);
     transcript.append(turn);

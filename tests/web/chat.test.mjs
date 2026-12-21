@@ -208,6 +208,29 @@ test('explicit access and suggested questions do not start a model request; only
   assert.match(ui.transcript.textContent, /Respuesta de prueba\./);
 });
 
+test('market observations stay dated, literal and separate from the model and private trace', async () => {
+  const { ui, connect, ask, all, calls } = harness();
+  await connect();
+  const trace = [
+    { tool: 'lookup_suitability', status: 'ok', output: { ticker: 'NVDA', max_exposure_usd: 'private' } },
+    { tool: 'market_data', status: 'unavailable', output: { ticker: 'AAPL' } },
+    { tool: 'market_data', status: 'ok', output: { ticker: 'MSFT',
+      quote: { price: '120.05', timestamp: '2026-01-12T15:00:00Z' }, daily: { return_pct: '-2.4', bars: '8' },
+      headlines: [{ source: 'Agency', date: '2026-01-11T11:30:00Z', headline: '<img src=x>' }] } },
+    { tool: 'market_data', status: 'ok', output: { ticker: 'BND', headlines: { status: 'unavailable' } } },
+  ];
+  await ask(comparison, reply({ trace }));
+  const text = ui.transcript.textContent;
+  for (const expected of ['Alpaca', 'USD 120.05', '2026-01-12', '-2.4 %', '8 barras', 'Agency',
+    '2026-01-11', '<img src=x>', 'Noticias: No disponible']) assert.ok(text.includes(expected), expected);
+  assert.doesNotMatch(text, /private|AAPL/);
+  assert.equal(all('img').length + all('a').length, 0);
+  assert.equal(all('p').find(p => p.className === 'reply-text').textContent, 'Respuesta de prueba.');
+  await ask(comparison, reply({ trace, insufficient: true }));
+  assert.equal(all('h3').filter(h => h.textContent === 'Mercado · Alpaca').length, 1);
+  assert.equal(calls.length, 3);
+});
+
 test('turns display untrusted strings literally, only safe citations link, and telemetry keeps zero distinct from missing', async () => {
   const { ui, calls, connect, ask, all } = harness();
   await connect();

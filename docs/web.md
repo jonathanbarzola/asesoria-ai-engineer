@@ -16,6 +16,8 @@ An unsuccessful request leaves the draft available. After an unauthorized or mis
 
 A response shows its cited source titles, sections, report dates and source/fragment IDs when supplied. Only credential-free HTTPS citations are clickable. A provider failure is not a lack of evidence: the browser keeps the draft for a manual retry. It never automatically resends a request.
 
+When an answer includes successful market reads, **Mercado · Alpaca** shows the last observation per ticker apart from generated prose. Check the IEX ask timestamp and the latest sampled headline's source and date. The change compares sampled daily closes; no bar dates are inferred. Missing news is not proof that nothing happened. This panel never appears on abstentions or proposals.
+
 ## Decide a Paper proposal
 
 With [Paper enabled](paper-trading.md), `Compra 1 MSFT` requests a proposal only. Check the ticker, quantity, USD limit per unit, maximum cost and expiration in Lima. Use **Confirmar compra simulada** or **Cancelar propuesta** on the current proposal. Only these controls post the separate authenticated decision; typing a confirmation or voting cannot approve it. A stale quote or failed exposure check prevents the purchase.
