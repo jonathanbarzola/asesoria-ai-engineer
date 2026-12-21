@@ -358,7 +358,8 @@ class _FixtureIndex:
                          section="Illustrative summary", text=text, score=1.0)
                      for source, text in _FIXTURE_EVIDENCE.items()]
 
-    def search(self, query, *, ticker, form, latest, k):
+    def search(self, query, *, ticker, form, latest, k, survey=False, financial_context=False):
+        # Static excerpts support the search interface but do not emulate vector ranking.
         if query == "private budget forecast":
             return []
         return [hit for hit in self.hits if (ticker is None or hit.ticker == ticker)
