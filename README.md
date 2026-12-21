@@ -11,7 +11,7 @@ This is an independent, single-operator engineering pilot, not a financial produ
 Use **Python 3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first sync downloads the locked dependencies. No database server, frontend build, Azure account or broker account is required for this check.
 
 ```sh
-git clone --branch feat/asesoria-pilot https://github.com/jonathanbarzola/asesoria-ai-engineer.git
+git clone https://github.com/jonathanbarzola/asesoria-ai-engineer.git
 cd asesoria-ai-engineer
 uv sync --locked
 uv run --locked --no-env-file python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture
