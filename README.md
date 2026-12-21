@@ -10,14 +10,18 @@ This is a single-operator engineering pilot. **Esto no constituye asesoría fina
 
 **[Open the Azure pilot](https://ca-asesoria.yellowsand-ca87f57b.eastus2.azurecontainerapps.io/)** · [Try the three scenarios](docs/demo.md). The shell is public. An authorized operator must connect privately with the application token, not an Alpaca or model key. This is a test link, not proof of a filled order.
 
-The [original presentation](design/asesoria-defense/01-asesoria.html) describes the earlier hosted pilot. Use the evaluation report for current results.
+**[Diagrama funcional · 16 vistas](design/asesoria-defense/diagrama-funcional.html)** · **[Arquitectura técnica · 12 diagramas interactivos](design/asesoria-defense/diagramas-arquitectura.html)** · [Presentación ejecutiva](design/asesoria-defense/01-asesoria.html) · [Preguntas y respuestas](PRESENTATION_FACTS.md)
+
+On GitHub, choose **Download raw file** and open the HTML locally. Use **← / →** to navigate. In the architecture deck, **F** opens fullscreen, **Z** zooms and **Reproducir** starts the tour. It describes `37650d2`, including the Azure template and the [recorded Apple query](evidence/audit/reads-final.json).
+
+The functional walkthrough uses pilot `b1679ef`: **4/6** on the controlled evaluation and **1/3** on separate live research checks. The executive deck shows earlier checkpoints. The [audit runs](EVALUATION_REPORT.md) are separate experiments. None of these results verifies a Paper fill or a deployment of this merged revision.
 
 ## Quick check without credentials
 
 Use **Python 3.12** and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first sync downloads the locked dependencies. No database server, frontend build, Azure account or broker account is required for this check.
 
 ```sh
-git clone --branch codex/entrega-verificada https://github.com/jonathanbarzola/asesoria-ai-engineer.git
+git clone https://github.com/jonathanbarzola/asesoria-ai-engineer.git
 cd asesoria-ai-engineer
 uv sync --locked
 uv run --locked --no-env-file python -m asesoria.evaluation --mode fixture --output-dir var/eval/fixture

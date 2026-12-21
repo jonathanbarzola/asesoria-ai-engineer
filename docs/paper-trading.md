@@ -27,11 +27,9 @@ Piloto de un solo operador. Usa fondos simulados y una [política de idoneidad d
 
 Para acreditar una ejecución conserva en privado la propuesta, la decisión y la respuesta verificada del proveedor. Contrasta con la cuenta Paper por `client_order_id = asesoria-<proposal.id>` y el ID de Alpaca. El registro local y la API incluyen `dispatch_method` y `dispatch_started_at` en UTC. El adaptador oficial declara `alpaca-mcp-server==2.4.1/place_stock_order`. Estos campos se guardan justo antes de llamar al adaptador. Prueban el inicio del intento local, incluso si el proceso cae antes de transmitirlo. La prueba de recepción y ejecución requiere contraste independiente con Paper. En una grabación oculta bearer, sesión, cuenta, credenciales y referencias completas. Nunca presentes una respuesta sintética como una ejecución externa.
 
-News is a sample of up to three validated headlines from the first page. A continuation token does not invalidate that sample. The adapter never follows it or passes it to the model. An empty or unusable page means news is unavailable, not that nothing happened.
+Las noticias son una muestra de hasta tres titulares validados de la primera página. El adaptador no sigue el token de continuación ni lo entrega al modelo. Una página vacía o inválida no demuestra que no hubo noticias.
 
-For positions and open orders, the pinned MCP server can wrap a list as `{"result": [...]}` inside its security envelope. An explicit `{"result": []}` is an empty snapshot. A missing list, a paginated result, an error or a row missing required fields is not evidence of zero exposure. The adapter stops the purchase in those cases.
-
-## Confirmation and ordering
+Para posiciones y órdenes abiertas, el servidor MCP puede devolver una lista en `{"result": [...]}`. Una lista explícita `{"result": []}` indica una consulta sin registros. Si falta la lista, hay paginación, un error o una fila incompleta, el adaptador impide la compra: no se puede asumir exposición cero.
 
 ## Controles y límites
 

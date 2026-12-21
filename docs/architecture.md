@@ -22,6 +22,10 @@ flowchart LR
     advisor --> suitability["lookup_suitability"]
     advisor --> calc["calculate"]
     advisor --> propose["propose_buy"]
+    advisor -->|"Eligible turns only"| research["research_instruments"]
+    research --> search
+    research --> market
+    research --> suitability
 
     search -->|"Rewrite narrow terms and keep filters"| rag[("SQLite RAG · metadata and vectors")]
     market -->|"Projected reads"| mcp["Official Alpaca MCP · bounded stdio adapter"]
@@ -46,9 +50,17 @@ Two secret references connect the official MCP server to a dedicated Paper accou
 
 ## Controls and trade-offs
 
-- **Constrain agency.** The model sees five typed function tools, not the discovered MCP tools or HTTP decision route. The proposal contains the ticker, quantity, USD limit, maximum cost and expiry; confirmation claims it once, rechecks current evidence, and does not retry uncertain submissions. The API binds the profile independently of chat. Session IDs separate state but are not user identities; one bearer token grants operator-level access.
+- **Constrain agency.** The model sees five base tools plus `research_instruments` on eligible turns. It cannot access raw MCP tools or the HTTP decision route. A separate decision claims the proposal once, rechecks its terms and never retries an uncertain submission. The API binds the profile independently of chat. Session IDs separate state but are not user identities; one bearer token grants operator-level access.
 - **Ground facts.** Public document sections are chunked within the embedding token budget, with modest overlap. Retrieval filters metadata in SQL, then ranks normalized multilingual vectors by exact cosine. It abstains when evidence is inadequate; citations are checked against retrieved chunk IDs, not model-written URLs. This checks provenance, not entailment. Market prices, trend and news can be missing; available filing excerpts are the source for document-backed fundamentals, not a substitute for current metrics.
 - **Observe safely.** Private responses include a bounded tool trace; capture selected structured tool fields only. Documents and headlines are untrusted input. Keep raw transport, access and sensitive-data logs off, and never record credentials or real customer data. The separate evaluator measures retrieved-source ranking, answer and citation checks, and tool-policy compliance without the live order path.
 - **Latency, cost and quality.** A small pinned corpus makes exact search simple but its cost grows with the filtered chunk count. Cold embedding initialization, model round trips and MCP requests dominate perceived latency; measure first and warm turns separately. The small history and excerpt caps, ten tool calls and 55-second turn budget bound work but can leave complex questions unanswered. Measure per-tool latency, LLM usage, citation support and abstentions before tuning thresholds or expanding the corpus; fixture scores are not production accuracy or latency. Use a durable, authenticated multi-user design and order reconciliation before scaling beyond this pilot.
+
+## Why these boundaries matter
+
+- A single tool-calling agent keeps the trace inspectable. The deterministic evaluator is independent, not an LLM supervisor. Concept matching can miss paraphrases and negation; human review is still necessary.
+- Local embeddings and SQLite avoid a hosted vector service for this corpus. Short chunks respect the encoder limit. [Facet searches](retrieval.md) trade additional input tokens for broader retrieval. Ingestion should run separately from the serving process.
+- The MCP allowlist and narrow Python adapter both constrain access. A market order or a model-callable submit tool would bypass the operator’s review of price and cost. Filings require citations; simulated suitability comes from server policy, not a document.
+- Use [benchmark.py](../experiments/benchmark.py) for repeated runs, per-case timings and token counts and [compare.py](../experiments/compare.py) for matched evaluation sets. These supersede the historical shell runner. Count errors separately. When pooling unequal repetitions, average applicable observations within each case before averaging cases so frequently repeated cases do not dominate.
+- Size capacity using the [measured token distribution](../PERFORMANCE_REPORT.md), not only average latency. A single comparison can exceed one minute of a 20,000 TPM allocation. Prompt caching is a possible optimization, not a measured saving.
 
 See [API contract](advisor.md), [retrieval](retrieval.md), [web chat](web.md), [telemetry](telemetry.md), [paper policy](paper-trading.md) and [evaluation](evaluation.md).
