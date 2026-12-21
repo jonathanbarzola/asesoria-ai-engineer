@@ -17,6 +17,14 @@ The deck uses the [Credicorp](https://grupocredicorp.com/) wordmark to identify 
 | 6:15–7:15 | [Five evaluator metrics](evaluation.md) | Compare source Recall@5, MRR@5, answer quality, citation validity and tool policy compliance. Clearly label scripted fixture **vs** hosted model evidence. |
 | 7:15–8:00 | Cost, latency and production gaps | Explain the 128-token multilingual encoder, an immutable SQLite index, agent calls, controlled scaling, and what would need to change at larger scale. |
 
+## When a comparison omits the fund
+
+Start with the original question. If it omits the fund, disclose the gap before asking a narrower follow-up. For example:
+
+> Compará MSFT, NVDA y el ETF de bonos BND para mi perfil moderado. Separá por activo los fundamentos, el precio con fecha, la tendencia y las noticias disponibles. Citá una fuente de cada emisor o fondo. Indicá qué datos no se pudieron verificar. Solo quiero investigar.
+
+In the signed-in browser, the original wording yielded eight references across two issuers. The explicit version yielded three references per instrument in 14.231 seconds. All nine fragment IDs matched the index. Quotes and changes matched an earlier Alpaca IEX observation: the quotes were dated December 18, 2026, not fresh trading prices. The trend uses ten daily bars, not ten calendar days. News was unavailable. This is an observation from another turn with different context, not a scoring change, a suitability decision or a saved answer to play back. A standalone BND question also abstained, so the explicit symbol is not a guarantee.
+
 ## Decide what can be shown
 
 - **Before support claims:** record the actual corpus document count, embedding model, snapshot digest and observed latest Apple filing/Item 1A hit. Citation provenance is not entailment: open the source and check that it supports the answer.
