@@ -207,6 +207,21 @@ async def test_fastmcp_openapi_arrays_are_wrapped_in_result(mcp):
             await adapter.open_orders()
 
 
+@pytest.mark.parametrize("payload", [
+    {"result": [], "positions": []},
+    {"result": [{"symbol": "MSFT"}]},
+    {"result": [{"symbol": " msft", "market_value": "4000"}]},
+    {"positions": [{"symbol": "MSFT", "market_value": "0", "error": "partial"}]},
+    [{"symbol": "AAPL", "market_value": "0", "next_page_token": "more"}],
+])
+async def test_incomplete_broker_lists_never_understate_exposure(mcp, payload):
+    mcp.results["get_all_positions"] = content(payload)
+    async with AlpacaMCP("fake-key", "fake-secret", trading=True) as adapter:
+        with pytest.raises(BrokerUnavailable):
+            await adapter.positions()
+    assert mcp.calls == [("get_all_positions", {})]
+
+
 @pytest.mark.parametrize(("is_open", "seconds_ago"), [(False, 0), (True, 150), (True, -10)])
 async def test_regular_session_requires_fresh_open_clock(mcp, is_open, seconds_ago):
     now = datetime.now(UTC)

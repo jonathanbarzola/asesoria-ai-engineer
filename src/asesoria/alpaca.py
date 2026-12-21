@@ -113,8 +113,10 @@ def _rows(data, field: str, *, maximum: int = 500) -> list[dict]:
     if isinstance(data, dict):
         if field != "news" and data.get("next_page_token"):
             raise ValueError
-        if field in {"orders", "positions"} and data.keys() == {"result"}:
+        if field in {"orders", "positions"} and "result" in data:
             # FastMCP wraps OpenAPI top-level arrays in a structured result object.
+            if data.keys() != {"result"}:
+                raise ValueError
             data = data["result"]
         elif field in data:
             data = data[field]
@@ -322,7 +324,15 @@ class AlpacaMCP:
     async def _records(self, tool: str, field: str, fields: tuple[str, ...], **kwargs) -> list[dict]:
         data = await self._call(tool, **kwargs)
         try:
-            return [{name: row.get(name) for name in fields} for row in _rows(data, field)]
+            records = []
+            for row in _rows(data, field):
+                # Never omit an ambiguous row when the buyer's exposure is at stake.
+                if (not set(fields).issubset(row) or not row["symbol"]
+                        or normalize_symbol(row["symbol"]) != row["symbol"]
+                        or row.keys() & {"error", "errors", "isError", "next_page_token"}):
+                    raise ValueError
+                records.append({name: row[name] for name in fields})
+            return records
         except ValueError:
             raise BrokerUnavailable(_UNAVAILABLE) from None
 
